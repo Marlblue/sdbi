@@ -19,6 +19,23 @@ const categoryColors: Record<string, string> = {
   default: "bg-[#0A1E3F]",
 };
 
+function getPageNumbers(current: number, total: number): (number | "ellipsis")[] {
+  const delta = 1;
+  const middle: number[] = [];
+
+  for (let i = Math.max(2, current - delta); i <= Math.min(total - 1, current + delta); i++) {
+    middle.push(i);
+  }
+
+  const pages: (number | "ellipsis")[] = [1];
+  if (middle[0] > 2) pages.push("ellipsis");
+  pages.push(...middle);
+  if (middle[middle.length - 1] < total - 1) pages.push("ellipsis");
+  if (total > 1) pages.push(total);
+
+  return pages;
+}
+
 export default async function BlogPage({
   searchParams,
 }: {
@@ -114,7 +131,7 @@ export default async function BlogPage({
             ))}
           </div>
           {totalPages > 1 && (
-            <nav className="flex items-center justify-center gap-2 mt-12" aria-label="Pagination">
+            <nav className="flex flex-wrap items-center justify-center gap-2 mt-12" aria-label="Pagination">
               <Link
                 href={pageQuery(page - 1)}
                 aria-disabled={page <= 1}
@@ -126,9 +143,28 @@ export default async function BlogPage({
               >
                 Sebelumnya
               </Link>
-              <span className="text-sm text-[#6B7280] px-2">
-                Halaman {page} dari {totalPages}
-              </span>
+
+              {getPageNumbers(page, totalPages).map((p, i) =>
+                p === "ellipsis" ? (
+                  <span key={`ellipsis-${i}`} className="text-sm text-[#6B7280] px-1 select-none">
+                    …
+                  </span>
+                ) : (
+                  <Link
+                    key={p}
+                    href={pageQuery(p)}
+                    aria-current={p === page ? "page" : undefined}
+                    className={`text-sm font-semibold w-9 h-9 flex items-center justify-center rounded-full border transition-colors ${
+                      p === page
+                        ? "bg-[#0A1E3F] text-white border-[#0A1E3F]"
+                        : "border-gray-300 text-[#0A1E3F] hover:bg-[#0A1E3F] hover:text-white hover:border-[#0A1E3F]"
+                    }`}
+                  >
+                    {p}
+                  </Link>
+                )
+              )}
+
               <Link
                 href={pageQuery(page + 1)}
                 aria-disabled={page >= totalPages}
