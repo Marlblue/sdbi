@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   images: {
     qualities: [75, 90],
     remotePatterns: [{ protocol: "https", hostname: "cdn.sanity.io" }],
+    loaderFile: "./sanity/lib/sanityImageLoader.ts",
   },
   async headers() {
     return [
