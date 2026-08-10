@@ -1,0 +1,95 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { sendFonnteMessage } from '../../lib/fonnte';
+import { getClientIp, isRateLimited } from '../../lib/rateLimit';
+import { BOOTCAMP_EVENT } from '../../lib/bootcampEvent';
+
+const RATE_LIMIT = 5;
+const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
+
+interface RegistrationPayload {
+  nama: string;
+  whatsapp: string;
+  namaUsaha: string;
+  domisili: string;
+  jenisUsaha: string;
+  jumlahKaryawan: string;
+  lamaUsaha: string;
+}
+
+function buildRegistrationMessage(data: RegistrationPayload): string {
+  return (
+    `*Pendaftar Baru — ${BOOTCAMP_EVENT.title}*\n\n` +
+    `Nama: ${data.nama}\n` +
+    `WhatsApp: ${data.whatsapp}\n` +
+    `Nama Usaha: ${data.namaUsaha || '-'}\n` +
+    `Domisili: ${data.domisili || '-'}\n` +
+    `Jenis Usaha: ${data.jenisUsaha || '-'}\n` +
+    `Jumlah Karyawan: ${data.jumlahKaryawan || '-'}\n` +
+    `Lama Usaha: ${data.lamaUsaha || '-'}`
+  );
+}
+
+export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  if (isRateLimited(`bootcamp-registration:${ip}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
+    return NextResponse.json(
+      { error: 'Terlalu banyak percobaan. Silakan coba lagi beberapa menit lagi.' },
+      { status: 429 }
+    );
+  }
+
+  const webhookUrl = process.env.BOOTCAMP_SHEET_WEBHOOK_URL;
+  if (!webhookUrl) {
+    return NextResponse.json(
+      { error: 'Integrasi spreadsheet bootcamp belum dikonfigurasi.' },
+      { status: 500 }
+    );
+  }
+
+  let body: Partial<Record<keyof RegistrationPayload, unknown>>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Payload tidak valid.' }, { status: 400 });
+  }
+
+  const nama = typeof body.nama === 'string' ? body.nama.trim() : '';
+  const whatsapp = typeof body.whatsapp === 'string' ? body.whatsapp.trim() : '';
+  if (!nama || !whatsapp) {
+    return NextResponse.json({ error: 'Nama dan nomor WhatsApp wajib diisi.' }, { status: 400 });
+  }
+
+  const data: RegistrationPayload = {
+    nama,
+    whatsapp,
+    namaUsaha: typeof body.namaUsaha === 'string' ? body.namaUsaha.trim() : '',
+    domisili: typeof body.domisili === 'string' ? body.domisili.trim() : '',
+    jenisUsaha: typeof body.jenisUsaha === 'string' ? body.jenisUsaha : '',
+    jumlahKaryawan: typeof body.jumlahKaryawan === 'string' ? body.jumlahKaryawan : '',
+    lamaUsaha: typeof body.lamaUsaha === 'string' ? body.lamaUsaha : '',
+  };
+
+  sendFonnteMessage(buildRegistrationMessage(data)).catch((err) =>
+    console.error('Fonnte Fetch Error (bootcamp-registration):', err)
+  );
+
+  try {
+    const scriptResponse = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...data, timestamp: new Date().toISOString() }),
+      // Google Apps Script kadang rewel dengan redirect otomatis, set manual.
+      redirect: 'manual',
+    });
+
+    // Google Apps Script merespon dengan 302 Redirect jika berhasil.
+    if (!scriptResponse.ok && scriptResponse.status !== 302 && scriptResponse.status !== 303) {
+      console.error('Bootcamp Sheet Error:', scriptResponse.status, scriptResponse.statusText);
+      return NextResponse.json({ error: 'Gagal mengirim ke spreadsheet.' }, { status: 502 });
+    }
+  } catch (err) {
+    console.error('Bootcamp Sheet Fetch Error:', err);
+  }
+
+  return NextResponse.json({ ok: true });
+}
