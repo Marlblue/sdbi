@@ -3,7 +3,12 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { jenisUsahaOptions, jumlahKaryawanOptions, lamaUsahaOptions } from '../lib/bootcampEvent';
+import {
+  BOOTCAMP_EVENT,
+  jenisUsahaOptions,
+  jumlahKaryawanOptions,
+  lamaUsahaOptions,
+} from '../lib/bootcampEvent';
 
 interface FormState {
   nama: string;
@@ -11,6 +16,8 @@ interface FormState {
   namaUsaha: string;
   domisili: string;
   jenisUsaha: string;
+  /** Diisi hanya kalau jenis usaha = "lainnya". */
+  jenisUsahaLainnya: string;
   jumlahKaryawan: string;
   lamaUsaha: string;
 }
@@ -21,9 +28,13 @@ const emptyForm: FormState = {
   namaUsaha: '',
   domisili: '',
   jenisUsaha: '',
+  jenisUsahaLainnya: '',
   jumlahKaryawan: '',
   lamaUsaha: '',
 };
+
+/** Nilai dropdown yang memunculkan isian bebas. */
+const JENIS_USAHA_LAINNYA = 'lainnya';
 
 type FormErrors = Partial<Record<keyof FormState, string>>;
 
@@ -34,29 +45,9 @@ const desktopInputClass =
 const mobileInputClass =
   'w-full h-12 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 text-base leading-6 text-[#01072b] placeholder-[#46464e] outline-none transition-all focus:border-[#01072b] focus:shadow-[0_0_0_2px_rgba(254,186,66,0.4)]';
 
-const benefits = [
-  { icon: 'video_library', title: '10 Video E-Course Implementasi', desc: 'Materi lanjutan untuk membantu implementasi setelah bootcamp.' },
-  { icon: 'menu_book', title: '3 E-Book Eksklusif', desc: 'Materi digital untuk memperdalam pembelajaran.' },
-  { icon: 'description', title: 'Modul Pembelajaran', desc: 'Panduan pembelajaran selama mengikuti bootcamp.' },
-  { icon: 'coffee', title: '2x Coffee Break', desc: 'Fasilitas selama kegiatan berlangsung.' },
-  { icon: 'restaurant', title: '1x Makan Siang', desc: 'Makan siang selama kegiatan di Hotel Malaka Bandung.' },
-  { icon: 'groups', title: 'Diskusi & Networking Session', desc: 'Berbagi insight dan membangun koneksi bersama sesama pelaku usaha.' },
-];
+const benefits = BOOTCAMP_EVENT.benefits;
 
-const partnerLogos = [
-  {
-    alt: 'LAZ RABBANI',
-    src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDGDQqEvJdF2TvtVM-qAosspQwPsPHLmyd80dQbjBdpF7yFmYjAGE6oHKX8BgoA825JlelO4UY-TjoeQA_2uGA117VjKgwqSIs4L2i4pCDajB3oEdGMlM0fLe1xYwmJc2M3621Y-2FDDslaQojh8H9GGd22_wuSSo9ybe1dq-gkk73DtyDSAeCAK-RFZUYmaiidktRoeEx4t--PSTde7Dt_eEu4SsVZPu5NDLmQtHAraS6MhlBWuHpPOGlE8TKacycP8UEFjsSDhgDUSw',
-  },
-  {
-    alt: 'PAKETIN CARGO',
-    src: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDGDQqEvJdF2TvtVM-qAosspQwPsPHLmyd80dQbjBdpF7yFmYjAGE6oHKX8BgoA825JlelO4UY-TjoeQA_2uGA117VjKgwqSIs4L2i4pCDajB3oEdGMlM0fLe1xYwmJc2M3621Y-2FDDslaQojh8H9GGd22_wuSSo9ybe1dq-gkk73DtyDSAeCAK-RFZUYmaiidktRoeEx4t--PSTde7Dt_eEu4SsVZPu5NDLmQtHAraS6MhlBWuHpPOGlE8TKacycP8UEFjsSDhgDUSw',
-  },
-  {
-    alt: 'SDBI',
-    src: 'https://lh3.googleusercontent.com/aida/AP1WRLuqTB67MNz9c1aCrUdMrBs0vC0eYuw9WP2bhmMy6waz5IjA_PisTxZpBawZG9WAtbAXizL-HME6-Yt7sZxa67yw24_5rXz6XXh_tpyepnFF6eOqOLKRRYvo9e-o16uLV5zuTH4DJm1qtufcux3winuzpGINdHHySOe0rXxKj2qg2NsVmpdxtwh8AxZURuzTMj-NNnkqzQHcX1YDSoX0T2KfYBheT-1TaoMBrVYvA4gyUEHwIzhEXW45RH8',
-  },
-];
+const partnerLogos = BOOTCAMP_EVENT.partners;
 
 const selectOptions: Record<'jenisUsaha' | 'jumlahKaryawan' | 'lamaUsaha', { value: string; label: string }[]> = {
   jenisUsaha: jenisUsahaOptions,
@@ -82,6 +73,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
   const namaUsahaRef = useRef<HTMLInputElement>(null);
   const domisiliRef = useRef<HTMLInputElement>(null);
   const jenisUsahaRef = useRef<HTMLSelectElement>(null);
+  const jenisUsahaLainnyaRef = useRef<HTMLInputElement>(null);
   const jumlahKaryawanRef = useRef<HTMLSelectElement>(null);
   const lamaUsahaRef = useRef<HTMLSelectElement>(null);
 
@@ -91,12 +83,21 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
     namaUsaha: namaUsahaRef,
     domisili: domisiliRef,
     jenisUsaha: jenisUsahaRef,
+    jenisUsahaLainnya: jenisUsahaLainnyaRef,
     jumlahKaryawan: jumlahKaryawanRef,
     lamaUsaha: lamaUsahaRef,
   };
 
+  const isLainnya = formData.jenisUsaha === JENIS_USAHA_LAINNYA;
+
   const setField = (field: keyof FormState, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+      // Pindah dari "Lainnya" ke kategori lain: buang isian bebasnya supaya
+      // teks lama nggak ikut terkirim.
+      ...(field === 'jenisUsaha' && value !== JENIS_USAHA_LAINNYA ? { jenisUsahaLainnya: '' } : {}),
+    }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
@@ -108,6 +109,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
     const whatsappDigits = formData.whatsapp.replace(/\D/g, '').replace(/^0+/, '');
     const namaUsaha = formData.namaUsaha.trim();
     const domisili = formData.domisili.trim();
+    const jenisUsahaLainnya = formData.jenisUsahaLainnya.trim();
 
     const newErrors: FormErrors = {};
     if (!nama) newErrors.nama = 'Nama lengkap wajib diisi.';
@@ -115,6 +117,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
     if (!namaUsaha) newErrors.namaUsaha = 'Nama usaha wajib diisi.';
     if (!domisili) newErrors.domisili = 'Domisili usaha wajib diisi.';
     if (!formData.jenisUsaha) newErrors.jenisUsaha = 'Pilih jenis usaha.';
+    if (isLainnya && !jenisUsahaLainnya) newErrors.jenisUsahaLainnya = 'Tuliskan jenis usaha Anda.';
     if (!formData.jumlahKaryawan) newErrors.jumlahKaryawan = 'Pilih jumlah karyawan.';
     if (!formData.lamaUsaha) newErrors.lamaUsaha = 'Pilih lama usaha berjalan.';
 
@@ -142,6 +145,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
           namaUsaha,
           domisili,
           jenisUsaha: formData.jenisUsaha,
+          jenisUsahaLainnya: isLainnya ? jenisUsahaLainnya : '',
           jumlahKaryawan: formData.jumlahKaryawan,
           lamaUsaha: formData.lamaUsaha,
         }),
@@ -158,7 +162,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
   };
 
   const renderInput = (
-    field: 'nama' | 'whatsapp' | 'namaUsaha' | 'domisili',
+    field: 'nama' | 'whatsapp' | 'namaUsaha' | 'domisili' | 'jenisUsahaLainnya',
     label: string,
     placeholder: string,
     type: string,
@@ -252,6 +256,26 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
         {renderInput('namaUsaha', 'Nama Usaha / Brand', 'Contoh: Kopi Senja', 'text', namaUsahaRef)}
         {renderInput('domisili', 'Domisili Usaha', 'Kota / Kabupaten', 'text', domisiliRef)}
         {renderSelect('jenisUsaha', 'Jenis Usaha', 'Pilih jenis usaha', jenisUsahaRef)}
+        {/* Isian bebas, muncul begitu "Lainnya" dipilih */}
+        {isLainnya && (
+          <div className="flex flex-col gap-2">
+            <label className={labelClass} htmlFor={`${variant}-jenisUsahaLainnya`}>
+              Sebutkan Jenis Usaha
+            </label>
+            <input
+              ref={jenisUsahaLainnyaRef}
+              id={`${variant}-jenisUsahaLainnya`}
+              type="text"
+              placeholder="Contoh: Agrikultur, Otomotif, Kesehatan"
+              value={formData.jenisUsahaLainnya}
+              onChange={(e) => setField('jenisUsahaLainnya', e.target.value)}
+              className={`${inputClass} ${errors.jenisUsahaLainnya ? 'border-red-400' : ''}`}
+            />
+            {errors.jenisUsahaLainnya && (
+              <p className="mt-1 text-xs text-red-500">{errors.jenisUsahaLainnya}</p>
+            )}
+          </div>
+        )}
         {renderSelect('jumlahKaryawan', 'Jumlah Karyawan', 'Pilih jumlah karyawan', jumlahKaryawanRef)}
         {renderSelect('lamaUsaha', 'Lama Usaha Berjalan', 'Pilih durasi usaha', lamaUsahaRef)}
 
@@ -284,6 +308,26 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
         {renderInput('namaUsaha', 'NAMA USAHA / BRAND', 'Nama bisnis Anda', 'text', namaUsahaRef)}
         {renderInput('domisili', 'DOMISILI USAHA', 'Kota operasional', 'text', domisiliRef)}
         {renderSelect('jenisUsaha', 'JENIS USAHA', 'Pilih kategori', jenisUsahaRef)}
+        {/* Isian bebas, muncul begitu "Lainnya" dipilih */}
+        {isLainnya && (
+          <div className="flex flex-col">
+            <label className={labelClass} htmlFor={`${variant}-jenisUsahaLainnya`}>
+              SEBUTKAN JENIS USAHA
+            </label>
+            <input
+              ref={jenisUsahaLainnyaRef}
+              id={`${variant}-jenisUsahaLainnya`}
+              type="text"
+              placeholder="Contoh: Agrikultur, Otomotif, Kesehatan"
+              value={formData.jenisUsahaLainnya}
+              onChange={(e) => setField('jenisUsahaLainnya', e.target.value)}
+              className={`${inputClass} ${errors.jenisUsahaLainnya ? 'border-red-400' : ''}`}
+            />
+            {errors.jenisUsahaLainnya && (
+              <p className="mt-1 text-xs text-red-500">{errors.jenisUsahaLainnya}</p>
+            )}
+          </div>
+        )}
         {renderSelect('jumlahKaryawan', 'JUMLAH KARYAWAN', 'Pilih estimasi', jumlahKaryawanRef)}
         {renderSelect('lamaUsaha', 'LAMA USAHA BERJALAN', 'Berapa lama bisnis beroperasi', lamaUsahaRef, true)}
       </div>
@@ -336,10 +380,12 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
         <div className="flex flex-col md:flex-row items-center justify-center gap-4 pt-6 border-t border-[#01072b]/10">
           <div className="flex items-center gap-2 text-[#46464e] text-sm">
             <span className="material-symbols-outlined text-sm">event_available</span>
-            <span>Hotel Malaka Bandung • 25 Agustus 2026 • 08.30–15.00 WIB</span>
+            <span>
+              {BOOTCAMP_EVENT.location} • {BOOTCAMP_EVENT.date} • {BOOTCAMP_EVENT.time}
+            </span>
           </div>
           <span className="bg-[#01072b] text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest">
-            ONLY 30 SEATS
+            ONLY {BOOTCAMP_EVENT.quota} SEATS
           </span>
         </div>
       </div>
@@ -370,14 +416,15 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
           </p>
           <div className="flex flex-wrap justify-center items-center gap-8 opacity-60 grayscale hover:grayscale-0 transition-all duration-300">
             {partnerLogos.map((logo) => (
-              <div key={logo.alt} className="h-8 w-auto flex items-center justify-center">
+              // Fixed box per logo: the three marks have very different aspect
+              // ratios, so capping both sides keeps their optical weight even.
+              <div key={logo.name} className="h-10 w-24 flex items-center justify-center">
                 <Image
-                  src={logo.src}
-                  alt={logo.alt}
-                  width={80}
-                  height={32}
-                  className="h-full w-auto object-contain"
-                  unoptimized
+                  src={logo.logo}
+                  alt={logo.name}
+                  width={600}
+                  height={600}
+                  className="max-h-full max-w-full w-auto h-auto object-contain"
                 />
               </div>
             ))}

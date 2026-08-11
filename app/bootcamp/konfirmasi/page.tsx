@@ -57,7 +57,7 @@ export default async function BootcampKonfirmasiPage({
               Pendaftaran Berhasil Dikirim!
             </h1>
             <p className="text-lg leading-7 text-[#46464e] max-w-xl mx-auto">
-              Satu langkah lagi untuk mengamankan seat Anda di Bootcamp Digital Marketing &amp; Business Growth.
+              Satu langkah lagi untuk mengamankan seat Anda di {BOOTCAMP_EVENT.title}.
             </p>
           </div>
 
@@ -73,17 +73,17 @@ export default async function BootcampKonfirmasiPage({
               </div>
               <div className="flex flex-col md:flex-row md:justify-between pb-3 border-b border-[#E2E8F0]/50">
                 <span className="text-[#46464e] mb-1 md:mb-0">Bootcamp:</span>
-                <span className="font-semibold text-[#01072b] md:text-right">
-                  Digital Marketing &amp; Business Growth
-                </span>
+                <span className="font-semibold text-[#01072b] md:text-right">{BOOTCAMP_EVENT.title}</span>
               </div>
               <div className="flex flex-col md:flex-row md:justify-between pb-3 border-b border-[#E2E8F0]/50">
                 <span className="text-[#46464e] mb-1 md:mb-0">Lokasi:</span>
-                <span className="font-semibold text-[#01072b]">{BOOTCAMP_EVENT.location}</span>
+                <span className="font-semibold text-[#01072b] md:text-right">{BOOTCAMP_EVENT.location}</span>
               </div>
               <div className="flex flex-col md:flex-row md:justify-between">
                 <span className="text-[#46464e] mb-1 md:mb-0">Tanggal:</span>
-                <span className="font-semibold text-[#01072b]">{BOOTCAMP_EVENT.date}</span>
+                <span className="font-semibold text-[#01072b] md:text-right">
+                  {BOOTCAMP_EVENT.dayName}, {BOOTCAMP_EVENT.date}
+                </span>
               </div>
             </div>
           </div>
@@ -102,12 +102,12 @@ export default async function BootcampKonfirmasiPage({
               </div>
             </div>
             <p className="text-base leading-6 text-[#46464e] mb-8 max-w-lg mx-auto">
-              Silakan lakukan pembayaran ke salah satu rekening di bawah ini sebelum{' '}
+              Silakan lakukan pembayaran ke rekening di bawah ini sebelum{' '}
               <strong className="text-[#01072b]">24 Jam</strong> untuk menghindari pembatalan otomatis.
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-              {/* Bank Transfer */}
+            {/* Bank Transfer — satu-satunya kanal pembayaran */}
+            <div className="max-w-md mx-auto text-left">
               <div className="border border-[#E2E8F0] rounded-lg p-5 bg-[#F8FAFC] hover:border-[#01072b]/30 transition-colors">
                 <div className="flex items-center gap-3 mb-4 border-b border-[#E2E8F0] pb-3">
                   <span className="material-symbols-outlined text-[#01072b]">account_balance</span>
@@ -122,19 +122,6 @@ export default async function BootcampKonfirmasiPage({
                   </p>
                 </div>
                 <p className="text-sm leading-5 text-[#46464e]">a.n. {BOOTCAMP_EVENT.bankAccountName}</p>
-              </div>
-
-              {/* QRIS */}
-              <div className="border border-[#E2E8F0] rounded-lg p-5 bg-[#F8FAFC] hover:border-[#01072b]/30 transition-colors flex flex-col items-center justify-center">
-                <div className="flex items-center gap-3 w-full border-b border-[#E2E8F0] pb-3 mb-4 justify-start">
-                  <span className="material-symbols-outlined text-[#01072b]">qr_code_scanner</span>
-                  <h3 className="text-[14px] leading-[16px] tracking-[0.05em] font-semibold text-[#01072b]">
-                    QRIS E-Wallet
-                  </h3>
-                </div>
-                <div className="w-32 h-32 bg-white border-2 border-dashed border-[#c6c5cf] rounded-md p-2 flex items-center justify-center text-center">
-                  <span className="text-[10px] text-[#76767f]">Ganti dengan gambar QRIS asli</span>
-                </div>
               </div>
             </div>
           </div>

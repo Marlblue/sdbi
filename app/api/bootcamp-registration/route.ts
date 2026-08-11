@@ -12,6 +12,8 @@ interface RegistrationPayload {
   namaUsaha: string;
   domisili: string;
   jenisUsaha: string;
+  /** Isian bebas, hanya terisi kalau jenisUsaha = "lainnya". */
+  jenisUsahaLainnya: string;
   jumlahKaryawan: string;
   lamaUsaha: string;
 }
@@ -23,7 +25,7 @@ function buildRegistrationMessage(data: RegistrationPayload): string {
     `WhatsApp: ${data.whatsapp}\n` +
     `Nama Usaha: ${data.namaUsaha || '-'}\n` +
     `Domisili: ${data.domisili || '-'}\n` +
-    `Jenis Usaha: ${data.jenisUsaha || '-'}\n` +
+    `Jenis Usaha: ${data.jenisUsahaLainnya || data.jenisUsaha || '-'}\n` +
     `Jumlah Karyawan: ${data.jumlahKaryawan || '-'}\n` +
     `Lama Usaha: ${data.lamaUsaha || '-'}`
   );
@@ -65,6 +67,8 @@ export async function POST(request: NextRequest) {
     namaUsaha: typeof body.namaUsaha === 'string' ? body.namaUsaha.trim() : '',
     domisili: typeof body.domisili === 'string' ? body.domisili.trim() : '',
     jenisUsaha: typeof body.jenisUsaha === 'string' ? body.jenisUsaha : '',
+    jenisUsahaLainnya:
+      typeof body.jenisUsahaLainnya === 'string' ? body.jenisUsahaLainnya.trim().slice(0, 100) : '',
     jumlahKaryawan: typeof body.jumlahKaryawan === 'string' ? body.jumlahKaryawan : '',
     lamaUsaha: typeof body.lamaUsaha === 'string' ? body.lamaUsaha : '',
   };

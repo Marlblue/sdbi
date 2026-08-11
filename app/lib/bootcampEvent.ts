@@ -1,14 +1,17 @@
 // Shared event details for the /bootcamp landing + /bootcamp/konfirmasi pages.
-// TODO: confirm date/location with the team — desktop & confirmation mockups
-// said 25 Agustus 2026 @ Hotel Malaka Bandung, but the mobile mockup said
-// 24 Agustus 2024 @ SDBI Hub Center. Going with the 2-out-of-3 answer for now.
+// The mobile mockup prints "Selasa, 25 Agustus 2024", but 25 Aug 2024 was a
+// Sunday and 25 Aug 2026 is the Tuesday — so the year in that mockup is the
+// stale half, and 2026 is what every surface uses.
 export const BOOTCAMP_EVENT = {
-  title: 'Eksklusif Bootcamp AI SEO Digital Marketing',
+  title: 'Eksklusif Bootcamp AI SEO Digital Marketing Bandung',
   tagline: 'Agar Brand Anda Lebih Mudah Ditemukan & Direkomendasikan oleh AI',
-  collaboration: 'Kolaborasi LAZ Rabbani bersama Sekolah Digital Bisnis Indonesia dan Paketin Cargo',
+  collaboration:
+    'Special Program by LAZ Rabbani supported by Paketin Cargo & Sekolah Digital Bisnis Indonesia',
+  dayName: 'Selasa',
   date: '25 Agustus 2026',
   time: '09.00 - 15.00 WIB',
   location: 'Hotel Malaka Bandung',
+  address: 'Jl. Halimun No. 36, Malabar, Kec. Lengkong, Kota Bandung',
   quota: 30,
   price: 149000,
   priceLabel: 'Rp149.000',
@@ -16,17 +19,38 @@ export const BOOTCAMP_EVENT = {
   bankName: 'Syariah Indonesia',
   bankAccountNumber: '7363870591',
   bankAccountName: 'LAZ Rabbani Bandung Infak',
-  whatsappAdmin: '6285211436032',
+  // Nomor konfirmasi pembayaran: +62 811-8891-601
+  whatsappAdmin: '628118891601',
+  // `short` carries the trimmed wording the mobile speaker cards use — those
+  // cards are half-width and the full desktop strings wrap into a wall of text.
   speakers: [
     {
-      name: 'Ustadz Chandra Aditya',
-      role: 'Kaidah Bisnis Islam',
+      session: 'Tausiyah Singkat',
+      name: 'Ustadz Muhammad Ihsan, Lc.',
+      role: 'Dewan Pengawas Syariah LAZ Rabbani',
+      topic: 'Keutamaan Usaha bagi Seorang Muslim',
+      // No photo supplied for the ustadz yet — the card falls back to an icon.
       image: undefined as string | undefined,
+      badge: undefined as string | undefined,
+      short: {
+        role: 'Dewan Pengawas Syariah LAZ Rabbani',
+        topic: 'Keutamaan Usaha bagi Seorang Muslim',
+        badge: undefined as string | undefined,
+      },
     },
     {
+      session: 'Main Session',
       name: 'Coach Yoso Lukito',
-      role: 'Google Certified | Founder Sekolah Digital Bisnis Indonesia — "Bongkar AI Algorithm Secrets"',
-      image: undefined as string | undefined,
+      role: 'Google Certified | Founder Sekolah Digital Business Indonesia',
+      topic:
+        'Bongkar Algorithm Secrets agar Brand Lebih Mudah Ditemukan & Direkomendasikan AI',
+      image: '/bootcamp-image/coach-yoso.webp' as string | undefined,
+      badge: 'AI SEO Digital Marketing' as string | undefined,
+      short: {
+        role: 'Founder SDBI',
+        topic: 'Bongkar Algorithm Secrets',
+        badge: 'AI SEO Expert' as string | undefined,
+      },
     },
   ],
   benefits: [
@@ -34,10 +58,14 @@ export const BOOTCAMP_EVENT = {
     { icon: 'menu_book', title: '3 E-Book Eksklusif', desc: 'Materi digital untuk memperdalam pembelajaran.' },
     { icon: 'description', title: 'Modul Pembelajaran', desc: 'Panduan pembelajaran selama mengikuti bootcamp.' },
     { icon: 'coffee', title: '2x Coffee Break', desc: 'Fasilitas selama kegiatan berlangsung.' },
-    { icon: 'restaurant', title: '1x Makan Siang', desc: 'Makan siang selama kegiatan berlangsung.' },
+    { icon: 'restaurant', title: '1x Makan Siang', desc: 'Makan siang selama kegiatan di Hotel Malaka Bandung.' },
     { icon: 'groups', title: 'Diskusi & Networking Session', desc: 'Berbagi insight dan membangun koneksi bersama sesama pelaku usaha.' },
   ],
-  partners: ['LAZ Rabbani', 'Paketin Cargo', 'SDBI'],
+  partners: [
+    { name: 'LAZ Rabbani', logo: '/bootcamp-image/logo-laz-rabbani.webp' },
+    { name: 'Paketin Cargo', logo: '/bootcamp-image/logo-paketin-cargo.webp' },
+    { name: 'Sekolah Digital Bisnis Indonesia', logo: '/bootcamp-image/logo-sdbi.webp' },
+  ],
 };
 
 export const jenisUsahaOptions = [
