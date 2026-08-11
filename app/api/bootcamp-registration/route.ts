@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendFonnteMessage } from '../../lib/fonnte';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
-import { BOOTCAMP_EVENT } from '../../lib/bootcampEvent';
+import { BOOTCAMP_EVENT, BOOTCAMP_REGISTERED_COOKIE } from '../../lib/bootcampEvent';
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
@@ -95,5 +95,13 @@ export async function POST(request: NextRequest) {
     console.error('Bootcamp Sheet Fetch Error:', err);
   }
 
-  return NextResponse.json({ ok: true });
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set(BOOTCAMP_REGISTERED_COOKIE, '1', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/bootcamp/konfirmasi',
+    maxAge: 60 * 30, // 30 menit — cukup untuk baca halaman & cetak invoice, tapi link tidak berlaku selamanya kalau dibagikan.
+  });
+  return response;
 }

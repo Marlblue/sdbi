@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import { Montserrat } from 'next/font/google';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
-import { BOOTCAMP_EVENT } from '../../lib/bootcampEvent';
+import BootcampInvoice from '../../components/BootcampInvoice';
+import { BOOTCAMP_EVENT, BOOTCAMP_REGISTERED_COOKIE } from '../../lib/bootcampEvent';
 
 const montserrat = Montserrat({
   weight: ['400', '600', '700', '900'],
@@ -15,11 +18,21 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
+export const dynamic = 'force-dynamic';
+
 export default async function BootcampKonfirmasiPage({
   searchParams,
 }: {
   searchParams: Promise<{ nama?: string }>;
 }) {
+  // Only reachable right after a successful /api/bootcamp-registration submit
+  // (that route sets this cookie) — keeps people from landing here, and on
+  // its payment instructions, by guessing the URL instead of registering.
+  const cookieStore = await cookies();
+  if (!cookieStore.get(BOOTCAMP_REGISTERED_COOKIE)) {
+    redirect('/bootcamp#form-section');
+  }
+
   const { nama } = await searchParams;
   const namaPeserta = nama?.trim() || 'Peserta';
 
@@ -28,7 +41,9 @@ export default async function BootcampKonfirmasiPage({
 
   return (
     <>
-      <StickyHeader />
+      <div className="print:hidden">
+        <StickyHeader />
+      </div>
       <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
         rel="stylesheet"
@@ -39,9 +54,13 @@ export default async function BootcampKonfirmasiPage({
           from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }
         }
+        @media print {
+          @page { margin: 14mm; }
+          body { background: #fff; }
+        }
       `}</style>
 
-      <div className={`${montserrat.className} bg-[#f8f9ff] text-[#0b1c30] text-base leading-6 min-h-screen flex flex-col`}>
+      <div className={`${montserrat.className} print:hidden bg-[#f8f9ff] text-[#0b1c30] text-base leading-6 min-h-screen flex flex-col`}>
         <main className="flex-grow flex flex-col items-center justify-center py-[48px] md:py-[80px] px-[20px] md:px-[32px] max-w-3xl mx-auto w-full">
           {/* SUCCESS BANNER */}
           <div className="text-center mb-10 w-full" style={{ animation: 'bootcampFadeIn 0.5s ease-out' }}>
@@ -144,7 +163,11 @@ export default async function BootcampKonfirmasiPage({
         </main>
       </div>
 
-      <Footer />
+      <BootcampInvoice namaPeserta={namaPeserta} />
+
+      <div className="print:hidden">
+        <Footer />
+      </div>
     </>
   );
 }

@@ -68,6 +68,12 @@ export const BOOTCAMP_EVENT = {
   ],
 };
 
+// Set by /api/bootcamp-registration on a successful submit, checked by
+// /bootcamp/konfirmasi before it renders — keeps people from reaching the
+// confirmation + invoice page (and its payment instructions) by guessing the
+// URL instead of registering.
+export const BOOTCAMP_REGISTERED_COOKIE = 'bootcamp_registered';
+
 export const jenisUsahaOptions = [
   { value: 'kuliner', label: 'Kuliner (F&B)' },
   { value: 'fashion', label: 'Fashion & Apparel' },
