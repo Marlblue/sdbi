@@ -35,15 +35,39 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Build and verify bundle
-        # NEXT_PUBLIC_* values are frozen into the output at build time, so
-        # they have to be present *here* — setting them on the server does
-        # nothing. The script refuses to ship if a dev URL leaks in, if pnpm's
-        # tracer left a package stubbed out, or if the bundle fails to boot.
+      # NEXT_PUBLIC_* values are frozen into the output at build time, so they
+      # have to be present *here* — setting them on the server does nothing.
+      # They are read from either Variables or Secrets, because "which of the
+      # two did I use?" is not a question worth failing a deploy over. Empty
+      # values fail the build deep inside `next build` with a confusing error
+      # (sanity/env.ts asserts them), so name the missing one up front.
+      - name: Check build-time config
         env:
-          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
-          NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID }}
-          NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID || secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
+          NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET || secrets.NEXT_PUBLIC_SANITY_DATASET }}
+        run: |
+          missing=""
+          for name in NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_SANITY_PROJECT_ID NEXT_PUBLIC_SANITY_DATASET; do
+            if [ -z "${!name}" ]; then
+              missing="${missing} ${name}"
+            else
+              echo "${name}: set"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing build-time config:${missing}. Add each one under"
+            echo "::error::Settings > Secrets and variables > Actions, as a Variable or a Secret."
+            exit 1
+          fi
+
+      - name: Build and verify bundle
+        # The script refuses to ship if a dev URL leaks in, if pnpm's tracer
+        # left a package stubbed out, or if the bundle fails to boot.
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID || secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
+          NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET || secrets.NEXT_PUBLIC_SANITY_DATASET }}
         run: node scripts/build-deploy.mjs --no-zip
 
       - name: Set up SSH
