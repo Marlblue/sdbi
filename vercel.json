@@ -1,8 +1,0 @@
-{
-  "crons": [
-    {
-      "path": "/api/cron/revoke-expired",
-      "schedule": "0 3 * * *"
-    }
-  ]
-}

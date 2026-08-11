@@ -6,16 +6,20 @@ import { sendDriveGrantFailureAlert } from '../../../lib/email';
 
 export const dynamic = 'force-dynamic';
 
-// Scheduled daily by Vercel Cron (see vercel.json). When CRON_SECRET is set
-// as a project env var, Vercel automatically sends it as a Bearer token on
-// cron-triggered requests, so this also rejects manual/unauthenticated hits.
+// Scheduled daily by a cPanel cron job that curls this route with
+// `Authorization: Bearer $CRON_SECRET`. The check below is what keeps the
+// endpoint from being triggered by anyone who guesses the URL.
 export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const authHeader = request.headers.get('authorization');
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+  // Fail closed. On Vercel the secret was injected automatically, so treating a
+  // missing one as "no auth configured" was safe. Self-hosted there is no such
+  // guarantee — an unset variable would silently expose the endpoint.
+  if (!cronSecret) {
+    console.error('CRON_SECRET tidak di-set; permintaan cron ditolak.');
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const orders = await getExpiredPaidOrdersPendingRevoke();

@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Assembled deploy bundle — hundreds of MB of built output and
+    // node_modules. Linting it exhausts V8's heap.
+    "deploy/**",
   ]),
 ]);
 

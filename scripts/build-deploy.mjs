@@ -1,0 +1,275 @@
+// Builds the site, assembles ./deploy — the exact tree the cPanel Node.js app
+// root should contain — and packs it into deploy.zip ready to upload. Run
+// locally (`npm run deploy:build`); the shared host does not have the RAM to
+// run `next build` itself.
+//
+// Before extracting the zip into the app root, delete the `node_modules`
+// symlink cPanel creates there (it points into the Node virtualenv, so
+// extracting over it writes the bundle into the wrong place) and leave
+// `.htaccess` alone — Passenger needs it.
+
+import { execSync, spawn } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const outDir = join(root, 'deploy')
+const standaloneRoot = join(root, '.next', 'standalone')
+
+// The standalone tree mirrors the workspace layout, so `server.js` sits at its
+// root for a single-package repo but nests one level deeper in a monorepo.
+// Find it rather than assuming.
+function findServerDir(dir, depth = 0) {
+  if (existsSync(join(dir, 'server.js'))) return dir
+  if (depth >= 3) return null
+  for (const entry of readdirSync(dir)) {
+    if (entry === 'node_modules') continue
+    const child = join(dir, entry)
+    if (!statSync(child).isDirectory()) continue
+    const found = findServerDir(child, depth + 1)
+    if (found) return found
+  }
+  return null
+}
+
+function step(label, fn) {
+  process.stdout.write(`→ ${label}\n`)
+  fn()
+}
+
+// --skip-build reuses the existing .next/standalone output. Handy when only
+// the packaging step is being iterated on; never use it to ship.
+if (process.argv.includes('--skip-build')) {
+  console.log('→ next build (SKIPPED — reusing existing .next/standalone)')
+} else {
+  step('next build', () => {
+    execSync('npx next build', { cwd: root, stdio: 'inherit' })
+  })
+}
+
+const serverDir = findServerDir(standaloneRoot)
+if (!serverDir) {
+  console.error(
+    "Could not find server.js under .next/standalone — is output: 'standalone' still set in next.config.ts?"
+  )
+  process.exit(1)
+}
+if (serverDir !== standaloneRoot) {
+  console.log(`  (standalone nested at ${relative(root, serverDir)})`)
+}
+
+step('reset ./deploy', () => {
+  // On Windows a smoke-test server left running from an earlier run keeps a
+  // handle on these files, so give the delete a few chances before failing.
+  rmSync(outDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+  mkdirSync(outDir, { recursive: true })
+})
+
+// The standalone bundle carries server.js plus the traced node_modules.
+//
+// pnpm makes this delicate. Its node_modules is a tree of symlinks into a
+// local .pnpm store, and the tracer copies those links verbatim — pointing at
+// absolute paths on THIS machine. Copied as-is they dangle on the server and
+// the app dies with MODULE_NOT_FOUND. So: dereference every link into a real
+// file, and drop the .pnpm store itself, since the tracer already hoists each
+// runtime package to the top level where Node will find it.
+const copyOpts = {
+  recursive: true,
+  dereference: true,
+  filter: (src) => !src.split(/[\\/]/).includes('.pnpm'),
+}
+
+step('copy standalone bundle (dereferencing pnpm links)', () => {
+  cpSync(serverDir, outDir, copyOpts)
+  // A monorepo-shaped bundle keeps shared node_modules at the tree root.
+  const sharedModules = join(standaloneRoot, 'node_modules')
+  if (serverDir !== standaloneRoot && existsSync(sharedModules)) {
+    cpSync(sharedModules, join(outDir, 'node_modules'), copyOpts)
+  }
+})
+
+// Packages that Next pulls in through its runtime require-hook rather than a
+// static import get traced down to a bare package.json — the code never comes
+// along. Rather than name them one by one, find every package in the bundle
+// that has nothing but a package.json and refill it from the real tree.
+function findRealPackage(name) {
+  const direct = join(root, 'node_modules', name)
+  if (existsSync(join(direct, 'package.json'))) return direct
+
+  // pnpm keeps non-hoisted packages in its virtual store.
+  const store = join(root, 'node_modules', '.pnpm')
+  if (!existsSync(store)) return null
+  for (const entry of readdirSync(store)) {
+    const candidate = join(store, entry, 'node_modules', name)
+    if (existsSync(join(candidate, 'package.json'))) return candidate
+  }
+  return null
+}
+
+function findStubs(dir, prefix = '') {
+  const stubs = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const child = join(dir, entry.name)
+    if (entry.name.startsWith('@')) {
+      stubs.push(...findStubs(child, `${entry.name}/`))
+      continue
+    }
+    const contents = readdirSync(child)
+    if (contents.length === 1 && contents[0] === 'package.json') {
+      stubs.push({ name: `${prefix}${entry.name}`, dest: child })
+    }
+  }
+  return stubs
+}
+
+step('refill stubbed packages', () => {
+  const stubs = findStubs(join(outDir, 'node_modules'))
+  if (stubs.length === 0) {
+    console.log('  none')
+    return
+  }
+  for (const { name, dest } of stubs) {
+    const real = findRealPackage(name)
+    if (!real) {
+      console.error(`  could not locate ${name} in node_modules — bundle will be incomplete`)
+      process.exit(1)
+    }
+    cpSync(real, dest, copyOpts)
+    console.log(`  ${name}`)
+  }
+})
+
+// Client JS/CSS and /public are deliberately excluded from the standalone
+// bundle — Next assumes a CDN serves them. Self-hosted, we serve them
+// ourselves, so they have to be copied in alongside.
+step('copy .next/static', () => {
+  cpSync(join(root, '.next', 'static'), join(outDir, '.next', 'static'), { recursive: true })
+})
+
+step('copy public', () => {
+  cpSync(join(root, 'public'), join(outDir, 'public'), { recursive: true })
+})
+
+function countFiles(dir) {
+  let files = 0
+  let bytes = 0
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const child = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      const sub = countFiles(child)
+      files += sub.files
+      bytes += sub.bytes
+    } else {
+      files++
+      bytes += statSync(child).size
+    }
+  }
+  return { files, bytes }
+}
+
+// NEXT_PUBLIC_* values are frozen into the output at build time, so a dev
+// value in .env.local ships to production and no amount of fixing it in cPanel
+// afterwards helps. Catch it here instead of in a customer's inbox.
+step('check for dev URLs baked into the bundle', () => {
+  const offenders = []
+  const scan = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const child = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        scan(child)
+      } else if (/\.(js|json|html|txt|rsc)$/.test(entry.name)) {
+        if (readFileSync(child, 'utf8').includes('localhost:3000')) {
+          offenders.push(relative(outDir, child))
+        }
+      }
+    }
+  }
+  scan(join(outDir, '.next'))
+
+  if (offenders.length > 0) {
+    console.error(
+      `\n  Found "localhost:3000" baked into ${offenders.length} file(s), e.g.:\n` +
+        offenders.slice(0, 3).map((f) => `    ${f}`).join('\n') +
+        `\n\n  A NEXT_PUBLIC_* variable still holds a dev value. Set the production` +
+        `\n  values in .env.production.local (it outranks .env.local) and rebuild.\n`
+    )
+    process.exit(1)
+  }
+  console.log('  clean')
+})
+
+// Boot the bundle before it ships. File tracing under pnpm has silently
+// dropped runtime-only packages before (@swc/helpers), and the failure only
+// shows up as a MODULE_NOT_FOUND on the server — after the upload.
+async function smokeTest() {
+  const port = 3987
+  const server = spawn(process.execPath, ['server.js'], {
+    cwd: outDir,
+    env: { ...process.env, PORT: String(port), NODE_ENV: 'production' },
+  })
+
+  let log = ''
+  server.stdout.on('data', (d) => (log += d))
+  server.stderr.on('data', (d) => (log += d))
+
+  const deadline = Date.now() + 60_000
+  try {
+    while (Date.now() < deadline) {
+      if (server.exitCode !== null) {
+        throw new Error(`server exited early (code ${server.exitCode}):\n${log}`)
+      }
+      try {
+        const res = await fetch(`http://127.0.0.1:${port}/`)
+        if (!res.ok) throw new Error(`GET / returned ${res.status}:\n${log}`)
+        return
+      } catch (err) {
+        if (err.message.startsWith('GET /')) throw err
+        await new Promise((r) => setTimeout(r, 1000))
+      }
+    }
+    throw new Error(`server did not respond within 60s:\n${log}`)
+  } finally {
+    // Wait for the process to actually die — on Windows a lingering handle
+    // makes the next run's rm of ./deploy fail with EPERM.
+    const exited = new Promise((r) => server.once('exit', r))
+    server.kill()
+    await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))])
+  }
+}
+
+step('smoke-test ./deploy/server.js', () => {})
+try {
+  await smokeTest()
+  console.log('  bundle boots and serves /')
+} catch (err) {
+  console.error(`\nSmoke test FAILED — do not upload this build.\n\n${err.message}`)
+  process.exit(1)
+}
+
+// Zip it here rather than leaving it to the user. Windows' built-in zip (and
+// PowerShell's Compress-Archive on 5.1) writes backslash path separators,
+// which violates the ZIP spec — Linux extractors then produce ~10k files with
+// literal backslashes in their names instead of a directory tree. bsdtar
+// writes conformant forward slashes, so shell out to it explicitly.
+const zipPath = join(root, 'deploy.zip')
+step('zip -> deploy.zip', () => {
+  rmSync(zipPath, { force: true })
+  // On Windows, PATH may resolve `tar` to Git's GNU tar, which cannot write
+  // zip archives at all — it silently emits a plain tar with a .zip name.
+  const tarBin =
+    process.platform === 'win32' ? 'C:\\Windows\\System32\\tar.exe' : 'tar'
+  execSync(
+    `"${tarBin}" -a -c -f "${zipPath}" --options "zip:compression=deflate" -C "${outDir}" .`,
+    { stdio: 'inherit' }
+  )
+  const mb = statSync(zipPath).size / 1024 / 1024
+  console.log(`  ${mb.toFixed(0)} MB`)
+})
+
+const { files, bytes } = countFiles(outDir)
+console.log(
+  `\n./deploy ready — ${files.toLocaleString()} files, ${(bytes / 1024 / 1024).toFixed(0)} MB` +
+    `\nUpload deploy.zip and extract it into the cPanel app root.`
+)

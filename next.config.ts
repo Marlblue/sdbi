@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Self-hosted on cPanel (Passenger). `standalone` emits a self-contained
+  // server bundle with only the node_modules actually reachable at runtime,
+  // which keeps the upload — and the account's inode usage — small.
+  output: "standalone",
+  // Next resolves @swc/helpers lazily through its require-hook, so static
+  // tracing only picks up the package.json and the standalone server dies on
+  // boot with MODULE_NOT_FOUND. Force the whole package in.
+  outputFileTracingIncludes: {
+    "/*": ["./node_modules/@swc/helpers/**/*"],
+  },
   images: {
     qualities: [75, 90],
     remotePatterns: [

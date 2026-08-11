@@ -19,6 +19,8 @@
 
 # production
 /build
+/deploy
+/deploy.zip
 
 # misc
 .DS_Store
@@ -33,8 +35,8 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
-# vercel
-.vercel
+# scratch file berisi nilai env var untuk disalin ke cPanel
+cpanel-*.txt
 
 # typescript
 *.tsbuildinfo
