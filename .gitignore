@@ -35,8 +35,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
-# scratch file berisi nilai env var untuk disalin ke cPanel
+# scratch: nilai env var + kunci SSH deploy, untuk disalin ke cPanel/GitHub
 cpanel-*.txt
+cpanel-deploy-key
+cpanel-deploy-key.pub
 
 # typescript
 *.tsbuildinfo

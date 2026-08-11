@@ -253,23 +253,31 @@ try {
 // which violates the ZIP spec — Linux extractors then produce ~10k files with
 // literal backslashes in their names instead of a directory tree. bsdtar
 // writes conformant forward slashes, so shell out to it explicitly.
-const zipPath = join(root, 'deploy.zip')
-step('zip -> deploy.zip', () => {
-  rmSync(zipPath, { force: true })
-  // On Windows, PATH may resolve `tar` to Git's GNU tar, which cannot write
-  // zip archives at all — it silently emits a plain tar with a .zip name.
-  const tarBin =
-    process.platform === 'win32' ? 'C:\\Windows\\System32\\tar.exe' : 'tar'
-  execSync(
-    `"${tarBin}" -a -c -f "${zipPath}" --options "zip:compression=deflate" -C "${outDir}" .`,
-    { stdio: 'inherit' }
-  )
-  const mb = statSync(zipPath).size / 1024 / 1024
-  console.log(`  ${mb.toFixed(0)} MB`)
-})
+// CI deploys ./deploy over rsync and never needs the archive, so --no-zip
+// skips this. That also keeps CI away from a trap: GNU tar (what Linux
+// runners have) cannot write zips and would silently emit a tar named .zip.
+if (process.argv.includes('--no-zip')) {
+  console.log('→ zip -> deploy.zip (SKIPPED — --no-zip)')
+} else {
+  const zipPath = join(root, 'deploy.zip')
+  step('zip -> deploy.zip', () => {
+    rmSync(zipPath, { force: true })
+    // On Windows, PATH may resolve `tar` to Git's GNU tar, which has the same
+    // limitation, so name the built-in bsdtar explicitly.
+    const tarBin =
+      process.platform === 'win32' ? 'C:\\Windows\\System32\\tar.exe' : 'tar'
+    execSync(
+      `"${tarBin}" -a -c -f "${zipPath}" --options "zip:compression=deflate" -C "${outDir}" .`,
+      { stdio: 'inherit' }
+    )
+    console.log(`  ${(statSync(zipPath).size / 1024 / 1024).toFixed(0)} MB`)
+  })
+}
 
 const { files, bytes } = countFiles(outDir)
 console.log(
   `\n./deploy ready — ${files.toLocaleString()} files, ${(bytes / 1024 / 1024).toFixed(0)} MB` +
-    `\nUpload deploy.zip and extract it into the cPanel app root.`
+    (process.argv.includes('--no-zip')
+      ? ''
+      : `\nUpload deploy.zip and extract it into the cPanel app root.`)
 )

@@ -1,0 +1,95 @@
+name: Deploy to cPanel
+
+# Restores the push-to-deploy loop that came free with Vercel. Building here
+# rather than on a laptop also fixes a real problem: the shared host runs
+# Linux, so a bundle built on Windows carries the wrong native binaries.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never let two deploys rsync into the same directory at once, and never
+# cancel one midway — a half-synced app root is a broken site.
+concurrency:
+  group: deploy-cpanel
+  cancel-in-progress: false
+
+env:
+  APP_ROOT: /home/sekola39/sekolahdigitalbisnis
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build and verify bundle
+        # NEXT_PUBLIC_* values are frozen into the output at build time, so
+        # they have to be present *here* — setting them on the server does
+        # nothing. The script refuses to ship if a dev URL leaks in, if pnpm's
+        # tracer left a package stubbed out, or if the bundle fails to boot.
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID }}
+          NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET }}
+        run: node scripts/build-deploy.mjs --no-zip
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.CPANEL_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p ${{ secrets.CPANEL_SSH_PORT }} -H ${{ secrets.CPANEL_SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Upload bundle
+        # --delete keeps the app root an exact mirror, so files removed from a
+        # build do not linger. The excludes are the things that live only on
+        # the server and must survive a deploy:
+        #   .env  - GOOGLE_SERVICE_ACCOUNT_KEY, never in the repo
+        #   tmp/  - Passenger's restart directory
+        run: |
+          rsync -az --delete \
+            --exclude='.env' \
+            --exclude='tmp/' \
+            -e "ssh -p ${{ secrets.CPANEL_SSH_PORT }} -o StrictHostKeyChecking=yes" \
+            ./deploy/ \
+            "${{ secrets.CPANEL_SSH_USER }}@${{ secrets.CPANEL_SSH_HOST }}:${APP_ROOT}/"
+
+      - name: Restart app
+        run: |
+          ssh -p ${{ secrets.CPANEL_SSH_PORT }} \
+            "${{ secrets.CPANEL_SSH_USER }}@${{ secrets.CPANEL_SSH_HOST }}" \
+            "mkdir -p ${APP_ROOT}/tmp && touch ${APP_ROOT}/tmp/restart.txt"
+
+      - name: Verify the live site
+        # Passenger boots lazily on the first request, so the first few tries
+        # are expected to be slow rather than failed.
+        run: |
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://sekolahdigitalbisnis.com/ || true)
+            if [ "$code" = "200" ]; then
+              echo "homepage OK"
+              break
+            fi
+            echo "attempt $i: got $code, retrying"
+            sleep 10
+          done
+          [ "$code" = "200" ] || { echo "site did not come back up"; exit 1; }
+
+          for path in /blog /layanan /e-course; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://sekolahdigitalbisnis.com${path}")
+            echo "${path} -> ${code}"
+            [ "$code" = "200" ] || exit 1
+          done
