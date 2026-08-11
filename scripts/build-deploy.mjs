@@ -107,37 +107,53 @@ function findRealPackage(name) {
   return null
 }
 
-function findStubs(dir, prefix = '') {
-  const stubs = []
+function countPackageFiles(dir) {
+  let n = 0
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    n += entry.isDirectory() ? countPackageFiles(join(dir, entry.name)) : 1
+  }
+  return n
+}
+
+// `next` is excluded on purpose: the tracer trims it deliberately, and it is
+// the one package big enough that shipping it whole would defeat standalone.
+function findIncomplete(dir, prefix = '') {
+  const found = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue
     const child = join(dir, entry.name)
     if (entry.name.startsWith('@')) {
-      stubs.push(...findStubs(child, `${entry.name}/`))
+      found.push(...findIncomplete(child, `${entry.name}/`))
       continue
     }
-    const contents = readdirSync(child)
-    if (contents.length === 1 && contents[0] === 'package.json') {
-      stubs.push({ name: `${prefix}${entry.name}`, dest: child })
-    }
+    const name = `${prefix}${entry.name}`
+    if (name === 'next') continue
+
+    const real = findRealPackage(name)
+    if (!real) continue
+    const have = countPackageFiles(child)
+    const want = countPackageFiles(real)
+    if (have < want) found.push({ name, dest: child, have, want, real })
   }
-  return stubs
+  return found
 }
 
-step('refill stubbed packages', () => {
-  const stubs = findStubs(join(outDir, 'node_modules'))
-  if (stubs.length === 0) {
+// Tracing a package is all-or-nothing in theory and partial in practice. Next
+// resolves some packages lazily through its require-hook, so the tracer sees
+// no static reference and copies a fraction of them — how much varies by
+// platform, which is how a bundle that booted on Windows died on Linux
+// looking for @swc/helpers/_/. Comparing file counts against the real package
+// catches partial copies, not just the empty ones an earlier version looked
+// for.
+step('complete partially-traced packages', () => {
+  const incomplete = findIncomplete(join(outDir, 'node_modules'))
+  if (incomplete.length === 0) {
     console.log('  none')
     return
   }
-  for (const { name, dest } of stubs) {
-    const real = findRealPackage(name)
-    if (!real) {
-      console.error(`  could not locate ${name} in node_modules — bundle will be incomplete`)
-      process.exit(1)
-    }
+  for (const { name, dest, have, want, real } of incomplete) {
     cpSync(real, dest, copyOpts)
-    console.log(`  ${name}`)
+    console.log(`  ${name} (${have} -> ${want} files)`)
   }
 })
 
