@@ -75,18 +75,34 @@ step('reset ./deploy', () => {
 // the app dies with MODULE_NOT_FOUND. So: dereference every link into a real
 // file, and drop the .pnpm store itself, since the tracer already hoists each
 // runtime package to the top level where Node will find it.
-const copyOpts = {
+const bundleCopyOpts = {
   recursive: true,
   dereference: true,
   filter: (src) => !src.split(/[\\/]/).includes('.pnpm'),
 }
 
+// Copying a single package OUT of the store is the one case where that filter
+// must not apply: the package's own path contains .pnpm, so it would reject
+// every file and silently produce an empty directory.
+const packageCopyOpts = { recursive: true, dereference: true }
+
+// Copy a package into the bundle and refuse to believe it worked without
+// checking. An empty copy is worse than a failed one — it looks fixed.
+function installPackage(name, real, dest) {
+  cpSync(real, dest, packageCopyOpts)
+  const n = countPackageFiles(dest)
+  if (n === 0) {
+    throw new Error(`copied ${name} from ${real} but the destination is empty`)
+  }
+  return n
+}
+
 step('copy standalone bundle (dereferencing pnpm links)', () => {
-  cpSync(serverDir, outDir, copyOpts)
+  cpSync(serverDir, outDir, bundleCopyOpts)
   // A monorepo-shaped bundle keeps shared node_modules at the tree root.
   const sharedModules = join(standaloneRoot, 'node_modules')
   if (serverDir !== standaloneRoot && existsSync(sharedModules)) {
-    cpSync(sharedModules, join(outDir, 'node_modules'), copyOpts)
+    cpSync(sharedModules, join(outDir, 'node_modules'), bundleCopyOpts)
   }
 })
 
@@ -153,7 +169,7 @@ step('complete partially-traced packages', () => {
     return
   }
   for (const { name, dest, have, want, real } of incomplete) {
-    cpSync(real, dest, copyOpts)
+    installPackage(name, real, dest)
     console.log(`  ${name} (${have} -> ${want} files)`)
   }
 })
@@ -299,10 +315,10 @@ async function smokeTest() {
 
         // Into both copies: the isolated one so the retry sees it, ./deploy so
         // the fix is in what actually ships.
-        cpSync(real, join(isolated, 'node_modules', name), copyOpts)
-        cpSync(real, join(outDir, 'node_modules', name), copyOpts)
+        const n = installPackage(name, real, join(isolated, 'node_modules', name))
+        installPackage(name, real, join(outDir, 'node_modules', name))
         added.add(name)
-        console.log(`  added ${name} — required at boot but missing from the trace`)
+        console.log(`  added ${name} (${n} files) — required at boot but missing from the trace`)
       }
     }
     throw new Error('still missing modules after 8 rounds; giving up')
