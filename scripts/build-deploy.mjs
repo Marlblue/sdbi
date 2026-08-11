@@ -9,7 +9,8 @@
 // `.htaccess` alone — Passenger needs it.
 
 import { execSync, spawn } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -219,10 +220,10 @@ step('check for dev URLs baked into the bundle', () => {
 // Boot the bundle before it ships. File tracing under pnpm has silently
 // dropped runtime-only packages before (@swc/helpers), and the failure only
 // shows up as a MODULE_NOT_FOUND on the server — after the upload.
-async function smokeTest() {
+async function bootAndFetch(dir) {
   const port = 3987
   const server = spawn(process.execPath, ['server.js'], {
-    cwd: outDir,
+    cwd: dir,
     env: { ...process.env, PORT: String(port), NODE_ENV: 'production' },
   })
 
@@ -255,10 +256,69 @@ async function smokeTest() {
   }
 }
 
+// Which packages the tracer drops varies by platform: on Windows @swc/helpers
+// arrived as a stub, on Linux it was absent entirely, so a check that only
+// inspects what is already in the bundle cannot see it. Rather than keep
+// guessing which package goes missing next, let the boot failure name it.
+// Node says exactly what it could not resolve, so add that package and retry.
+function packageNameFrom(specifier) {
+  if (specifier.startsWith('.') || specifier.startsWith('/')) return null
+  const parts = specifier.split('/')
+  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
+}
+
+// The test has to run OUTSIDE this project. Node resolves modules by walking
+// up the directory tree, so a ./deploy that sits inside the repo can quietly
+// satisfy its imports from the project's own node_modules — packages missing
+// from the bundle still resolve, the server boots, and the gate passes a
+// bundle that cannot survive on a server. Verified: deleting @next/env from
+// ./deploy changed nothing until the copy was moved out of the tree.
+async function smokeTest() {
+  const added = new Set()
+  const isolated = mkdtempSync(join(tmpdir(), 'sdbi-smoke-'))
+
+  try {
+    cpSync(outDir, isolated, { recursive: true })
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+      try {
+        await bootAndFetch(isolated)
+        return [...added]
+      } catch (err) {
+        const match = /Cannot find module '([^']+)'/.exec(err.message)
+        const name = match && packageNameFrom(match[1])
+        if (!name) throw err
+
+        if (added.has(name)) {
+          throw new Error(`${name} was added but the bundle still cannot load it.\n\n${err.message}`)
+        }
+        const real = findRealPackage(name)
+        if (!real) {
+          throw new Error(`the bundle needs ${name}, which is not in node_modules.\n\n${err.message}`)
+        }
+
+        // Into both copies: the isolated one so the retry sees it, ./deploy so
+        // the fix is in what actually ships.
+        cpSync(real, join(isolated, 'node_modules', name), copyOpts)
+        cpSync(real, join(outDir, 'node_modules', name), copyOpts)
+        added.add(name)
+        console.log(`  added ${name} — required at boot but missing from the trace`)
+      }
+    }
+    throw new Error('still missing modules after 8 rounds; giving up')
+  } finally {
+    rmSync(isolated, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
+  }
+}
+
 step('smoke-test ./deploy/server.js', () => {})
 try {
-  await smokeTest()
-  console.log('  bundle boots and serves /')
+  const added = await smokeTest()
+  console.log(
+    added.length > 0
+      ? `  bundle boots and serves / (after adding ${added.length} package(s))`
+      : '  bundle boots and serves /'
+  )
 } catch (err) {
   console.error(`\nSmoke test FAILED — do not upload this build.\n\n${err.message}`)
   process.exit(1)
