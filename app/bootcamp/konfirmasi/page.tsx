@@ -142,6 +142,16 @@ export default async function BootcampKonfirmasiPage({
                 </div>
                 <p className="text-sm leading-5 text-[#46464e]">a.n. {BOOTCAMP_EVENT.bankAccountName}</p>
               </div>
+
+              {/* Nama pendaftar sudah kita ketahui — tunjukkan langsung apa yang harus ditulis di berita transfer, bukan cuma instruksi umum. */}
+              <div className="mt-4 flex items-start gap-3 bg-[#ffdeae]/30 border border-[#feba42]/40 rounded-lg p-4">
+                <span className="material-symbols-outlined text-[#7f5600] shrink-0">info</span>
+                <p className="text-sm leading-5 text-[#604100]">
+                  <strong>Catatan Pembayaran:</strong> Mohon cantumkan nama lengkap pendaftar{' '}
+                  <strong>&ldquo;{namaPeserta}&rdquo;</strong> pada berita/keterangan transfer agar
+                  pembayaran mudah diverifikasi.
+                </p>
+              </div>
             </div>
           </div>
 

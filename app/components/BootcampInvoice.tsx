@@ -87,6 +87,11 @@ export default function BootcampInvoice({ namaPeserta }: { namaPeserta: string }
           <p>Bank {BOOTCAMP_EVENT.bankName}</p>
           <p className="text-lg font-bold tracking-wide">{BOOTCAMP_EVENT.bankAccountNumber}</p>
           <p className="text-[#46464e]">a.n. {BOOTCAMP_EVENT.bankAccountName}</p>
+          <div className="mt-3 pt-3 border-t border-[#E2E8F0] text-xs leading-relaxed text-[#604100] bg-[#fff8ec] rounded p-2">
+            <strong>Catatan Pembayaran:</strong> Mohon cantumkan Nama Lengkap Pendaftar
+            {' '}<strong>&ldquo;{namaPeserta}&rdquo;</strong> pada berita/keterangan transfer
+            agar pembayaran mudah diverifikasi.
+          </div>
         </div>
         <div className="border border-[#E2E8F0] rounded p-4">
           <p className="text-[10px] uppercase tracking-widest text-[#46464e] mb-2">Konfirmasi Pembayaran</p>
