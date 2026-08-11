@@ -6,10 +6,7 @@ name: Deploy to cPanel
 
 on:
   push:
-    # TODO: hapus migrate-vercel-to-cpanel sebelum merge ke main. Ada di sini
-    # cuma supaya workflow bisa diuji dari branch — tombol "Run workflow" baru
-    # muncul setelah file ini ada di branch default.
-    branches: [main, migrate-vercel-to-cpanel]
+    branches: [main]
   workflow_dispatch:
 
 # Never let two deploys rsync into the same directory at once, and never
