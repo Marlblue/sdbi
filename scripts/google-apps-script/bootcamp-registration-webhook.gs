@@ -44,6 +44,7 @@ var HEADERS = [
   'Jenis Usaha',
   'Jumlah Karyawan',
   'Lama Usaha',
+  'Omzet per Bulan',
 ];
 
 // Terjemahan kode dropdown -> label yang kebaca di sheet
@@ -69,6 +70,13 @@ var LABELS = {
     '3-5': '3-5 Tahun',
     '6-10': '6-10 Tahun',
     '>10': '> 10 Tahun',
+  },
+  omzet: {
+    '<10jt': '< Rp10 juta',
+    '10-50jt': 'Rp10-50 juta',
+    '50-100jt': 'Rp50-100 juta',
+    '100-500jt': 'Rp100-500 juta',
+    '>500jt': '> Rp500 juta',
   },
 };
 
@@ -124,6 +132,7 @@ function buildEmailHtml(data, sheetUrl) {
     ['Jenis Usaha', jenisUsahaText(data)],
     ['Jumlah Karyawan', label('jumlahKaryawan', data.jumlahKaryawan)],
     ['Lama Usaha', label('lamaUsaha', data.lamaUsaha)],
+    ['Omzet per Bulan', label('omzet', data.omzet)],
   ];
 
   var html =
@@ -193,6 +202,7 @@ function doPost(e) {
       jenisUsahaText(data),
       label('jumlahKaryawan', data.jumlahKaryawan),
       label('lamaUsaha', data.lamaUsaha),
+      label('omzet', data.omzet),
     ]);
 
     try {
@@ -244,6 +254,7 @@ function setup() {
       jenisUsahaLainnya: 'Agrikultur',
       jumlahKaryawan: '1-4',
       lamaUsaha: '1-2',
+      omzet: '10-50jt',
     },
     sheet.getParent().getUrl()
   );

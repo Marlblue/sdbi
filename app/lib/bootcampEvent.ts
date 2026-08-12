@@ -12,7 +12,7 @@ export const BOOTCAMP_EVENT = {
   time: '09.00 - 15.00 WIB',
   location: 'Hotel Malaka Bandung',
   address: 'Jl. Halimun No. 36, Malabar, Kec. Lengkong, Kota Bandung',
-  quota: 30,
+  quota: 50,
   price: 149000,
   priceLabel: 'Rp149.000',
   totalBenefitLabel: 'Rp1.250.000',
@@ -25,12 +25,11 @@ export const BOOTCAMP_EVENT = {
   // cards are half-width and the full desktop strings wrap into a wall of text.
   speakers: [
     {
-      session: 'Tausiyah Singkat',
+      session: 'Tausiyah',
       name: 'Ustadz Muhammad Ihsan, Lc.',
       role: 'Dewan Pengawas Syariah LAZ Rabbani',
       topic: 'Keutamaan Usaha bagi Seorang Muslim',
-      // No photo supplied for the ustadz yet — the card falls back to an icon.
-      image: undefined as string | undefined,
+      image: '/bootcamp-image/ustadz-baru.png' as string | undefined,
       badge: undefined as string | undefined,
       short: {
         role: 'Dewan Pengawas Syariah LAZ Rabbani',
@@ -97,4 +96,12 @@ export const lamaUsahaOptions = [
   { value: '3-5', label: '3–5 Tahun' },
   { value: '6-10', label: '6–10 Tahun' },
   { value: '>10', label: '> 10 Tahun' },
+];
+
+export const omzetOptions = [
+  { value: '<10jt', label: '< Rp10 juta' },
+  { value: '10-50jt', label: 'Rp10–50 juta' },
+  { value: '50-100jt', label: 'Rp50–100 juta' },
+  { value: '100-500jt', label: 'Rp100–500 juta' },
+  { value: '>500jt', label: '> Rp500 juta' },
 ];

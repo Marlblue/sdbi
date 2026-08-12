@@ -16,6 +16,7 @@ interface RegistrationPayload {
   jenisUsahaLainnya: string;
   jumlahKaryawan: string;
   lamaUsaha: string;
+  omzet: string;
 }
 
 function buildRegistrationMessage(data: RegistrationPayload): string {
@@ -27,7 +28,8 @@ function buildRegistrationMessage(data: RegistrationPayload): string {
     `Domisili: ${data.domisili || '-'}\n` +
     `Jenis Usaha: ${data.jenisUsahaLainnya || data.jenisUsaha || '-'}\n` +
     `Jumlah Karyawan: ${data.jumlahKaryawan || '-'}\n` +
-    `Lama Usaha: ${data.lamaUsaha || '-'}`
+    `Lama Usaha: ${data.lamaUsaha || '-'}\n` +
+    `Omzet per Bulan: ${data.omzet || '-'}`
   );
 }
 
@@ -71,6 +73,7 @@ export async function POST(request: NextRequest) {
       typeof body.jenisUsahaLainnya === 'string' ? body.jenisUsahaLainnya.trim().slice(0, 100) : '',
     jumlahKaryawan: typeof body.jumlahKaryawan === 'string' ? body.jumlahKaryawan : '',
     lamaUsaha: typeof body.lamaUsaha === 'string' ? body.lamaUsaha : '',
+    omzet: typeof body.omzet === 'string' ? body.omzet : '',
   };
 
   sendFonnteMessage(buildRegistrationMessage(data)).catch((err) =>

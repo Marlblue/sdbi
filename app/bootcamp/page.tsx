@@ -152,9 +152,8 @@ export default function BootcampPage() {
             {BOOTCAMP_EVENT.speakers.map((speaker) => (
               <div
                 key={speaker.name}
-                className={`bg-white rounded-xl overflow-hidden shadow-[0px_4px_20px_rgba(1,7,43,0.05)] border border-[#E2E8F0] flex items-center p-3 gap-4 ${
-                  speaker.image ? '' : 'justify-center'
-                }`}
+                className={`bg-white rounded-xl overflow-hidden shadow-[0px_4px_20px_rgba(1,7,43,0.05)] border border-[#E2E8F0] flex items-center p-3 gap-4 ${speaker.image ? '' : 'justify-center'
+                  }`}
               >
                 {speaker.image && (
                   <div className="w-20 h-20 rounded-lg overflow-hidden shrink-0 bg-[#eff4ff]">
@@ -269,11 +268,21 @@ export default function BootcampPage() {
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
-              {/* Speaker 1 — tausiyah singkat (no photo supplied yet) */}
+              {/* Speaker 1 — tausiyah singkat */}
               <div className="bg-white rounded-2xl p-8 shadow-sm border border-[#E2E8F0] flex flex-col h-full">
                 <div className="mb-6 flex justify-center">
-                  <div className="w-24 h-24 rounded-full bg-[#01072b]/5 flex items-center justify-center text-[#01072b]">
-                    <span className="material-symbols-outlined text-[40px]">record_voice_over</span>
+                  <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#01072b]/10 bg-[#eff4ff] flex items-center justify-center text-[#01072b]">
+                    {ustadz.image ? (
+                      <Image
+                        src={ustadz.image}
+                        alt={ustadz.name}
+                        width={192}
+                        height={192}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="material-symbols-outlined text-[40px]">record_voice_over</span>
+                    )}
                   </div>
                 </div>
                 <div className="flex-grow text-center">

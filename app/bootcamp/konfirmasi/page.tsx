@@ -120,9 +120,13 @@ export default async function BootcampKonfirmasiPage({
                 Rp149.000
               </div>
             </div>
-            <p className="text-base leading-6 text-[#46464e] mb-8 max-w-lg mx-auto">
+            <p className="text-base leading-6 text-[#46464e] mb-3 max-w-lg mx-auto">
               Silakan lakukan pembayaran ke rekening di bawah ini sebelum{' '}
               <strong className="text-[#01072b]">24 Jam</strong> untuk menghindari pembatalan otomatis.
+            </p>
+            <p className="text-sm leading-5 text-[#46464e] italic mb-8 max-w-lg mx-auto">
+              Pembayaran tersebut akan dialokasikan sebagai sedekah / infak program-program kebaikan yang
+              dijalankan LAZ Rabbani.
             </p>
 
             {/* Bank Transfer — satu-satunya kanal pembayaran */}

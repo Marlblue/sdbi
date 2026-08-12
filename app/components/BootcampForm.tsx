@@ -8,6 +8,7 @@ import {
   jenisUsahaOptions,
   jumlahKaryawanOptions,
   lamaUsahaOptions,
+  omzetOptions,
 } from '../lib/bootcampEvent';
 
 interface FormState {
@@ -20,6 +21,7 @@ interface FormState {
   jenisUsahaLainnya: string;
   jumlahKaryawan: string;
   lamaUsaha: string;
+  omzet: string;
 }
 
 const emptyForm: FormState = {
@@ -31,6 +33,7 @@ const emptyForm: FormState = {
   jenisUsahaLainnya: '',
   jumlahKaryawan: '',
   lamaUsaha: '',
+  omzet: '',
 };
 
 /** Nilai dropdown yang memunculkan isian bebas. */
@@ -49,10 +52,11 @@ const benefits = BOOTCAMP_EVENT.benefits;
 
 const partnerLogos = BOOTCAMP_EVENT.partners;
 
-const selectOptions: Record<'jenisUsaha' | 'jumlahKaryawan' | 'lamaUsaha', { value: string; label: string }[]> = {
+const selectOptions: Record<'jenisUsaha' | 'jumlahKaryawan' | 'lamaUsaha' | 'omzet', { value: string; label: string }[]> = {
   jenisUsaha: jenisUsahaOptions,
   jumlahKaryawan: jumlahKaryawanOptions,
   lamaUsaha: lamaUsahaOptions,
+  omzet: omzetOptions,
 };
 
 export default function BootcampForm({ variant = 'desktop' }: { variant?: 'desktop' | 'mobile' }) {
@@ -76,6 +80,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
   const jenisUsahaLainnyaRef = useRef<HTMLInputElement>(null);
   const jumlahKaryawanRef = useRef<HTMLSelectElement>(null);
   const lamaUsahaRef = useRef<HTMLSelectElement>(null);
+  const omzetRef = useRef<HTMLSelectElement>(null);
 
   const fieldRefs: Record<keyof FormState, React.RefObject<HTMLInputElement | HTMLSelectElement | null>> = {
     nama: namaRef,
@@ -86,6 +91,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
     jenisUsahaLainnya: jenisUsahaLainnyaRef,
     jumlahKaryawan: jumlahKaryawanRef,
     lamaUsaha: lamaUsahaRef,
+    omzet: omzetRef,
   };
 
   const isLainnya = formData.jenisUsaha === JENIS_USAHA_LAINNYA;
@@ -120,6 +126,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
     if (isLainnya && !jenisUsahaLainnya) newErrors.jenisUsahaLainnya = 'Tuliskan jenis usaha Anda.';
     if (!formData.jumlahKaryawan) newErrors.jumlahKaryawan = 'Pilih jumlah karyawan.';
     if (!formData.lamaUsaha) newErrors.lamaUsaha = 'Pilih lama usaha berjalan.';
+    if (!formData.omzet) newErrors.omzet = 'Pilih rata-rata omzet usaha.';
 
     setErrors(newErrors);
 
@@ -148,6 +155,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
           jenisUsahaLainnya: isLainnya ? jenisUsahaLainnya : '',
           jumlahKaryawan: formData.jumlahKaryawan,
           lamaUsaha: formData.lamaUsaha,
+          omzet: formData.omzet,
         }),
       });
 
@@ -189,7 +197,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
   );
 
   const renderSelect = (
-    field: 'jenisUsaha' | 'jumlahKaryawan' | 'lamaUsaha',
+    field: 'jenisUsaha' | 'jumlahKaryawan' | 'lamaUsaha' | 'omzet',
     label: string,
     placeholder: string,
     ref: React.RefObject<HTMLSelectElement | null>,
@@ -278,6 +286,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
         )}
         {renderSelect('jumlahKaryawan', 'Jumlah Karyawan', 'Pilih jumlah karyawan', jumlahKaryawanRef)}
         {renderSelect('lamaUsaha', 'Lama Usaha Berjalan', 'Pilih durasi usaha', lamaUsahaRef)}
+        {renderSelect('omzet', 'Rata-rata Omzet per Bulan', 'Pilih rata-rata omzet', omzetRef)}
 
         {submitError && <p className="text-sm text-red-500 text-center">{submitError}</p>}
 
@@ -329,7 +338,8 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
           </div>
         )}
         {renderSelect('jumlahKaryawan', 'JUMLAH KARYAWAN', 'Pilih estimasi', jumlahKaryawanRef)}
-        {renderSelect('lamaUsaha', 'LAMA USAHA BERJALAN', 'Berapa lama bisnis beroperasi', lamaUsahaRef, true)}
+        {renderSelect('lamaUsaha', 'LAMA USAHA BERJALAN', 'Berapa lama bisnis beroperasi', lamaUsahaRef)}
+        {renderSelect('omzet', 'RATA-RATA OMZET PER BULAN', 'Pilih rata-rata omzet', omzetRef, true)}
       </div>
 
       {/* Benefit Box */}
@@ -408,7 +418,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
             'DAFTAR SEKARANG — Rp149K'
           )}
         </button>
-        <p className="text-sm leading-5 text-[#76767f] mt-4 italic">Kuota eksklusif hanya untuk 30 peserta.</p>
+        <p className="text-sm leading-5 text-[#76767f] mt-4 italic">Kuota eksklusif hanya untuk {BOOTCAMP_EVENT.quota} peserta.</p>
 
         <div className="mt-4 pt-6 border-t border-[#E2E8F0] text-center w-full">
           <p className="text-xs font-semibold text-[#46464e] mb-4 uppercase tracking-widest">
