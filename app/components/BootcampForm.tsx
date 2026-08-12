@@ -339,7 +339,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
         )}
         {renderSelect('jumlahKaryawan', 'JUMLAH KARYAWAN', 'Pilih estimasi', jumlahKaryawanRef)}
         {renderSelect('lamaUsaha', 'LAMA USAHA BERJALAN', 'Berapa lama bisnis beroperasi', lamaUsahaRef)}
-        {renderSelect('omzet', 'RATA-RATA OMZET PER BULAN', 'Pilih rata-rata omzet', omzetRef, true)}
+        {renderSelect('omzet', 'RATA-RATA OMZET PER BULAN', 'Pilih rata-rata omzet', omzetRef, isLainnya)}
       </div>
 
       {/* Benefit Box */}
