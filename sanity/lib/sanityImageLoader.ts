@@ -20,8 +20,13 @@ export default function sanityImageLoader({
     // Not a Sanity asset — a local /public file. These are already
     // hand-converted to .webp (see scripts/convert-to-webp.mjs), so serve
     // them as-is rather than paying sharp's CPU cost per request on the
-    // shared host.
-    return src
+    // shared host. The `/public` static file server ignores query strings,
+    // so this still returns the same file byte-for-byte — the `w` param
+    // just makes the URL vary with `width`, which is all Next.js checks for
+    // to confirm a loader "implements width" (avoids its console warning).
+    // encodeURI is required: some filenames contain spaces/parens, and an
+    // un-encoded space in a srcset candidate breaks the srcset parser.
+    return `${encodeURI(src)}?w=${width}`
   }
 
   return builder.image(src).width(width).quality(quality ?? 75).auto('format').fit('max').url()

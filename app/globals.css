@@ -22,6 +22,17 @@ body {
   font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
 }
 
+/* Safety net: some elements (e.g. MarqueeBar's infinite-scroll track,
+   which is intentionally wider than the viewport) can leak horizontal
+   overflow to the document on mobile. Clip it at the document level so
+   the whole page can't be side-scrolled, while components that opt into
+   their own overflow-x-auto (Articles, Testimonials, MediaCoverage, ...)
+   keep working since that overflow is contained within their own box. */
+html,
+body {
+  overflow-x: hidden;
+}
+
 /* Smooth scroll (JS-driven scroll from StickyHeader also passes
    behavior: 'smooth', this covers any native fragment navigation) */
 html {
