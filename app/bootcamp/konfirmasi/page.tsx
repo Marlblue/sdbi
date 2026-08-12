@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { Montserrat } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -129,22 +130,52 @@ export default async function BootcampKonfirmasiPage({
               dijalankan LAZ Rabbani.
             </p>
 
-            {/* Bank Transfer — satu-satunya kanal pembayaran */}
-            <div className="max-w-md mx-auto text-left">
-              <div className="border border-[#E2E8F0] rounded-lg p-5 bg-[#F8FAFC] hover:border-[#01072b]/30 transition-colors">
-                <div className="flex items-center gap-3 mb-4 border-b border-[#E2E8F0] pb-3">
-                  <span className="material-symbols-outlined text-[#01072b]">account_balance</span>
-                  <h3 className="text-[14px] leading-[16px] tracking-[0.05em] font-semibold text-[#01072b]">
-                    Bank Transfer
-                  </h3>
+            {/* Bank Transfer & QRIS — dua kanal pembayaran berdampingan */}
+            <div className="max-w-2xl mx-auto text-left">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="border border-[#E2E8F0] rounded-lg p-5 bg-[#F8FAFC] hover:border-[#01072b]/30 transition-colors">
+                  <div className="flex items-center gap-3 mb-4 border-b border-[#E2E8F0] pb-3">
+                    <span className="material-symbols-outlined text-[#01072b]">account_balance</span>
+                    <h3 className="text-[14px] leading-[16px] tracking-[0.05em] font-semibold text-[#01072b]">
+                      Bank Transfer
+                    </h3>
+                  </div>
+                  <div className="mb-2">
+                    <p className="text-sm leading-5 text-[#46464e] mb-1">Bank {BOOTCAMP_EVENT.bankName}</p>
+                    <p className="text-2xl leading-8 font-semibold text-[#01072b] tracking-wide">
+                      {BOOTCAMP_EVENT.bankAccountNumber}
+                    </p>
+                  </div>
+                  <p className="text-sm leading-5 text-[#46464e]">a.n. {BOOTCAMP_EVENT.bankAccountName}</p>
                 </div>
-                <div className="mb-2">
-                  <p className="text-sm leading-5 text-[#46464e] mb-1">Bank {BOOTCAMP_EVENT.bankName}</p>
-                  <p className="text-2xl leading-8 font-semibold text-[#01072b] tracking-wide">
-                    {BOOTCAMP_EVENT.bankAccountNumber}
+
+                <div className="border border-[#E2E8F0] rounded-lg p-5 bg-[#F8FAFC] hover:border-[#01072b]/30 transition-colors flex flex-col">
+                  <div className="flex items-center gap-3 mb-4 border-b border-[#E2E8F0] pb-3">
+                    <span className="material-symbols-outlined text-[#01072b]">qr_code_2</span>
+                    <h3 className="text-[14px] leading-[16px] tracking-[0.05em] font-semibold text-[#01072b]">
+                      QRIS
+                    </h3>
+                  </div>
+                  <div className="flex-grow flex items-center justify-center">
+                    <a
+                      href="/bootcamp-konfirmasi/QRIS Infak Bandung.png"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative w-40 h-40 bg-white rounded-md overflow-hidden border border-[#E2E8F0] block cursor-zoom-in hover:border-[#01072b]/30 transition-colors"
+                    >
+                      <Image
+                        src="/bootcamp-konfirmasi/QRIS Infak Bandung.png"
+                        alt="QRIS Infak LAZ Rabbani Bandung"
+                        fill
+                        sizes="160px"
+                        className="object-contain"
+                      />
+                    </a>
+                  </div>
+                  <p className="text-sm leading-5 text-[#46464e] text-center mt-3">
+                    Scan dengan aplikasi e-wallet / m-banking, atau ketuk gambar untuk memperbesar &amp; mengunduh
                   </p>
                 </div>
-                <p className="text-sm leading-5 text-[#46464e]">a.n. {BOOTCAMP_EVENT.bankAccountName}</p>
               </div>
 
               {/* Nama pendaftar sudah kita ketahui — tunjukkan langsung apa yang harus ditulis di berita transfer, bukan cuma instruksi umum. */}
@@ -152,8 +183,8 @@ export default async function BootcampKonfirmasiPage({
                 <span className="material-symbols-outlined text-[#7f5600] shrink-0">info</span>
                 <p className="text-sm leading-5 text-[#604100]">
                   <strong>Catatan Pembayaran:</strong> Mohon cantumkan nama lengkap pendaftar{' '}
-                  <strong>&ldquo;{namaPeserta}&rdquo;</strong> pada berita/keterangan transfer agar
-                  pembayaran mudah diverifikasi.
+                  <strong>&ldquo;{namaPeserta}&rdquo;</strong> pada berita/keterangan transfer (atau saat
+                  konfirmasi via WhatsApp untuk QRIS) agar pembayaran mudah diverifikasi.
                 </p>
               </div>
             </div>

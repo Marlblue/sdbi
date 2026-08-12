@@ -81,17 +81,23 @@ export default function BootcampInvoice({ namaPeserta }: { namaPeserta: string }
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-8">
+      <div className="mt-8 grid grid-cols-3 gap-6">
         <div className="border border-[#E2E8F0] rounded p-4">
-          <p className="text-[10px] uppercase tracking-widest text-[#46464e] mb-2">Instruksi Pembayaran</p>
+          <p className="text-[10px] uppercase tracking-widest text-[#46464e] mb-2">Bank Transfer</p>
           <p>Bank {BOOTCAMP_EVENT.bankName}</p>
           <p className="text-lg font-bold tracking-wide">{BOOTCAMP_EVENT.bankAccountNumber}</p>
           <p className="text-[#46464e]">a.n. {BOOTCAMP_EVENT.bankAccountName}</p>
-          <div className="mt-3 pt-3 border-t border-[#E2E8F0] text-xs leading-relaxed text-[#604100] bg-[#fff8ec] rounded p-2">
-            <strong>Catatan Pembayaran:</strong> Mohon cantumkan Nama Lengkap Pendaftar
-            {' '}<strong>&ldquo;{namaPeserta}&rdquo;</strong> pada berita/keterangan transfer
-            agar pembayaran mudah diverifikasi.
-          </div>
+        </div>
+        <div className="border border-[#E2E8F0] rounded p-4 flex flex-col items-center text-center">
+          <p className="text-[10px] uppercase tracking-widest text-[#46464e] mb-2 self-start">QRIS</p>
+          <Image
+            src="/bootcamp-konfirmasi/QRIS Infak Bandung.png"
+            alt="QRIS Infak LAZ Rabbani Bandung"
+            width={200}
+            height={200}
+            className="w-24 h-24 object-contain"
+          />
+          <p className="text-[#46464e] text-xs mt-2">Scan dengan e-wallet / m-banking</p>
         </div>
         <div className="border border-[#E2E8F0] rounded p-4">
           <p className="text-[10px] uppercase tracking-widest text-[#46464e] mb-2">Konfirmasi Pembayaran</p>
@@ -101,6 +107,12 @@ export default function BootcampInvoice({ namaPeserta }: { namaPeserta: string }
             Bayar maksimal 24 jam setelah pendaftaran untuk mengamankan seat Anda.
           </p>
         </div>
+      </div>
+
+      <div className="mt-4 text-xs leading-relaxed text-[#604100] bg-[#fff8ec] border border-[#E2E8F0] rounded p-3">
+        <strong>Catatan Pembayaran:</strong> Mohon cantumkan Nama Lengkap Pendaftar
+        {' '}<strong>&ldquo;{namaPeserta}&rdquo;</strong> pada berita/keterangan transfer (atau saat
+        konfirmasi via WhatsApp untuk QRIS) agar pembayaran mudah diverifikasi.
       </div>
 
       <p className="mt-10 pt-4 border-t border-[#E2E8F0] text-center text-xs text-[#46464e]">
