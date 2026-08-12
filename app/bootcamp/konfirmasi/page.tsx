@@ -131,7 +131,7 @@ export default async function BootcampKonfirmasiPage({
             </p>
 
             {/* Bank Transfer & QRIS — dua kanal pembayaran berdampingan */}
-            <div className="max-w-2xl mx-auto text-left">
+            <div className="max-w-3xl mx-auto text-left">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="border border-[#E2E8F0] rounded-lg p-5 bg-[#F8FAFC] hover:border-[#01072b]/30 transition-colors">
                   <div className="flex items-center gap-3 mb-4 border-b border-[#E2E8F0] pb-3">
@@ -161,19 +161,19 @@ export default async function BootcampKonfirmasiPage({
                       href="/bootcamp-konfirmasi/QRIS Infak Bandung.png"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="relative w-40 h-40 bg-white rounded-md overflow-hidden border border-[#E2E8F0] block cursor-zoom-in hover:border-[#01072b]/30 transition-colors"
+                      className="relative w-full aspect-square max-w-[380px] bg-white rounded-md overflow-hidden border border-[#E2E8F0] block cursor-zoom-in hover:border-[#01072b]/30 transition-colors"
                     >
                       <Image
                         src="/bootcamp-konfirmasi/QRIS Infak Bandung.png"
                         alt="QRIS Infak LAZ Rabbani Bandung"
                         fill
-                        sizes="160px"
+                        sizes="(min-width: 768px) 340px, 80vw"
                         className="object-contain"
                       />
                     </a>
                   </div>
                   <p className="text-sm leading-5 text-[#46464e] text-center mt-3">
-                    Scan dengan aplikasi e-wallet / m-banking, atau ketuk gambar untuk memperbesar &amp; mengunduh
+                    Scan langsung dengan aplikasi e-wallet / m-banking, atau ketuk untuk mengunduh
                   </p>
                 </div>
               </div>
