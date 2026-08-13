@@ -24,11 +24,18 @@ jobs:
     timeout-minutes: 25
 
     steps:
-      - uses: actions/checkout@v4
+      # These majors are the ones that run on the Node 24 action runtime.
+      # Staying on the @v4 line means a deprecation warning today and a broken
+      # deploy whenever GitHub finishes removing Node 20 from the runners.
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      # No version pinned on purpose: it reads packageManager from package.json,
+      # so the CI pnpm and the local pnpm can never drift apart.
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      # Must stay after action-setup — `cache: pnpm` shells out to pnpm to find
+      # the store path, so pnpm has to be on PATH by the time this runs.
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
