@@ -5,9 +5,20 @@ import AnimateOnScroll from './AnimateOnScroll';
 interface ServicesProps {
   showHeading?: boolean;
   showMoreButton?: boolean;
+  /**
+   * Preload the first card's image. Set this only on pages where the grid sits
+   * above the fold (e.g. /layanan, whose hero is text-only) — there the first
+   * card is the LCP element. On pages where the grid renders below a hero
+   * image, leaving this off keeps the preload budget on that hero instead.
+   */
+  priorityFirstImage?: boolean;
 }
 
-export default function Services({ showHeading = true, showMoreButton = true }: ServicesProps) {
+export default function Services({
+  showHeading = true,
+  showMoreButton = true,
+  priorityFirstImage = false,
+}: ServicesProps) {
   const services = [
     {
       title: 'Digital Marketing Management',
@@ -109,6 +120,7 @@ export default function Services({ showHeading = true, showMoreButton = true }: 
                     alt={service.title}
                     fill
                     className="object-cover"
+                    priority={priorityFirstImage && index === 0}
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
                   />
                 </div>

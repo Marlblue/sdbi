@@ -329,24 +329,6 @@ html {
   display: none;
 }
 
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #0A1E3F;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #F5821F;
-}
-
 /* WhatsApp floating button */
 .whatsapp-float {
   position: fixed;

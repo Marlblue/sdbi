@@ -54,7 +54,7 @@ export default function LayananPage() {
           </div>
         </div>
 
-        <Services showHeading={false} showMoreButton={false} />
+        <Services showHeading={false} showMoreButton={false} priorityFirstImage />
 
         <CTAForm />
       </main>
