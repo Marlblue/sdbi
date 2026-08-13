@@ -30,7 +30,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
     <div>
       {/* Filters & Search */}
       <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
-        <div className="flex items-center gap-3 overflow-x-auto pb-1 w-full md:w-auto">
+        <div className="no-scrollbar flex items-center gap-3 overflow-x-auto pb-1 w-full md:w-auto">
           {[ALL_LABEL, ...courseCategories].map((category) => (
             <button
               key={category}
