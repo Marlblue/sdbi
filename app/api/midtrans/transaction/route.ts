@@ -14,6 +14,17 @@ const SNAP_API_URL = IS_PRODUCTION
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^(\+62|62|0)8[0-9]{7,11}$/;
 
+// Midtrans rejects transaction_details.order_id longer than 50 chars, and some slugs
+// (mis. tiktok-content-creator-mastery) melebihi batas itu, jadi slug-nya dipotong agar muat.
+const ORDER_ID_MAX_LENGTH = 50;
+const ORDER_ID_PREFIX = 'ECOURSE-';
+
+function buildOrderId(slug: string): string {
+  const suffix = `-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const slugRoom = ORDER_ID_MAX_LENGTH - ORDER_ID_PREFIX.length - suffix.length;
+  return `${ORDER_ID_PREFIX}${slug.slice(0, slugRoom)}${suffix}`;
+}
+
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   if (isRateLimited(`midtrans-transaction:${ip}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
@@ -57,7 +68,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Price/name are looked up server-side from the slug so the client can't tamper with the amount charged.
-  const orderId = `ECOURSE-${course.slug}-${Date.now()}`;
+  const orderId = buildOrderId(course.slug);
 
   try {
     await createOrder({

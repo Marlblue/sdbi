@@ -140,7 +140,7 @@ export const courses: Course[] = [
       },
     ],
     updated: "Juli 2026",
-    driveFileId: "REPLACE_TIKTOK_CONTENT_CREATOR_FOLDER_ID",
+    driveFileId: "REPLACE_TIKTOK_CONTENT_CREATOR_MASTERY_FOLDER_ID",
   },
   {
     slug: "optimasi-toko-shopee",

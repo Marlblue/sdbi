@@ -28,6 +28,8 @@ const MIDTRANS_CLIENT_KEY = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? '';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^(\+62|62|0)8[0-9]{7,11}$/;
+const FETCH_TIMEOUT_MS = 15_000;
+const SNAP_STUCK_TIMEOUT_MS = 20_000;
 // gmail.com/googlemail.com are guaranteed Google accounts; other domains
 // (e.g. Google Workspace on a custom domain) may also be valid Google
 // accounts, so this only triggers a non-blocking warning, not a hard error.
@@ -70,6 +72,9 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
     setError(null);
     setLoading(true);
 
+    const controller = new AbortController();
+    const fetchTimeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
     try {
       const res = await fetch('/api/midtrans/transaction', {
         method: 'POST',
@@ -80,7 +85,9 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
           email: email.trim(),
           phone: phone.trim().replace(/[\s-]/g, ''),
         }),
+        signal: controller.signal,
       });
+      clearTimeout(fetchTimeout);
       const data = await res.json();
 
       if (!res.ok || !data.token) {
@@ -91,23 +98,42 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
         throw new Error('Layanan pembayaran belum siap, silakan coba lagi sesaat lagi.');
       }
 
+      // Snap's popup can render blank without ever firing a callback (e.g. a broken
+      // Midtrans asset deploy), which would otherwise leave the button stuck forever.
+      const stuckTimeout = setTimeout(() => {
+        setError('Halaman pembayaran tidak merespons. Silakan coba lagi.');
+        setLoading(false);
+      }, SNAP_STUCK_TIMEOUT_MS);
+
       window.snap.pay(data.token, {
         onSuccess: () => {
+          clearTimeout(stuckTimeout);
           window.location.href = `/e-course/${slug}?status=berhasil`;
         },
         onPending: () => {
+          clearTimeout(stuckTimeout);
           window.location.href = `/e-course/${slug}?status=pending`;
         },
         onError: () => {
+          clearTimeout(stuckTimeout);
           setError('Pembayaran gagal diproses. Silakan coba lagi.');
           setLoading(false);
         },
         onClose: () => {
+          clearTimeout(stuckTimeout);
           setLoading(false);
         },
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Terjadi kesalahan, silakan coba lagi.');
+      clearTimeout(fetchTimeout);
+      const timedOut = err instanceof Error && err.name === 'AbortError';
+      setError(
+        timedOut
+          ? 'Layanan pembayaran tidak merespons. Silakan coba lagi.'
+          : err instanceof Error
+            ? err.message
+            : 'Terjadi kesalahan, silakan coba lagi.'
+      );
       setLoading(false);
     }
   };
