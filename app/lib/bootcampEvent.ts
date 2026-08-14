@@ -73,6 +73,11 @@ export const BOOTCAMP_EVENT = {
 // URL instead of registering.
 export const BOOTCAMP_REGISTERED_COOKIE = 'bootcamp_registered';
 
+export const jenisKelaminOptions = [
+  { value: 'laki-laki', label: 'Laki-laki' },
+  { value: 'perempuan', label: 'Perempuan' },
+];
+
 export const jenisUsahaOptions = [
   { value: 'kuliner', label: 'Kuliner (F&B)' },
   { value: 'fashion', label: 'Fashion & Apparel' },

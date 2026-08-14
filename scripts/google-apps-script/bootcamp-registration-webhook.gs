@@ -35,6 +35,10 @@ var NOTIFY_EMAIL = 'sdbiofficial2023@gmail.com';
 
 var EVENT_NAME = 'Eksklusif Bootcamp AI SEO Digital Marketing Bandung';
 
+// "Jenis Kelamin" sengaja ditaruh paling belakang, bukan di sebelah nama:
+// sheet yang sudah berisi pendaftar tidak bisa disisipi kolom di tengah tanpa
+// menggeser data lama. Kolom baru di ujung bikin baris lama tetap sejajar,
+// hanya kosong di kolom terakhir.
 var HEADERS = [
   'Timestamp',
   'Nama Lengkap',
@@ -45,10 +49,15 @@ var HEADERS = [
   'Jumlah Karyawan',
   'Lama Usaha',
   'Omzet per Bulan',
+  'Jenis Kelamin',
 ];
 
 // Terjemahan kode dropdown -> label yang kebaca di sheet
 var LABELS = {
+  jenisKelamin: {
+    'laki-laki': 'Laki-laki',
+    perempuan: 'Perempuan',
+  },
   jenisUsaha: {
     kuliner: 'Kuliner (F&B)',
     fashion: 'Fashion & Apparel',
@@ -112,6 +121,18 @@ function getSheet() {
     sheet.appendRow(HEADERS);
     sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
     sheet.setFrozenRows(1);
+    return sheet;
+  }
+
+  // Sheet lama: header-nya masih versi sebelum ada kolom baru. Tambahkan sisanya
+  // di ujung supaya tidak perlu diedit manual dan baris lama tidak tergeser.
+  var existing = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  if (existing.length < HEADERS.length) {
+    var missing = HEADERS.slice(existing.length);
+    sheet
+      .getRange(1, existing.length + 1, 1, missing.length)
+      .setValues([missing])
+      .setFontWeight('bold');
   }
 
   return sheet;
@@ -133,6 +154,7 @@ function buildEmailHtml(data, sheetUrl) {
     ['Jumlah Karyawan', label('jumlahKaryawan', data.jumlahKaryawan)],
     ['Lama Usaha', label('lamaUsaha', data.lamaUsaha)],
     ['Omzet per Bulan', label('omzet', data.omzet)],
+    ['Jenis Kelamin', label('jenisKelamin', data.jenisKelamin)],
   ];
 
   var html =
@@ -203,6 +225,7 @@ function doPost(e) {
       label('jumlahKaryawan', data.jumlahKaryawan),
       label('lamaUsaha', data.lamaUsaha),
       label('omzet', data.omzet),
+      label('jenisKelamin', data.jenisKelamin),
     ]);
 
     try {
@@ -248,6 +271,7 @@ function setup() {
     {
       nama: 'Tes Sistem',
       whatsapp: '6281234567890',
+      jenisKelamin: 'laki-laki',
       namaUsaha: 'Contoh Usaha',
       domisili: 'Bandung',
       jenisUsaha: 'lainnya',

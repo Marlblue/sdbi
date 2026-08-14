@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import {
   BOOTCAMP_EVENT,
+  jenisKelaminOptions,
   jenisUsahaOptions,
   jumlahKaryawanOptions,
   lamaUsahaOptions,
@@ -14,6 +15,7 @@ import {
 interface FormState {
   nama: string;
   whatsapp: string;
+  jenisKelamin: string;
   namaUsaha: string;
   domisili: string;
   jenisUsaha: string;
@@ -27,6 +29,7 @@ interface FormState {
 const emptyForm: FormState = {
   nama: '',
   whatsapp: '',
+  jenisKelamin: '',
   namaUsaha: '',
   domisili: '',
   jenisUsaha: '',
@@ -52,7 +55,11 @@ const benefits = BOOTCAMP_EVENT.benefits;
 
 const partnerLogos = BOOTCAMP_EVENT.partners;
 
-const selectOptions: Record<'jenisUsaha' | 'jumlahKaryawan' | 'lamaUsaha' | 'omzet', { value: string; label: string }[]> = {
+const selectOptions: Record<
+  'jenisKelamin' | 'jenisUsaha' | 'jumlahKaryawan' | 'lamaUsaha' | 'omzet',
+  { value: string; label: string }[]
+> = {
+  jenisKelamin: jenisKelaminOptions,
   jenisUsaha: jenisUsahaOptions,
   jumlahKaryawan: jumlahKaryawanOptions,
   lamaUsaha: lamaUsahaOptions,
@@ -74,6 +81,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
 
   const namaRef = useRef<HTMLInputElement>(null);
   const whatsappRef = useRef<HTMLInputElement>(null);
+  const jenisKelaminRef = useRef<HTMLSelectElement>(null);
   const namaUsahaRef = useRef<HTMLInputElement>(null);
   const domisiliRef = useRef<HTMLInputElement>(null);
   const jenisUsahaRef = useRef<HTMLSelectElement>(null);
@@ -85,6 +93,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
   const fieldRefs: Record<keyof FormState, React.RefObject<HTMLInputElement | HTMLSelectElement | null>> = {
     nama: namaRef,
     whatsapp: whatsappRef,
+    jenisKelamin: jenisKelaminRef,
     namaUsaha: namaUsahaRef,
     domisili: domisiliRef,
     jenisUsaha: jenisUsahaRef,
@@ -120,6 +129,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
     const newErrors: FormErrors = {};
     if (!nama) newErrors.nama = 'Nama lengkap wajib diisi.';
     if (!whatsappDigits) newErrors.whatsapp = 'Nomor WhatsApp wajib diisi.';
+    if (!formData.jenisKelamin) newErrors.jenisKelamin = 'Pilih jenis kelamin.';
     if (!namaUsaha) newErrors.namaUsaha = 'Nama usaha wajib diisi.';
     if (!domisili) newErrors.domisili = 'Domisili usaha wajib diisi.';
     if (!formData.jenisUsaha) newErrors.jenisUsaha = 'Pilih jenis usaha.';
@@ -149,6 +159,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
         body: JSON.stringify({
           nama,
           whatsapp,
+          jenisKelamin: formData.jenisKelamin,
           namaUsaha,
           domisili,
           jenisUsaha: formData.jenisUsaha,
@@ -197,7 +208,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
   );
 
   const renderSelect = (
-    field: 'jenisUsaha' | 'jumlahKaryawan' | 'lamaUsaha' | 'omzet',
+    field: 'jenisKelamin' | 'jenisUsaha' | 'jumlahKaryawan' | 'lamaUsaha' | 'omzet',
     label: string,
     placeholder: string,
     ref: React.RefObject<HTMLSelectElement | null>,
@@ -261,6 +272,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         {renderInput('nama', 'Nama Lengkap', 'Masukkan nama lengkap', 'text', namaRef)}
         {renderInput('whatsapp', 'No. WhatsApp', '08xx-xxxx-xxxx', 'tel', whatsappRef)}
+        {renderSelect('jenisKelamin', 'Jenis Kelamin', 'Pilih jenis kelamin', jenisKelaminRef)}
         {renderInput('namaUsaha', 'Nama Usaha / Brand', 'Contoh: Kopi Senja', 'text', namaUsahaRef)}
         {renderInput('domisili', 'Domisili Usaha', 'Kota / Kabupaten', 'text', domisiliRef)}
         {renderSelect('jenisUsaha', 'Jenis Usaha', 'Pilih jenis usaha', jenisUsahaRef)}
@@ -314,6 +326,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {renderInput('nama', 'NAMA LENGKAP', 'Masukkan nama lengkap', 'text', namaRef)}
         {renderInput('whatsapp', 'NO. WHATSAPP', '+62 8xx-xxxx-xxxx', 'tel', whatsappRef)}
+        {renderSelect('jenisKelamin', 'JENIS KELAMIN', 'Pilih jenis kelamin', jenisKelaminRef)}
         {renderInput('namaUsaha', 'NAMA USAHA / BRAND', 'Nama bisnis Anda', 'text', namaUsahaRef)}
         {renderInput('domisili', 'DOMISILI USAHA', 'Kota operasional', 'text', domisiliRef)}
         {renderSelect('jenisUsaha', 'JENIS USAHA', 'Pilih kategori', jenisUsahaRef)}
@@ -339,7 +352,9 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
         )}
         {renderSelect('jumlahKaryawan', 'JUMLAH KARYAWAN', 'Pilih estimasi', jumlahKaryawanRef)}
         {renderSelect('lamaUsaha', 'LAMA USAHA BERJALAN', 'Berapa lama bisnis beroperasi', lamaUsahaRef)}
-        {renderSelect('omzet', 'RATA-RATA OMZET PER BULAN', 'Pilih rata-rata omzet', omzetRef, isLainnya)}
+        {/* Jumlah field di grid ini ganjil (9), jadi omzet jatuh sendirian di
+            kolom kiri — kecuali isian "Lainnya" muncul dan genapkan lagi. */}
+        {renderSelect('omzet', 'RATA-RATA OMZET PER BULAN', 'Pilih rata-rata omzet', omzetRef, !isLainnya)}
       </div>
 
       {/* Benefit Box */}

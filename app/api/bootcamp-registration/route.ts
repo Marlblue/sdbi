@@ -9,6 +9,7 @@ const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
 interface RegistrationPayload {
   nama: string;
   whatsapp: string;
+  jenisKelamin: string;
   namaUsaha: string;
   domisili: string;
   jenisUsaha: string;
@@ -24,6 +25,7 @@ function buildRegistrationMessage(data: RegistrationPayload): string {
     `*Pendaftar Baru — ${BOOTCAMP_EVENT.title}*\n\n` +
     `Nama: ${data.nama}\n` +
     `WhatsApp: ${data.whatsapp}\n` +
+    `Jenis Kelamin: ${data.jenisKelamin || '-'}\n` +
     `Nama Usaha: ${data.namaUsaha || '-'}\n` +
     `Domisili: ${data.domisili || '-'}\n` +
     `Jenis Usaha: ${data.jenisUsahaLainnya || data.jenisUsaha || '-'}\n` +
@@ -66,6 +68,7 @@ export async function POST(request: NextRequest) {
   const data: RegistrationPayload = {
     nama,
     whatsapp,
+    jenisKelamin: typeof body.jenisKelamin === 'string' ? body.jenisKelamin : '',
     namaUsaha: typeof body.namaUsaha === 'string' ? body.namaUsaha.trim() : '',
     domisili: typeof body.domisili === 'string' ? body.domisili.trim() : '',
     jenisUsaha: typeof body.jenisUsaha === 'string' ? body.jenisUsaha : '',
