@@ -154,7 +154,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
         className="w-full mb-3 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5821F] disabled:opacity-60"
       />
       <label htmlFor={`email-${slug}`} className="block text-xs font-bold text-[#6B7280] mb-1.5">
-        Email untuk pengiriman akses kelas
+        Email untuk pengiriman akses materi
       </label>
       <input
         id={`email-${slug}`}
@@ -167,7 +167,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
       />
       {showGoogleAccountWarning && (
         <p className="text-amber-600 text-xs mb-3 -mt-1">
-          ⚠️ Materi kelas diakses lewat Google Drive dan hanya bisa dibuka dari akun Google yang aktif
+          ⚠️ Materi diakses lewat Google Drive dan hanya bisa dibuka dari akun Google yang aktif
           dengan email ini. Jika email ini bukan akun Google (Gmail atau Google Workspace), Anda tidak
           akan bisa membuka materinya.
         </p>
@@ -193,7 +193,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
         {loading ? 'Memproses...' : 'Beli Sekarang'}
       </button>
       <p className="text-[11px] text-[#6B7280] mt-2 text-center">
-        Link akses kelas akan dikirim ke email ini setelah pembayaran dikonfirmasi.
+        Link akses materi akan dikirim ke email ini setelah pembayaran dikonfirmasi.
       </p>
       {error && <p className="text-red-500 text-xs mt-2 text-center">{error}</p>}
     </div>

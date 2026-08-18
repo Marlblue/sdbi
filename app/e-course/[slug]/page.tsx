@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -109,32 +110,48 @@ export default async function CourseDetailPage({
             <div className="lg:col-span-7">
               {/* Preview */}
               <div
-                className={`relative aspect-video rounded-2xl overflow-hidden shadow-xl mb-10 flex items-center justify-center bg-gradient-to-br ${course.gradient}`}
+                className={`relative aspect-video rounded-2xl overflow-hidden shadow-xl mb-10 flex items-center justify-center ${
+                  course.image ? 'bg-gray-100' : `bg-gradient-to-br ${course.gradient}`
+                }`}
               >
-                <span className="text-8xl opacity-90">{course.icon}</span>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-20 h-20 bg-[#F5821F] text-white rounded-full flex items-center justify-center shadow-xl">
-                    <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
+                {course.image ? (
+                  <Image src={course.image} alt={course.title} fill className="object-cover" />
+                ) : (
+                  <span className="text-8xl opacity-90">{course.icon}</span>
+                )}
+                {!course.isEbook && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-20 h-20 bg-[#F5821F] text-white rounded-full flex items-center justify-center shadow-xl">
+                      <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </div>
                   </div>
-                </div>
-                <div className="absolute bottom-4 left-4 bg-[#0A1E3F]/80 backdrop-blur-sm text-white px-4 py-2 rounded-lg text-sm font-medium">
-                  Cuplikan Preview Kelas
-                </div>
+                )}
+                {!course.isEbook && (
+                  <div className="absolute bottom-4 left-4 bg-[#0A1E3F]/80 backdrop-blur-sm text-white px-4 py-2 rounded-lg text-sm font-medium">
+                    Cuplikan Preview Kelas
+                  </div>
+                )}
               </div>
 
               {/* Mentor */}
               <section className="mb-10">
                 <div className="bg-gray-50 border-l-4 border-[#F5821F] rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 border border-gray-100">
                   <div className="relative flex-shrink-0">
-                    <div className="w-24 h-24 rounded-2xl bg-[#0A1E3F] rotate-3 flex items-center justify-center text-3xl font-bold text-white shadow-md">
-                      {course.mentor
-                        .split(" ")
-                        .map((n) => n[0])
-                        .slice(0, 2)
-                        .join("")}
-                    </div>
+                    {course.mentorImage ? (
+                      <div className="relative w-24 h-24 rounded-2xl overflow-hidden rotate-3 shadow-md">
+                        <Image src={course.mentorImage} alt={course.mentor} fill className="object-cover" />
+                      </div>
+                    ) : (
+                      <div className="w-24 h-24 rounded-2xl bg-[#0A1E3F] rotate-3 flex items-center justify-center text-3xl font-bold text-white shadow-md">
+                        {course.mentor
+                          .split(" ")
+                          .map((n) => n[0])
+                          .slice(0, 2)
+                          .join("")}
+                      </div>
+                    )}
                     <div className="absolute -bottom-2 -right-2 bg-[#F5821F] text-white p-1 rounded-lg">
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M12 2l2.39 4.84 5.34.78-3.87 3.77.91 5.32L12 14.27l-4.77 2.44.91-5.32-3.87-3.77 5.34-.78z" />
@@ -158,7 +175,7 @@ export default async function CourseDetailPage({
                         <svg className="w-4 h-4 text-[#F5821F]" fill="currentColor" viewBox="0 0 24 24">
                           <path d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm0 0a4 4 0 014 4v2H5v-2a4 4 0 014-4h6z" />
                         </svg>
-                        {totalVideos}+ Video Pembelajaran
+                        {course.isEbook ? `${course.modules.length} Ebook Eksklusif` : `${totalVideos}+ Video Pembelajaran`}
                       </span>
                     </div>
                   </div>
@@ -167,7 +184,9 @@ export default async function CourseDetailPage({
 
               {/* About */}
               <section>
-                <h2 className="text-2xl font-bold text-[#0A1E3F] mb-4">Tentang Kelas Ini</h2>
+                <h2 className="text-2xl font-bold text-[#0A1E3F] mb-4">
+                  {course.isEbook ? 'Tentang Ebook Ini' : 'Tentang Kelas Ini'}
+                </h2>
                 <p className="text-[#6B7280] leading-relaxed text-justify">{course.description}</p>
               </section>
             </div>
@@ -206,35 +225,48 @@ export default async function CourseDetailPage({
                 )}
 
                 <div className="space-y-4 mb-8">
-                  <div className="flex items-center gap-3 text-sm font-medium text-[#6B7280]">
-                    <svg className="w-5 h-5 text-[#0A1E3F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
-                    {totalVideos}+ Video Kualitas HD
-                  </div>
-                  <div className="flex items-center gap-3 text-sm font-medium text-[#6B7280]">
-                    <svg className="w-5 h-5 text-[#0A1E3F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Total Durasi {course.durationHours} Jam
-                  </div>
-                  <div className="flex items-center gap-3 text-sm font-medium text-[#6B7280]">
-                    <svg className="w-5 h-5 text-[#0A1E3F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
-                    Tingkat: {course.level}
-                  </div>
+                  {course.features ? (
+                    course.features.map((feature, i) => (
+                      <div key={i} className="flex items-center gap-3 text-sm font-medium text-[#6B7280]">
+                        <svg className="w-5 h-5 text-[#0A1E3F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        {feature}
+                      </div>
+                    ))
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-3 text-sm font-medium text-[#6B7280]">
+                        <svg className="w-5 h-5 text-[#0A1E3F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        {totalVideos}+ Video Kualitas HD
+                      </div>
+                      <div className="flex items-center gap-3 text-sm font-medium text-[#6B7280]">
+                        <svg className="w-5 h-5 text-[#0A1E3F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Total Durasi {course.durationHours} Jam
+                      </div>
+                      <div className="flex items-center gap-3 text-sm font-medium text-[#6B7280]">
+                        <svg className="w-5 h-5 text-[#0A1E3F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                        Tingkat: {course.level}
+                      </div>
+                      <div className="flex items-center gap-3 text-sm font-medium text-[#6B7280]">
+                        <svg className="w-5 h-5 text-[#0A1E3F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Sertifikat Kelulusan
+                      </div>
+                    </>
+                  )}
                   <div className="flex items-center gap-3 text-sm font-medium text-[#6B7280]">
                     <svg className="w-5 h-5 text-[#0A1E3F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
                     Update Terbaru: {course.updated}
-                  </div>
-                  <div className="flex items-center gap-3 text-sm font-medium text-[#6B7280]">
-                    <svg className="w-5 h-5 text-[#0A1E3F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Sertifikat Kelulusan
                   </div>
                 </div>
 
@@ -271,8 +303,14 @@ export default async function CourseDetailPage({
         <section className="py-16 md:py-20">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
-              <h2 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-3">Isi Materi Kelas</h2>
-              <p className="text-[#6B7280]">Kurikulum komprehensif yang disusun secara sistematis.</p>
+              <h2 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-3">
+                {course.isEbook ? 'Daftar Ebook' : 'Isi Materi Kelas'}
+              </h2>
+              <p className="text-[#6B7280]">
+                {course.isEbook
+                  ? 'File PDF yang akan Anda terima setelah pembayaran dikonfirmasi.'
+                  : 'Kurikulum komprehensif yang disusun secara sistematis.'}
+              </p>
             </div>
             <div className="space-y-4">
               {course.modules.map((module, i) => (
@@ -289,7 +327,7 @@ export default async function CourseDetailPage({
                       <div>
                         <h4 className="font-bold text-[#0A1E3F]">{module.title}</h4>
                         <p className="text-xs text-[#6B7280]">
-                          {module.videoCount} Video &middot; {module.duration}
+                          {course.isEbook ? module.duration : `${module.videoCount} Video · ${module.duration}`}
                         </p>
                       </div>
                     </div>
@@ -303,8 +341,9 @@ export default async function CourseDetailPage({
                     </svg>
                   </summary>
                   <div className="px-6 pb-6 pl-20 text-sm text-[#6B7280]">
-                    Materi disampaikan dalam {module.videoCount} video terstruktur dengan studi kasus praktis
-                    yang bisa langsung diterapkan pada bisnis Anda.
+                    {course.isEbook
+                      ? 'File PDF siap unduh, bisa dibaca langsung dari HP maupun laptop.'
+                      : `Materi disampaikan dalam ${module.videoCount} video terstruktur dengan studi kasus praktis yang bisa langsung diterapkan pada bisnis Anda.`}
                   </div>
                 </details>
               ))}
@@ -313,6 +352,7 @@ export default async function CourseDetailPage({
         </section>
 
         {/* Testimonials */}
+        {course.testimonials.length > 0 && (
         <section className="py-16 md:py-20 bg-gray-50">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-14">
@@ -352,6 +392,7 @@ export default async function CourseDetailPage({
             </div>
           </div>
         </section>
+        )}
 
         {/* Final CTA */}
         <section className="py-16 md:py-20">
@@ -361,14 +402,16 @@ export default async function CourseDetailPage({
                 Siap Bertumbuh Bersama SDBI?
               </h3>
               <p className="text-gray-300 mb-8 max-w-lg mx-auto relative z-10">
-                Amankan kelas {course.title} sekarang dan mulai terapkan strateginya untuk bisnis Anda.
+                {course.isEbook
+                  ? `Dapatkan ${course.title} sekarang dan mulai terapkan strateginya untuk bisnis Anda.`
+                  : `Amankan kelas ${course.title} sekarang dan mulai terapkan strateginya untuk bisnis Anda.`}
               </p>
               {checkoutEnabled ? (
                 <Link
                   href="#beli"
                   className="relative z-10 inline-block bg-[#F5821F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F]/90 transition-all duration-300 text-sm shadow-sm"
                 >
-                  Beli Kelas Sekarang
+                  {course.isEbook ? 'Beli Sekarang' : 'Beli Kelas Sekarang'}
                 </Link>
               ) : (
                 <Link
@@ -377,7 +420,7 @@ export default async function CourseDetailPage({
                   rel="noopener noreferrer"
                   className="relative z-10 inline-block bg-[#F5821F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F]/90 transition-all duration-300 text-sm shadow-sm"
                 >
-                  Beli Kelas Sekarang
+                  {course.isEbook ? 'Beli Sekarang' : 'Beli Kelas Sekarang'}
                 </Link>
               )}
               <div className="absolute top-0 right-0 w-64 h-64 bg-[#F5821F] opacity-10 rounded-full blur-3xl -mr-32 -mt-32" />
@@ -396,12 +439,19 @@ export default async function CourseDetailPage({
                 {related.map((relatedCourse) => (
                   <Link key={relatedCourse.slug} href={`/e-course/${relatedCourse.slug}`} className="group block">
                     <div
-                      className={`relative w-full h-40 rounded-xl overflow-hidden mb-3 flex items-center justify-center bg-gradient-to-br ${relatedCourse.gradient}`}
+                      className={`relative w-full h-40 rounded-xl overflow-hidden mb-3 flex items-center justify-center ${
+                        relatedCourse.image ? 'bg-gray-100' : `bg-gradient-to-br ${relatedCourse.gradient}`
+                      }`}
                     >
-                      <span className="text-5xl">{relatedCourse.icon}</span>
+                      {relatedCourse.image ? (
+                        <Image src={relatedCourse.image} alt={relatedCourse.title} fill className="object-contain" />
+                      ) : (
+                        <span className="text-5xl">{relatedCourse.icon}</span>
+                      )}
                     </div>
                     <p className="text-xs text-[#6B7280] uppercase tracking-wider mb-1">
-                      {relatedCourse.mentor} &middot; {relatedCourse.durationHours} Jam
+                      {relatedCourse.mentor} &middot;{' '}
+                      {relatedCourse.isEbook ? `${relatedCourse.modules.length} Ebook` : `${relatedCourse.durationHours} Jam`}
                     </p>
                     <h3 className="font-bold text-sm text-[#0A1E3F] leading-snug group-hover:text-[#F5821F] transition-colors line-clamp-2">
                       {relatedCourse.title}

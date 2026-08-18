@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { courseCategories, formatRupiah, type Course } from '../lib/courses';
 
@@ -71,7 +72,9 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
       </div>
 
       {/* Results count */}
-      <p className="text-sm text-[#6B7280] mb-6">{filtered.length} kelas ditemukan</p>
+      <p className="text-sm text-[#6B7280] mb-6">
+        {filtered.length} {filtered.length > 0 && filtered.every((c) => c.isEbook) ? 'ebook' : 'kelas'} ditemukan
+      </p>
 
       {/* Grid */}
       {filtered.length === 0 ? (
@@ -79,7 +82,15 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
           Tidak ada kelas yang cocok dengan pencarian Anda.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div
+          className={`grid gap-6 ${
+            filtered.length === 1
+              ? 'grid-cols-1 max-w-md mx-auto'
+              : filtered.length === 2
+                ? 'grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto'
+                : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+          }`}
+        >
           {filtered.map((course) => (
             <Link
               key={course.slug}
@@ -87,9 +98,21 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
               className="course-card group bg-white shadow-sm hover:shadow-xl rounded-2xl overflow-hidden flex flex-col border border-gray-100 transition-all duration-300 hover:-translate-y-1.5"
             >
               <div
-                className={`relative h-44 w-full flex items-center justify-center bg-gradient-to-br ${course.gradient}`}
+                className={`relative w-full flex items-center justify-center overflow-hidden ${
+                  course.image ? 'aspect-video bg-gray-100' : `h-44 bg-gradient-to-br ${course.gradient}`
+                }`}
               >
-                <span className="text-6xl">{course.icon}</span>
+                {course.image ? (
+                  <Image
+                    src={course.image}
+                    alt={course.title}
+                    fill
+                    sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                    className="object-contain"
+                  />
+                ) : (
+                  <span className="text-6xl">{course.icon}</span>
+                )}
                 {course.badge && (
                   <div className="absolute top-4 left-4">
                     <span
@@ -126,7 +149,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                         d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                       />
                     </svg>
-                    {course.durationHours} Jam
+                    {course.isEbook ? `${course.modules.length} Ebook` : `${course.durationHours} Jam`}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <svg className="w-4 h-4 text-[#F5821F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -137,7 +160,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                         d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"
                       />
                     </svg>
-                    {course.level}
+                    {course.isEbook ? 'PDF Digital' : course.level}
                   </div>
                 </div>
 

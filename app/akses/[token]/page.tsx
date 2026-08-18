@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import StickyHeader from '../../components/StickyHeader';
@@ -59,17 +60,25 @@ export default async function AksesPage({
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-24 text-center">
           {course ? (
             <>
-              <span className="text-6xl mb-6 block">{course.icon}</span>
+              {course.image ? (
+                <div className="relative w-full max-w-xs aspect-video mx-auto mb-6 rounded-2xl overflow-hidden shadow-md bg-gray-100">
+                  <Image src={course.image} alt={course.title} fill className="object-contain" />
+                </div>
+              ) : (
+                <span className="text-6xl mb-6 block">{course.icon}</span>
+              )}
               <h1 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">{course.title}</h1>
               <p className="text-[#6B7280] mb-4">
-                Terima kasih telah membeli kelas ini. Klik tombol di bawah untuk mulai belajar.
+                {course.isEbook
+                  ? 'Terima kasih telah membeli ebook ini. Klik tombol di bawah untuk mulai membaca.'
+                  : 'Terima kasih telah membeli kelas ini. Klik tombol di bawah untuk mulai belajar.'}
               </p>
               {maskedEmail && (
                 <div className="text-sm text-[#0A1E3F] bg-[#0A1E3F]/5 border border-[#0A1E3F]/10 rounded-xl px-5 py-4 mb-6 text-left">
                   <p className="font-bold mb-1">Penting sebelum membuka materi:</p>
                   <p className="text-[#6B7280]">
-                    Video ini hanya bisa diakses jika Anda login Google dengan email{' '}
-                    <strong className="text-[#0A1E3F]">{maskedEmail}</strong>. Jika belum login dengan
+                    {course.isEbook ? 'Materi ini' : 'Video ini'} hanya bisa diakses jika Anda login Google dengan
+                    email <strong className="text-[#0A1E3F]">{maskedEmail}</strong>. Jika belum login dengan
                     email tersebut, silakan buka{' '}
                     <a
                       href="https://accounts.google.com"

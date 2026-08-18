@@ -53,6 +53,11 @@ jobs:
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID || secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
           NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET || secrets.NEXT_PUBLIC_SANITY_DATASET }}
+          # Checkout Midtrans. Ikut dibekukan saat build, jadi mengisinya di
+          # server tidak berpengaruh — harus lewat Actions seperti yang lain.
+          NEXT_PUBLIC_CHECKOUT_ENABLED: ${{ vars.NEXT_PUBLIC_CHECKOUT_ENABLED || secrets.NEXT_PUBLIC_CHECKOUT_ENABLED }}
+          NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: ${{ vars.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || secrets.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY }}
+          NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION: ${{ vars.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION || secrets.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION }}
         run: |
           missing=""
           for name in NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_SANITY_PROJECT_ID NEXT_PUBLIC_SANITY_DATASET; do
@@ -68,6 +73,27 @@ jobs:
             exit 1
           fi
 
+          # Checkout sengaja tidak diwajibkan — deploy tanpa itu tetap sah,
+          # tombol beli jatuh ke WhatsApp. Yang berbahaya adalah setengah jadi:
+          # form checkout dirender tapi Snap tidak punya client key, jadi
+          # pembeli menekan "Beli Sekarang" dan tidak terjadi apa-apa.
+          if [ "$NEXT_PUBLIC_CHECKOUT_ENABLED" = "true" ]; then
+            if [ -z "$NEXT_PUBLIC_MIDTRANS_CLIENT_KEY" ]; then
+              echo "::error::NEXT_PUBLIC_CHECKOUT_ENABLED=true but NEXT_PUBLIC_MIDTRANS_CLIENT_KEY is empty."
+              echo "::error::The checkout form would render with a dead pay button. Set the client key."
+              exit 1
+            fi
+            echo "checkout: enabled"
+            if [ "$NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION" != "true" ]; then
+              echo "::warning::Checkout is live but pointed at the Midtrans SANDBOX."
+              echo "::warning::Buyers pay with test money and still receive real Drive access."
+            else
+              echo "midtrans: production"
+            fi
+          else
+            echo "checkout: disabled (buy button falls back to WhatsApp)"
+          fi
+
       - name: Build and verify bundle
         # The script refuses to ship if a dev URL leaks in, if pnpm's tracer
         # left a package stubbed out, or if the bundle fails to boot.
@@ -75,6 +101,11 @@ jobs:
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID || secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
           NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET || secrets.NEXT_PUBLIC_SANITY_DATASET }}
+          # Checkout Midtrans. Ikut dibekukan saat build, jadi mengisinya di
+          # server tidak berpengaruh — harus lewat Actions seperti yang lain.
+          NEXT_PUBLIC_CHECKOUT_ENABLED: ${{ vars.NEXT_PUBLIC_CHECKOUT_ENABLED || secrets.NEXT_PUBLIC_CHECKOUT_ENABLED }}
+          NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: ${{ vars.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || secrets.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY }}
+          NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION: ${{ vars.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION || secrets.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION }}
         run: node scripts/build-deploy.mjs --no-zip
 
       - name: Set up SSH

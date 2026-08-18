@@ -90,10 +90,12 @@ export async function POST(request: NextRequest) {
         // (Midtrans retries the same event) — side effects already ran once.
         return NextResponse.json({ received: true }, { status: 200 });
       }
+      const course = getCourseBySlug(order.slug);
       await sendCourseAccessEmail({
         to: order.customerEmail,
         courseTitle: order.courseTitle,
         accessToken,
+        isEbook: course?.isEbook,
       });
 
       sendFonnteMessage(
@@ -111,7 +113,6 @@ export async function POST(request: NextRequest) {
       // (and the buyer already has status 'paid' + their access-link email).
       // Failures are logged, persisted to `failed_grants` for manual
       // follow-up, and best-effort alerted to the admin inbox.
-      const course = getCourseBySlug(order.slug);
       if (course) {
         try {
           await grantDriveAccess(course.driveFileId, order.customerEmail);

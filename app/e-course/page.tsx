@@ -9,11 +9,11 @@ import { getAllCourses } from "../lib/courses";
 export const metadata: Metadata = {
   title: "Katalog E-Course | Sekolah Digital Bisnis Indonesia (SDBI)",
   description:
-    "Kuasai digital marketing dan tingkatkan skala bisnis Anda lewat kurikulum e-course terstruktur dari SDBI: Meta Ads, TikTok, Shopee, Copywriting, Google Ads, hingga YouTube Marketing.",
+    "Materi digital praktis dari Sekolah Digital Bisnis Indonesia (SDBI) untuk membangun bisnis online dan meningkatkan penjualan, disusun langsung oleh praktisi.",
   openGraph: {
     title: "Katalog E-Course | Sekolah Digital Bisnis Indonesia (SDBI)",
     description:
-      "Kurikulum e-course terstruktur untuk UMKM dan pemula: Meta Ads, TikTok, Shopee, Copywriting, Google Ads, dan YouTube Marketing.",
+      "Materi digital praktis untuk UMKM dan pemula: membangun bisnis online dan meningkatkan penjualan.",
     url: "https://sekolahdigitalbisnis.com/e-course",
     type: "website",
     locale: "id_ID",
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Katalog E-Course | Sekolah Digital Bisnis Indonesia (SDBI)",
     description:
-      "Kurikulum e-course terstruktur untuk UMKM dan pemula: Meta Ads, TikTok, Shopee, Copywriting, Google Ads, dan YouTube Marketing.",
+      "Materi digital praktis untuk UMKM dan pemula: membangun bisnis online dan meningkatkan penjualan.",
   },
 };
 
