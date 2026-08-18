@@ -77,6 +77,10 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
   const [formData, setFormData] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Guard sinkron. State React baru berlaku setelah render, jadi dua klik
+  // beruntun (atau double-tap di HP) masih sempat lolos cek `isSubmitting` dan
+  // mengirim dua pendaftaran. Ref berubah seketika di klik pertama.
+  const submitLockRef = useRef(false);
   const [submitError, setSubmitError] = useState('');
 
   const namaRef = useRef<HTMLInputElement>(null);
@@ -118,7 +122,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (submitLockRef.current) return;
 
     const nama = formData.nama.trim();
     const whatsappDigits = formData.whatsapp.replace(/\D/g, '').replace(/^0+/, '');
@@ -150,6 +154,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
 
     const whatsapp = `62${whatsappDigits.replace(/^62/, '')}`;
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
     setSubmitError('');
     try {
@@ -172,10 +177,12 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
 
       if (!res.ok) throw new Error('failed');
 
+      // Kunci sengaja tidak dilepas di jalur sukses: render halaman konfirmasi
+      // butuh waktu, dan tombol yang hidup lagi selama itu mengundang klik kedua.
       router.push(`/bootcamp/konfirmasi?nama=${encodeURIComponent(nama)}`);
     } catch {
       setSubmitError('Maaf, terjadi kesalahan saat mengirim data. Silakan coba lagi.');
-    } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };

@@ -6,6 +6,43 @@ import { BOOTCAMP_EVENT, BOOTCAMP_REGISTERED_COOKIE } from '../../lib/bootcampEv
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
 
+/**
+ * Pendaftaran identik (nama + nomor WA sama) dalam jendela ini dianggap kiriman
+ * ulang, bukan pendaftar baru: klik dobel, refresh, atau balik ke form karena
+ * halaman konfirmasi terasa lambat. Sebelumnya tiap kiriman ulang jadi satu
+ * baris sheet dan satu notifikasi Fonnte lagi.
+ *
+ * Pendaftar tetap dibalas sukses supaya alurnya tidak putus — yang dilewati
+ * hanya penulisan sheet dan notifikasinya. Sama seperti rate limit, catatannya
+ * per-instance; cukup untuk satu proses Node di cPanel.
+ */
+const DUPLICATE_WINDOW_MS = 15 * 60 * 1000;
+const recentSubmissions = new Map<string, number>();
+
+function isDuplicateSubmission(key: string): boolean {
+  const now = Date.now();
+  for (const [k, at] of recentSubmissions) {
+    if (now - at > DUPLICATE_WINDOW_MS) recentSubmissions.delete(k);
+  }
+
+  const last = recentSubmissions.get(key);
+  recentSubmissions.set(key, now);
+  return last !== undefined && now - last <= DUPLICATE_WINDOW_MS;
+}
+
+/** Cookie di sini yang membuka akses ke /bootcamp/konfirmasi. */
+function registeredResponse(): NextResponse {
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set(BOOTCAMP_REGISTERED_COOKIE, '1', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/bootcamp/konfirmasi',
+    maxAge: 60 * 30, // 30 menit — cukup untuk baca halaman & cetak invoice, tapi link tidak berlaku selamanya kalau dibagikan.
+  });
+  return response;
+}
+
 interface RegistrationPayload {
   nama: string;
   whatsapp: string;
@@ -79,6 +116,12 @@ export async function POST(request: NextRequest) {
     omzet: typeof body.omzet === 'string' ? body.omzet : '',
   };
 
+  const duplicateKey = `${whatsapp.replace(/\D/g, '')}|${nama.toLowerCase()}`;
+  if (isDuplicateSubmission(duplicateKey)) {
+    console.warn('Bootcamp registration duplikat — tidak ditulis ulang:', duplicateKey);
+    return registeredResponse();
+  }
+
   sendFonnteMessage(buildRegistrationMessage(data)).catch((err) =>
     console.error('Fonnte Fetch Error (bootcamp-registration):', err)
   );
@@ -101,13 +144,5 @@ export async function POST(request: NextRequest) {
     console.error('Bootcamp Sheet Fetch Error:', err);
   }
 
-  const response = NextResponse.json({ ok: true });
-  response.cookies.set(BOOTCAMP_REGISTERED_COOKIE, '1', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/bootcamp/konfirmasi',
-    maxAge: 60 * 30, // 30 menit — cukup untuk baca halaman & cetak invoice, tapi link tidak berlaku selamanya kalau dibagikan.
-  });
-  return response;
+  return registeredResponse();
 }
