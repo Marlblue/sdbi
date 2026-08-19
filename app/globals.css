@@ -351,7 +351,10 @@ html {
   box-shadow: 0 6px 20px rgba(37, 211, 102, 0.5);
 }
 
-body.video-modal-open .whatsapp-float {
+/* The floating WhatsApp button sits at z-index 999 and would otherwise
+   cover a dialog's primary action on a phone. Any modal sets this class. */
+body.video-modal-open .whatsapp-float,
+body.modal-open .whatsapp-float {
   display: none;
 }
 

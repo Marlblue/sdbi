@@ -6,6 +6,7 @@ import StickyHeader from "../../components/StickyHeader";
 import Footer from "../../components/Footer";
 import AnimateOnScroll from "../../components/AnimateOnScroll";
 import BuyCourseButton from "../../components/BuyCourseButton";
+import PaymentSuccessDialog from "../../components/PaymentSuccessDialog";
 import {
   getAllCourses,
   getCourseBySlug,
@@ -62,14 +63,26 @@ export default async function CourseDetailPage({
 
   const related = getRelatedCourses(slug, 3);
   const totalVideos = course.modules.reduce((sum, m) => sum + m.videoCount, 0);
+  const bonusCount = course.modules.filter((m) => m.bonus).length;
+  const mainCount = course.modules.length - bonusCount;
+  // The product title promises 3 ebooks, so rendering a bare "6 Ebook" reads
+  // like one of the two numbers is wrong. Splitting it turns the extra files
+  // into the bonus they actually are.
+  const ebookSummary =
+    bonusCount > 0 ? `${mainCount} Ebook + ${bonusCount} Bonus` : `${mainCount} Ebook Eksklusif`;
+  const ebookListSubtitle =
+    bonusCount > 0
+      ? `${course.modules.length} file PDF yang akan Anda terima setelah pembayaran dikonfirmasi, termasuk ${bonusCount} ebook bonus.`
+      : "File PDF yang akan Anda terima setelah pembayaran dikonfirmasi.";
   const discount = discountPercent(course.price, course.originalPrice);
   const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
   const whatsappHref = `https://wa.me/6285211436032?text=${encodeURIComponent(
     `Halo, saya tertarik dengan kelas "${course.title}"`
   )}`;
 
+  const paymentSucceeded = status === "berhasil" || status === "selesai";
   const statusBanner =
-    status === "berhasil" || status === "selesai"
+    paymentSucceeded
       ? "Terima kasih! Kami sedang memverifikasi pembayaran Anda. Cek email Anda dalam beberapa menit untuk link akses kelas."
       : status === "pending"
       ? "Pembayaran Anda sedang diproses. Kami akan mengirim link akses kelas ke email Anda setelah pembayaran dikonfirmasi."
@@ -100,6 +113,11 @@ export default async function CourseDetailPage({
         </div>
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+          {/* The dialog is the moment; the banner behind it is the record, so
+              dismissing one does not lose the other. */}
+          {paymentSucceeded && (
+            <PaymentSuccessDialog courseTitle={course.title} isEbook={course.isEbook} />
+          )}
           {statusBanner && (
             <div className="mb-8 bg-[#0A1E3F]/5 border border-[#0A1E3F]/10 text-[#0A1E3F] text-sm font-medium rounded-2xl px-6 py-4 text-center">
               {statusBanner}
@@ -115,7 +133,14 @@ export default async function CourseDetailPage({
                 }`}
               >
                 {course.image ? (
-                  <Image src={course.image} alt={course.title} fill className="object-cover" />
+                  <Image
+                    src={course.image}
+                    alt={course.title}
+                    fill
+                    className="object-cover"
+                    sizes="(min-width: 1024px) 672px, 100vw"
+                    priority
+                  />
                 ) : (
                   <span className="text-8xl opacity-90">{course.icon}</span>
                 )}
@@ -141,7 +166,13 @@ export default async function CourseDetailPage({
                   <div className="relative flex-shrink-0">
                     {course.mentorImage ? (
                       <div className="relative w-24 h-24 rounded-2xl overflow-hidden rotate-3 shadow-md">
-                        <Image src={course.mentorImage} alt={course.mentor} fill className="object-cover" />
+                        <Image
+                          src={course.mentorImage}
+                          alt={course.mentor}
+                          fill
+                          className="object-cover"
+                          sizes="96px"
+                        />
                       </div>
                     ) : (
                       <div className="w-24 h-24 rounded-2xl bg-[#0A1E3F] rotate-3 flex items-center justify-center text-3xl font-bold text-white shadow-md">
@@ -175,7 +206,7 @@ export default async function CourseDetailPage({
                         <svg className="w-4 h-4 text-[#F5821F]" fill="currentColor" viewBox="0 0 24 24">
                           <path d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm0 0a4 4 0 014 4v2H5v-2a4 4 0 014-4h6z" />
                         </svg>
-                        {course.isEbook ? `${course.modules.length} Ebook Eksklusif` : `${totalVideos}+ Video Pembelajaran`}
+                        {course.isEbook ? ebookSummary : `${totalVideos}+ Video Pembelajaran`}
                       </span>
                     </div>
                   </div>
@@ -308,7 +339,7 @@ export default async function CourseDetailPage({
               </h2>
               <p className="text-[#6B7280]">
                 {course.isEbook
-                  ? 'File PDF yang akan Anda terima setelah pembayaran dikonfirmasi.'
+                  ? ebookListSubtitle
                   : 'Kurikulum komprehensif yang disusun secara sistematis.'}
               </p>
             </div>
@@ -319,20 +350,31 @@ export default async function CourseDetailPage({
                   className="group bg-white border border-gray-100 rounded-2xl overflow-hidden"
                   open={i === 0}
                 >
-                  <summary className="p-6 flex items-center justify-between cursor-pointer list-none">
-                    <div className="flex items-center gap-4">
-                      <span className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center font-bold text-[#0A1E3F]">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <div>
-                        <h4 className="font-bold text-[#0A1E3F]">{module.title}</h4>
-                        <p className="text-xs text-[#6B7280]">
+                  {/* items-start, not items-center: a long PDF title wraps to two
+                      lines on a phone, and centering would drop the number and the
+                      chevron to a different height on every row. shrink-0 keeps the
+                      circle round instead of letting flex squash it. */}
+                  <summary className="p-4 sm:p-6 flex items-start gap-3 sm:gap-4 cursor-pointer list-none">
+                    <span className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center font-bold text-sm sm:text-base text-[#0A1E3F]">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="font-bold text-[#0A1E3F] text-sm sm:text-base break-words">
+                        {module.title}
+                      </h4>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#6B7280]">
+                        <span>
                           {course.isEbook ? module.duration : `${module.videoCount} Video · ${module.duration}`}
-                        </p>
+                        </span>
+                        {module.bonus && (
+                          <span className="font-bold text-[#F5821F] bg-[#F5821F]/10 rounded-full px-2 py-0.5">
+                            BONUS
+                          </span>
+                        )}
                       </div>
                     </div>
                     <svg
-                      className="w-5 h-5 text-[#6B7280] transition-transform group-open:rotate-180"
+                      className="shrink-0 w-5 h-5 mt-1.5 sm:mt-2 text-[#6B7280] transition-transform group-open:rotate-180"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -340,7 +382,9 @@ export default async function CourseDetailPage({
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </summary>
-                  <div className="px-6 pb-6 pl-20 text-sm text-[#6B7280]">
+                  {/* Left padding lines the body up with the title, so it has to
+                      track the summary's padding + circle + gap at each breakpoint. */}
+                  <div className="px-4 sm:px-6 pb-4 sm:pb-6 pl-16 sm:pl-20 text-sm text-[#6B7280]">
                     {course.isEbook
                       ? 'File PDF siap unduh, bisa dibaca langsung dari HP maupun laptop.'
                       : `Materi disampaikan dalam ${module.videoCount} video terstruktur dengan studi kasus praktis yang bisa langsung diterapkan pada bisnis Anda.`}

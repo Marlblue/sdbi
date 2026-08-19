@@ -2,6 +2,8 @@ export interface CourseModule {
   title: string;
   videoCount: number;
   duration: string;
+  /** Materi tambahan di luar yang dijanjikan judul produk — ditandai "BONUS" di halaman detail. */
+  bonus?: boolean;
 }
 
 export interface CourseTestimonial {
@@ -76,10 +78,21 @@ export const courses: Course[] = [
       "Menerapkan 5 langkah praktis menuju cuan ala Coach Yoso Lukito.",
       "Menyesuaikan insight & langkah praktis langsung ke bisnis yang sedang dijalankan.",
     ],
+    // Judul di sini yang dilihat pembeli. Sengaja tidak memakai nama file Drive
+    // apa adanya — beberapa di antaranya masih membawa jejak upload seperti
+    // "(1)" dan ".pdf.pdf".
     modules: [
-      { title: "Hand Ebook Kunci Membangun Bisnis Online.pdf", videoCount: 1, duration: "Ebook PDF" },
-      { title: "Ebook HOOK_Yoso Lukito.pdf", videoCount: 1, duration: "Ebook PDF" },
-      { title: "Ebook 5 Langkah Cuan Coach Yoso Lukito.pdf", videoCount: 1, duration: "Ebook PDF" },
+      { title: "Hand Ebook Kunci Membangun Bisnis Online", videoCount: 1, duration: "Ebook PDF" },
+      { title: "Ebook HOOK by Yoso Lukito", videoCount: 1, duration: "Ebook PDF" },
+      { title: "Ebook 5 Langkah Cuan Coach Yoso Lukito", videoCount: 1, duration: "Ebook PDF" },
+      { title: "50 Formula Copywriting & AI Prompt", videoCount: 1, duration: "Ebook PDF", bonus: true },
+      { title: "Meta Business Setup Mastery", videoCount: 1, duration: "Ebook PDF", bonus: true },
+      {
+        title: "Panduan Lengkap Menghubungkan Google Tag Manager dengan Meta Pixel",
+        videoCount: 1,
+        duration: "Panduan Visual PDF",
+        bonus: true,
+      },
     ],
     testimonials: [],
     updated: "Agustus 2026",
@@ -88,7 +101,12 @@ export const courses: Course[] = [
     image: "/ecourse/ebook.jpeg",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     isEbook: true,
-    features: ["3 Ebook Eksklusif", "Akses Digital", "Materi Praktis & Implementatif", "Coach Yoso Lukito"],
+    features: [
+      "3 Ebook Utama + 3 Ebook Bonus",
+      "Akses Digital",
+      "Materi Praktis & Implementatif",
+      "Coach Yoso Lukito",
+    ],
   },
 ];
 
