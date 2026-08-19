@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Script from 'next/script';
 
 declare global {
@@ -35,15 +35,72 @@ const SNAP_STUCK_TIMEOUT_MS = 20_000;
 // accounts, so this only triggers a non-blocking warning, not a hard error.
 const KNOWN_GOOGLE_DOMAINS = ['gmail.com', 'googlemail.com'];
 
+// Midtrans locks an order to one payment channel the moment its VA is issued,
+// so "change payment method" can only ever mean starting a fresh order — and
+// that used to drop the buyer back onto an empty form. Remembering the details
+// makes that a single click instead of retyping three fields.
+//
+// Kept on the device on purpose: order ids are only lightly random, so passing
+// the buyer's name and email through the URL would hand them to anyone who
+// guesses one.
+const BUYER_DETAILS_KEY = 'sdbi:buyer-details';
+
+interface BuyerDetails {
+  name: string;
+  email: string;
+  phone: string;
+}
+
+function readBuyerDetails(): BuyerDetails | null {
+  try {
+    const raw = window.localStorage.getItem(BUYER_DETAILS_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      typeof (parsed as BuyerDetails).name !== 'string' ||
+      typeof (parsed as BuyerDetails).email !== 'string' ||
+      typeof (parsed as BuyerDetails).phone !== 'string'
+    ) {
+      return null;
+    }
+    return parsed as BuyerDetails;
+  } catch {
+    // Private windows and storage-blocking extensions throw on access, and a
+    // hand-edited entry throws on parse. Prefill is a convenience — losing it
+    // is not worth breaking the page over.
+    return null;
+  }
+}
+
+function saveBuyerDetails(details: BuyerDetails): void {
+  try {
+    window.localStorage.setItem(BUYER_DETAILS_KEY, JSON.stringify(details));
+  } catch {
+    // Same reasoning: never let a full or blocked store fail the checkout.
+  }
+}
+
 interface BuyCourseButtonProps {
   slug: string;
   className?: string;
 }
 
 export default function BuyCourseButton({ slug, className }: BuyCourseButtonProps) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [details, setDetails] = useState<BuyerDetails>({ name: '', email: '', phone: '' });
+  const { name, email, phone } = details;
+  const update = (patch: Partial<BuyerDetails>) => setDetails((d) => ({ ...d, ...patch }));
+
+  // The server has no localStorage, so the fields must render empty and be
+  // filled in once the client takes over. A lazy initializer would run during
+  // SSR too and mismatch on hydration, so this is the one correct place.
+  useEffect(() => {
+    const saved = readBuyerDetails();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring persisted input, not deriving state from props
+    if (saved) setDetails(saved);
+  }, []);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,6 +128,14 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
     }
     setError(null);
     setLoading(true);
+
+    // Store the validated values, not the raw fields, so a returning buyer gets
+    // back exactly what was accepted.
+    saveBuyerDetails({
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim().replace(/[\s-]/g, ''),
+    });
 
     const controller = new AbortController();
     const fetchTimeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -151,7 +216,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
         id={`name-${slug}`}
         type="text"
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => update({ name: e.target.value })}
         placeholder="Nama Anda"
         disabled={loading}
         className="w-full mb-3 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5821F] disabled:opacity-60"
@@ -163,7 +228,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
         id={`email-${slug}`}
         type="email"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => update({ email: e.target.value })}
         placeholder="nama@email.com"
         disabled={loading}
         className="w-full mb-3 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5821F] disabled:opacity-60"
@@ -182,7 +247,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
         id={`phone-${slug}`}
         type="tel"
         value={phone}
-        onChange={(e) => setPhone(e.target.value)}
+        onChange={(e) => update({ phone: e.target.value })}
         placeholder="081234567890"
         disabled={loading}
         className="w-full mb-3 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5821F] disabled:opacity-60"
