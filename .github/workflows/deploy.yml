@@ -143,22 +143,36 @@ jobs:
             "mkdir -p ${APP_ROOT}/tmp && touch ${APP_ROOT}/tmp/restart.txt"
 
       - name: Verify the live site
-        # Passenger boots lazily on the first request, so the first few tries
-        # are expected to be slow rather than failed.
+        # Passenger boots lazily, and not once for the whole app: the first
+        # request to a route that fetches Sanity or Supabase can still time out
+        # after the homepage is already answering. Retrying only the homepage
+        # failed a deploy that was fine — /blog was checked a second after boot
+        # and 500'd, then served 200 on the next try. So every path gets the
+        # same patience.
         run: |
-          for i in $(seq 1 12); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://sekolahdigitalbisnis.com/ || true)
-            if [ "$code" = "200" ]; then
-              echo "homepage OK"
-              break
-            fi
-            echo "attempt $i: got $code, retrying"
-            sleep 10
-          done
-          [ "$code" = "200" ] || { echo "site did not come back up"; exit 1; }
+          check() {
+            local path="$1" attempts="$2" code=""
+            for i in $(seq 1 "$attempts"); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+                "https://sekolahdigitalbisnis.com${path}" || true)
+              if [ "$code" = "200" ]; then
+                echo "${path} -> 200 (attempt ${i})"
+                return 0
+              fi
+              echo "${path} -> ${code}, retrying (${i}/${attempts})"
+              sleep 10
+            done
+            echo "::error::${path} never returned 200 (last: ${code})"
+            return 1
+          }
 
-          for path in /blog /layanan /e-course; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://sekolahdigitalbisnis.com${path}")
-            echo "${path} -> ${code}"
-            [ "$code" = "200" ] || exit 1
+          # The homepage absorbs the cold start, so it gets the long budget.
+          check / 12 || exit 1
+
+          # /pesanan proves the buyer-facing order lookup can still reach
+          # Supabase; an unknown id is expected to render, not to error.
+          failed=0
+          for path in /blog /layanan /e-course /pesanan/deploy-smoke-test; do
+            check "$path" 4 || failed=1
           done
+          exit "$failed"
