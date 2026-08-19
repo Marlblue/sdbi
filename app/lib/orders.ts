@@ -16,6 +16,9 @@ export interface Order {
   driveAccessRevoked: boolean;
   createdAt: string;
   paidAt: string | null;
+  snapRedirectUrl: string | null;
+  paymentExpiresAt: string | null;
+  pendingNotifiedAt: string | null;
 }
 
 interface OrderRow {
@@ -32,6 +35,9 @@ interface OrderRow {
   drive_access_revoked: boolean;
   created_at: string;
   paid_at: string | null;
+  snap_redirect_url: string | null;
+  payment_expires_at: string | null;
+  pending_notified_at: string | null;
 }
 
 function fromRow(row: OrderRow): Order {
@@ -49,6 +55,9 @@ function fromRow(row: OrderRow): Order {
     driveAccessRevoked: row.drive_access_revoked,
     createdAt: row.created_at,
     paidAt: row.paid_at,
+    snapRedirectUrl: row.snap_redirect_url ?? null,
+    paymentExpiresAt: row.payment_expires_at ?? null,
+    pendingNotifiedAt: row.pending_notified_at ?? null,
   };
 }
 
@@ -122,11 +131,6 @@ export async function getOrderByAccessToken(token: string): Promise<Order | null
   return data ? fromRow(data as OrderRow) : null;
 }
 
-export function isAccessExpired(order: Order): boolean {
-  if (!order.accessExpiresAt) return false;
-  return new Date(order.accessExpiresAt).getTime() < Date.now();
-}
-
 export async function markDriveAccessRevoked(orderId: string): Promise<void> {
   const supabase = getSupabaseAdmin();
   const { error } = await supabase
@@ -180,4 +184,45 @@ export async function logAccess(
     user_agent: userAgent,
   });
   if (error) throw new Error(`Gagal mencatat log akses: ${error.message}`);
+}
+
+/**
+ * Stores the Snap hosted-payment URL and its expiry so an unfinished payment
+ * can be resumed from /pesanan/[orderId]. Best-effort by design: the order and
+ * the Snap token already exist by the time this runs, so a failure here must
+ * not fail the checkout — it only costs the buyer the resume link.
+ */
+export async function attachSnapPaymentDetails(
+  orderId: string,
+  input: { redirectUrl: string | null; expiresAt: Date }
+): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase
+    .from('orders')
+    .update({
+      snap_redirect_url: input.redirectUrl,
+      payment_expires_at: input.expiresAt.toISOString(),
+    })
+    .eq('order_id', orderId);
+  if (error) throw new Error(`Gagal menyimpan detail pembayaran: ${error.message}`);
+}
+
+/**
+ * Claims the right to send the "finish your payment" email exactly once.
+ *
+ * Midtrans re-sends the same `pending` notification on retry, so this mirrors
+ * `markOrderPaid`: the `.is('pending_notified_at', null)` makes the claim atomic
+ * at the row level, and only the caller that actually performed the transition
+ * gets `true` back and goes on to send mail.
+ */
+export async function claimPendingNotification(orderId: string): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ pending_notified_at: new Date().toISOString() })
+    .eq('order_id', orderId)
+    .is('pending_notified_at', null)
+    .select('order_id');
+  if (error) throw new Error(`Gagal menandai notifikasi pending: ${error.message}`);
+  return (data?.length ?? 0) > 0;
 }

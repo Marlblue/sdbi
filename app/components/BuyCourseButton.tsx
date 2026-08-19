@@ -110,9 +110,12 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
           clearTimeout(stuckTimeout);
           window.location.href = `/e-course/${slug}?status=berhasil`;
         },
+        // Land on the order page, not back on the product page: Snap has no
+        // back button once a VA is issued, and closing the popup used to lose
+        // the VA entirely even though it stays payable for 24 hours.
         onPending: () => {
           clearTimeout(stuckTimeout);
-          window.location.href = `/e-course/${slug}?status=pending`;
+          window.location.href = `/pesanan/${data.orderId}`;
         },
         onError: () => {
           clearTimeout(stuckTimeout);

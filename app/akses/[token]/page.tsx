@@ -1,12 +1,22 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
-import { getOrderByAccessToken, isAccessExpired, logAccess } from '../../lib/orders';
+import { getOrderByAccessToken, logAccess } from '../../lib/orders';
+import { isAccessExpired } from '../../lib/orderExpiry';
 import { getCourseBySlug, getCourseDriveUrl } from '../../lib/courses';
 
 export const dynamic = 'force-dynamic';
+
+// robots.txt already disallows /akses, but that is only advisory and does not
+// cover a URL a crawler reaches from a shared link. This header/meta is the
+// part search engines actually honour, so the buyer's delivery page stays out
+// of the index even if their token URL escapes.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false, nocache: true },
+};
 
 const WHATSAPP_SUPPORT_HREF = `https://wa.me/6285211436032?text=${encodeURIComponent(
   'Halo, saya butuh bantuan terkait akses kelas e-course saya.'
@@ -57,7 +67,7 @@ export default async function AksesPage({
     <>
       <StickyHeader />
       <main className="bg-white min-h-[70vh]">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-24 text-center">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-40 pb-24 text-center">
           {course ? (
             <>
               {course.image ? (

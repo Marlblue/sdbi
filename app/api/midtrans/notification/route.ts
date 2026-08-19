@@ -1,42 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
-import { getOrderById, updateOrderStatus, markOrderPaid, recordFailedGrant } from '../../../lib/orders';
-import { sendCourseAccessEmail, sendDriveGrantFailureAlert } from '../../../lib/email';
+import {
+  claimPendingNotification,
+  getOrderById,
+  updateOrderStatus,
+  markOrderPaid,
+  recordFailedGrant,
+} from '../../../lib/orders';
+import {
+  sendCourseAccessEmail,
+  sendDriveGrantFailureAlert,
+  sendPendingPaymentEmail,
+} from '../../../lib/email';
 import { getCourseBySlug } from '../../../lib/courses';
 import { grantDriveAccess } from '../../../lib/googleDrive';
 import { sendFonnteMessage } from '../../../lib/fonnte';
-
-interface MidtransNotification {
-  order_id?: unknown;
-  status_code?: unknown;
-  gross_amount?: unknown;
-  signature_key?: unknown;
-  transaction_status?: unknown;
-  fraud_status?: unknown;
-}
-
-function isValidSignature(payload: MidtransNotification, serverKey: string): boolean {
-  const { order_id, status_code, gross_amount, signature_key } = payload;
-  if (
-    typeof order_id !== 'string' ||
-    typeof status_code !== 'string' ||
-    typeof gross_amount !== 'string' ||
-    typeof signature_key !== 'string' ||
-    !/^[0-9a-f]+$/i.test(signature_key)
-  ) {
-    return false;
-  }
-
-  const expected = crypto
-    .createHash('sha512')
-    .update(order_id + status_code + gross_amount + serverKey)
-    .digest('hex');
-
-  const expectedBuf = Buffer.from(expected, 'hex');
-  const actualBuf = Buffer.from(signature_key, 'hex');
-  if (expectedBuf.length !== actualBuf.length) return false;
-  return crypto.timingSafeEqual(expectedBuf, actualBuf);
-}
+import {
+  classifyTransaction,
+  isValidSignature,
+  type MidtransNotification,
+} from '../../../lib/midtransWebhook';
 
 // Midtrans server-to-server webhook. No cookies/session involved — trust is
 // established purely via the signature check below.
@@ -75,14 +58,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ received: true }, { status: 200 });
     }
 
-    const isPaid = transactionStatus === 'settlement' || (transactionStatus === 'capture' && fraudStatus === 'accept');
-    const isFailed =
-      transactionStatus === 'deny' ||
-      transactionStatus === 'cancel' ||
-      transactionStatus === 'expire' ||
-      (transactionStatus === 'capture' && fraudStatus === 'deny');
+    const outcome = classifyTransaction(transactionStatus, fraudStatus);
 
-    if (isPaid) {
+    if (outcome === 'paid') {
       const accessToken = crypto.randomBytes(24).toString('hex');
       const didTransition = await markOrderPaid(orderId, accessToken);
       if (!didTransition) {
@@ -137,10 +115,30 @@ export async function POST(request: NextRequest) {
       } else {
         console.error(`Midtrans webhook: course untuk slug ${order.slug} tidak ditemukan, akses Drive dilewati.`);
       }
-    } else if (isFailed) {
+    } else if (outcome === 'failed') {
       await updateOrderStatus(orderId, 'failed');
+    } else {
+      // Pending (or capture+challenge): status stays "pending". Midtrans sends
+      // this once the buyer has picked a channel and the VA exists, which is the
+      // first moment a resume link is worth anything — so mail it now, exactly
+      // once, and never let a mail failure become a non-200 (that would just
+      // make Midtrans retry the whole notification).
+      const shouldNotify = await claimPendingNotification(orderId).catch((err) => {
+        console.error(`Gagal klaim notifikasi pending untuk order ${orderId}:`, err);
+        return false;
+      });
+      if (shouldNotify) {
+        await sendPendingPaymentEmail({
+          to: order.customerEmail,
+          courseTitle: order.courseTitle,
+          orderId,
+          amount: order.amount,
+          expiresAt: order.paymentExpiresAt,
+        }).catch((err) =>
+          console.error(`Gagal mengirim email pembayaran tertunda untuk order ${orderId}:`, err)
+        );
+      }
     }
-    // Otherwise (pending / capture+challenge) — leave status as "pending".
   } catch (err) {
     console.error('Midtrans webhook processing error:', err);
   }

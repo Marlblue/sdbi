@@ -95,3 +95,71 @@ export async function sendDriveGrantFailureAlert({
     console.error('Gagal mengirim email alert admin via Resend:', error);
   }
 }
+
+/**
+ * Sent once, when Midtrans confirms the buyer picked a channel but hasn't paid
+ * yet. This is the durable copy of the resume link: the Snap popup is gone the
+ * moment it's closed, and a buyer who checks out from the WhatsApp browser then
+ * switches to Chrome has no local state left — the inbox is the only thing that
+ * survives that. Skipped silently if Resend isn't configured.
+ */
+export async function sendPendingPaymentEmail({
+  to,
+  courseTitle,
+  orderId,
+  amount,
+  expiresAt,
+}: {
+  to: string;
+  courseTitle: string;
+  orderId: string;
+  amount: number;
+  expiresAt: string | null;
+}): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.error('RESEND_API_KEY belum diset — email pembayaran tertunda tidak terkirim.');
+    return;
+  }
+
+  const orderUrl = `${SITE_URL}/pesanan/${orderId}`;
+  const deadline = expiresAt
+    ? new Date(expiresAt).toLocaleString('id-ID', {
+        dateStyle: 'full',
+        timeStyle: 'short',
+        timeZone: 'Asia/Jakarta',
+      })
+    : null;
+
+  const resend = new Resend(apiKey);
+  const { error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to,
+    subject: `Selesaikan Pembayaran Anda: ${courseTitle}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; color: #1f2937;">
+        <h2 style="color:#0A1E3F;">Pembayaran Belum Selesai</h2>
+        <p>Pesanan Anda untuk <strong>${courseTitle}</strong> sudah kami terima, tetapi pembayarannya belum masuk.</p>
+        <p style="margin:24px 0; padding:16px; background:#f9fafb; border-radius:8px; font-size:14px;">
+          Nomor Pesanan: <strong>${orderId}</strong><br />
+          Total: <strong>Rp ${amount.toLocaleString('id-ID')}</strong>
+          ${deadline ? `<br />Batas waktu: <strong>${deadline} WIB</strong>` : ''}
+        </p>
+        <p>Klik tombol di bawah untuk melihat instruksi pembayaran, atau memilih metode pembayaran lain:</p>
+        <p style="text-align:center; margin: 32px 0;">
+          <a href="${orderUrl}" style="background:#F5821F; color:#fff; text-decoration:none; padding:14px 28px; border-radius:8px; font-weight:bold; display:inline-block;">
+            Lanjutkan Pembayaran
+          </a>
+        </p>
+        <p style="font-size:12px; color:#6B7280;">Jika tombol tidak berfungsi, salin tautan berikut ke browser Anda:<br />${orderUrl}</p>
+        <p style="font-size:12px; color:#6B7280;">Sudah membayar? Abaikan email ini — akses materi akan dikirim otomatis setelah pembayaran terkonfirmasi.</p>
+        <hr style="border:none; border-top:1px solid #eee; margin:24px 0;" />
+        <p style="font-size:13px; color:#6B7280;">Butuh bantuan? Hubungi kami via WhatsApp: <a href="${WHATSAPP_SUPPORT_URL}">${WHATSAPP_SUPPORT_URL}</a></p>
+      </div>
+    `,
+  });
+
+  if (error) {
+    console.error('Gagal mengirim email pembayaran tertunda via Resend:', error);
+  }
+}

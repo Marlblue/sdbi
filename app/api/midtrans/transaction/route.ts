@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCourseBySlug } from '../../../lib/courses';
-import { createOrder, updateOrderStatus } from '../../../lib/orders';
+import { attachSnapPaymentDetails, createOrder, updateOrderStatus } from '../../../lib/orders';
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
+import { buildOrderId } from '../../../lib/orderId';
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
@@ -11,19 +12,13 @@ const SNAP_API_URL = IS_PRODUCTION
   ? 'https://app.midtrans.com/snap/v1/transactions'
   : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 
+// Midtrans defaults to 24h but never tells us the exact deadline, and we now
+// show a countdown on /pesanan/[orderId] — so set it explicitly and store the
+// same value we sent.
+const PAYMENT_EXPIRY_HOURS = 24;
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^(\+62|62|0)8[0-9]{7,11}$/;
-
-// Midtrans rejects transaction_details.order_id longer than 50 chars, and some slugs
-// (mis. tiktok-content-creator-mastery) melebihi batas itu, jadi slug-nya dipotong agar muat.
-const ORDER_ID_MAX_LENGTH = 50;
-const ORDER_ID_PREFIX = 'ECOURSE-';
-
-function buildOrderId(slug: string): string {
-  const suffix = `-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const slugRoom = ORDER_ID_MAX_LENGTH - ORDER_ID_PREFIX.length - suffix.length;
-  return `${ORDER_ID_PREFIX}${slug.slice(0, slugRoom)}${suffix}`;
-}
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
@@ -111,8 +106,12 @@ export async function POST(request: NextRequest) {
           email,
           phone,
         },
+        expiry: {
+          unit: 'hours',
+          duration: PAYMENT_EXPIRY_HOURS,
+        },
         callbacks: {
-          finish: `https://sekolahdigitalbisnis.com/e-course/${course.slug}?status=selesai`,
+          finish: `https://sekolahdigitalbisnis.com/pesanan/${orderId}`,
         },
       }),
     });
@@ -129,6 +128,15 @@ export async function POST(request: NextRequest) {
         : 'Gagal membuat transaksi pembayaran.';
       return NextResponse.json({ error: message }, { status: 502 });
     }
+
+    // Best-effort: the checkout already succeeded, so a storage failure here
+    // must not turn into an error for the buyer — it only costs them the
+    // resume link on /pesanan/[orderId].
+    const expiresAt = new Date(Date.now() + PAYMENT_EXPIRY_HOURS * 60 * 60 * 1000);
+    await attachSnapPaymentDetails(orderId, {
+      redirectUrl: typeof data.redirect_url === 'string' ? data.redirect_url : null,
+      expiresAt,
+    }).catch((err) => console.error('Gagal menyimpan detail pembayaran:', err));
 
     return NextResponse.json({ token: data.token, redirectUrl: data.redirect_url, orderId });
   } catch (err) {

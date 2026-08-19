@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "deploy:build": "node scripts/build-deploy.mjs"
+    "deploy:build": "node scripts/build-deploy.mjs",
+    "test": "node --test --experimental-strip-types \"tests/**/*.test.ts\"",
+    "deploy:build:app": "node scripts/build-deploy.mjs --app-only"
   },
   "dependencies": {
     "@portabletext/react": "^7.0.1",

@@ -42,6 +42,13 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # A cheap gate in front of the slow build. These cover the code that
+      # decides whether money was actually received — the Midtrans signature
+      # check and the transaction-status mapping — so a break there has to stop
+      # the deploy rather than reach buyers. Runs on Node's built-in test
+      # runner, so it adds no dependency and about a second.
+      - run: pnpm test
+
       # NEXT_PUBLIC_* values are frozen into the output at build time, so they
       # have to be present *here* — setting them on the server does nothing.
       # They are read from either Variables or Secrets, because "which of the
