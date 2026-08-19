@@ -3,6 +3,7 @@ import { getCourseBySlug } from '../../../lib/courses';
 import { getExpiredPaidOrdersPendingRevoke, markDriveAccessRevoked, recordFailedGrant } from '../../../lib/orders';
 import { revokeDriveAccess } from '../../../lib/googleDrive';
 import { sendDriveGrantFailureAlert } from '../../../lib/email';
+import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
     console.error('CRON_SECRET tidak di-set; permintaan cron ditolak.');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  if (request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
+  if (!isAuthorizedCronRequest(request, cronSecret)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

@@ -205,7 +205,22 @@ function countFiles(dir) {
 // NEXT_PUBLIC_* values are frozen into the output at build time, so a dev
 // value in .env.local ships to production and no amount of fixing it in cPanel
 // afterwards helps. Catch it here instead of in a customer's inbox.
-step('check for dev URLs baked into the bundle', () => {
+//
+// The sandbox marker matters most: a sandbox build still renders a working Snap
+// popup, so the buyer sees a normal checkout and we see a normal order — but the
+// payment never actually happens. Nothing downstream would flag it.
+const FORBIDDEN_MARKERS = [
+  {
+    marker: 'localhost:3000',
+    why: 'a NEXT_PUBLIC_* variable still holds a dev value',
+  },
+  {
+    marker: 'app.sandbox.midtrans.com',
+    why: 'NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION is not "true" — checkout would run against the Midtrans sandbox and collect no real money',
+  },
+]
+
+step('check for dev/sandbox values baked into the bundle', () => {
   const offenders = []
   const scan = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -213,8 +228,9 @@ step('check for dev URLs baked into the bundle', () => {
       if (entry.isDirectory()) {
         scan(child)
       } else if (/\.(js|json|html|txt|rsc)$/.test(entry.name)) {
-        if (readFileSync(child, 'utf8').includes('localhost:3000')) {
-          offenders.push(relative(outDir, child))
+        const text = readFileSync(child, 'utf8')
+        for (const { marker, why } of FORBIDDEN_MARKERS) {
+          if (text.includes(marker)) offenders.push({ file: relative(outDir, child), marker, why })
         }
       }
     }
@@ -222,11 +238,21 @@ step('check for dev URLs baked into the bundle', () => {
   scan(join(outDir, '.next'))
 
   if (offenders.length > 0) {
+    const byMarker = new Map()
+    for (const o of offenders) {
+      if (!byMarker.has(o.marker)) byMarker.set(o.marker, { why: o.why, files: [] })
+      byMarker.get(o.marker).files.push(o.file)
+    }
+    const report = [...byMarker].map(
+      ([marker, { why, files }]) =>
+        `\n  Found "${marker}" baked into ${files.length} file(s), e.g.:\n` +
+        files.slice(0, 3).map((f) => `    ${f}`).join('\n') +
+        `\n  Cause: ${why}.`
+    )
     console.error(
-      `\n  Found "localhost:3000" baked into ${offenders.length} file(s), e.g.:\n` +
-        offenders.slice(0, 3).map((f) => `    ${f}`).join('\n') +
-        `\n\n  A NEXT_PUBLIC_* variable still holds a dev value. Set the production` +
-        `\n  values in .env.production.local (it outranks .env.local) and rebuild.\n`
+      report.join('\n') +
+        `\n\n  Set the production values in .env.production.local (it outranks` +
+        `\n  .env.local) and rebuild.\n`
     )
     process.exit(1)
   }
@@ -348,18 +374,33 @@ try {
 // CI deploys ./deploy over rsync and never needs the archive, so --no-zip
 // skips this. That also keeps CI away from a trap: GNU tar (what Linux
 // runners have) cannot write zips and would silently emit a tar named .zip.
+// node_modules (194 MB) and public (38 MB) dominate the archive, but they only
+// change when a dependency or an image does — for an ordinary code change the
+// server re-reads neither. `--app-only` packs just the build output, which is
+// roughly a fifth of the upload over a cPanel File Manager form.
+//
+// Extracting it over the app root is safe: it overwrites the same paths the
+// full zip would, and Next's chunk filenames are content-hashed, so leftovers
+// from the previous build are inert (the full zip leaves those behind too).
+const appOnly = process.argv.includes('--app-only')
+const APP_ONLY_ENTRIES = ['.next', 'server.js', 'package.json']
+
 if (process.argv.includes('--no-zip')) {
   console.log('→ zip -> deploy.zip (SKIPPED — --no-zip)')
 } else {
-  const zipPath = join(root, 'deploy.zip')
-  step('zip -> deploy.zip', () => {
+  const zipName = appOnly ? 'deploy-app.zip' : 'deploy.zip'
+  const zipPath = join(root, zipName)
+  step(`zip -> ${zipName}`, () => {
     rmSync(zipPath, { force: true })
     // On Windows, PATH may resolve `tar` to Git's GNU tar, which has the same
     // limitation, so name the built-in bsdtar explicitly.
     const tarBin =
       process.platform === 'win32' ? 'C:\\Windows\\System32\\tar.exe' : 'tar'
+    const entries = appOnly
+      ? APP_ONLY_ENTRIES.map((e) => `"${e}"`).join(' ')
+      : '.'
     execSync(
-      `"${tarBin}" -a -c -f "${zipPath}" --options "zip:compression=deflate" -C "${outDir}" .`,
+      `"${tarBin}" -a -c -f "${zipPath}" --options "zip:compression=deflate" -C "${outDir}" ${entries}`,
       { stdio: 'inherit' }
     )
     console.log(`  ${(statSync(zipPath).size / 1024 / 1024).toFixed(0)} MB`)
@@ -371,5 +412,9 @@ console.log(
   `\n./deploy ready — ${files.toLocaleString()} files, ${(bytes / 1024 / 1024).toFixed(0)} MB` +
     (process.argv.includes('--no-zip')
       ? ''
-      : `\nUpload deploy.zip and extract it into the cPanel app root.`)
+      : appOnly
+        ? `\nUpload deploy-app.zip and extract it into the cPanel app root.` +
+          `\nDependencies and public/ are NOT included — rerun without --app-only` +
+          `\nwhenever package.json or anything in public/ changed.`
+        : `\nUpload deploy.zip and extract it into the cPanel app root.`)
 )

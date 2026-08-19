@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { getCourseBySlug } from '../../../lib/courses';
+import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,7 +49,7 @@ function shape(name: string, opts: { jwt?: boolean; prefix?: string; base64Json?
 export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
+  if (!isAuthorizedCronRequest(request, cronSecret)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

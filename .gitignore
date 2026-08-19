@@ -43,3 +43,7 @@ cpanel-deploy-key.pub
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# screenshot review lokal (bukan bagian dari app)
+/.screenshots/
+/deploy-app.zip
