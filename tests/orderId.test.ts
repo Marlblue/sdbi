@@ -35,9 +35,19 @@ describe('buildOrderId', () => {
     assert.ok(id.includes('3-ebook'), `slug not represented in ${id}`);
   });
 
-  it('produces a distinct id per call so concurrent buyers never collide', () => {
-    const ids = new Set(Array.from({ length: 500 }, () => buildOrderId('same-slug')));
-    assert.equal(ids.size, 500);
+  // The timestamp separates ids across milliseconds, so freezing it isolates
+  // the part that actually has to carry uniqueness. Written this way because
+  // the unfrozen version passed locally and failed in CI: with the old four
+  // random characters, 500 ids in one millisecond collided ~7% of the time.
+  it('produces a distinct id per call within a single millisecond', () => {
+    const now = Date.now;
+    Date.now = () => 1_755_000_000_000;
+    try {
+      const ids = new Set(Array.from({ length: 5000 }, () => buildOrderId('same-slug')));
+      assert.equal(ids.size, 5000);
+    } finally {
+      Date.now = now;
+    }
   });
 
   it('emits only characters Midtrans allows in an order_id', () => {
