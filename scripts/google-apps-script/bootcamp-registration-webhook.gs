@@ -138,6 +138,31 @@ function getSheet() {
   return sheet;
 }
 
+/**
+ * Baris kosong pertama menurut kolom Timestamp — bukan menurut appendRow().
+ *
+ * appendRow() menulis setelah baris terakhir yang dianggap TERPAKAI oleh sheet,
+ * dan sheet ini dibungkus fitur Table Google Sheets yang memesan ~1000 baris di
+ * muka lengkap dengan format dan dropdown. Baris pesanan itu ikut terhitung
+ * terpakai, jadi pendaftar baru mendarat di bawah seluruh blok kosong (baris
+ * 972) sementara pendaftar sebelumnya ada di baris 40-an. Dari layar admin itu
+ * terlihat persis seperti datanya tidak masuk sama sekali.
+ *
+ * Kolom A dipakai sebagai patokan karena selalu diisi timestamp oleh doPost —
+ * format, dropdown, dan rentang tabel tidak mempengaruhinya.
+ */
+function firstEmptyRow(sheet) {
+  var maxRows = sheet.getMaxRows();
+  if (maxRows < 2) return 2;
+
+  var timestamps = sheet.getRange(2, 1, maxRows - 1, 1).getValues();
+  for (var i = timestamps.length - 1; i >= 0; i--) {
+    var value = timestamps[i][0];
+    if (value !== '' && value !== null) return i + 3;
+  }
+  return 2;
+}
+
 /** Nomor dari form sudah berformat 62xxx; dijadikan link wa.me buat follow up. */
 function waLink(whatsapp) {
   var digits = (whatsapp || '').toString().replace(/\D/g, '');
@@ -214,7 +239,7 @@ function doPost(e) {
     var data = JSON.parse(e.postData.contents);
     var sheet = getSheet();
 
-    sheet.appendRow([
+    var row = [
       data.timestamp ? new Date(data.timestamp) : new Date(),
       data.nama || '-',
       // Awalan tanda kutip supaya nomor WA nggak dianggap angka & kehilangan angka 0/62
@@ -226,7 +251,13 @@ function doPost(e) {
       label('lamaUsaha', data.lamaUsaha),
       label('omzet', data.omzet),
       label('jenisKelamin', data.jenisKelamin),
-    ]);
+    ];
+
+    var targetRow = firstEmptyRow(sheet);
+    // Tabelnya bisa kehabisan baris pesanan; tambah dulu daripada menulis di
+    // luar grid dan gagal.
+    if (targetRow > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), 1);
+    sheet.getRange(targetRow, 1, 1, row.length).setValues([row]);
 
     try {
       sendNotificationEmail(data, sheet.getParent().getUrl());
