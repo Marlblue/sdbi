@@ -46,6 +46,44 @@ function shape(name: string, opts: { jwt?: boolean; prefix?: string; base64Json?
   return out;
 }
 
+/**
+ * Apps Script webhook: URL mana yang benar-benar dipakai server, dan apakah
+ * deployment-nya masih hidup. doGet() di kedua script cuma membalas identitas
+ * dirinya dan tidak menulis apa pun, jadi aman dipanggil dari sini.
+ *
+ * Ada karena kegagalan spreadsheet tidak kelihatan dari luar: pendaftaran
+ * tetap sukses, notifikasi WhatsApp tetap terkirim, dan URL yang salah atau
+ * deployment lama membalas dengan sopan seolah tidak ada masalah.
+ */
+async function webhook(name: string) {
+  const url = process.env[name];
+  if (!url) return { set: false, problem: 'tidak di-set (atau nama variabelnya salah tulis)' };
+
+  const out: Record<string, unknown> = { set: true };
+  // Potongan id deployment: cukup untuk membandingkan "server pakai yang mana"
+  // dengan URL di Apps Script tanpa menyalin URL panjangnya ke sini.
+  const id = url.split('/s/')[1]?.split('/')[0];
+  out.deployment = id ? `${id.slice(0, 12)}…${id.slice(-6)}` : '(bukan URL /exec Apps Script?)';
+
+  try {
+    const response = await fetch(url, { redirect: 'follow' });
+    const body = (await response.text()).slice(0, 300);
+    out.status = response.status;
+    try {
+      out.service = JSON.parse(body);
+    } catch {
+      // Deployment yang dihapus/diganti akses membalas halaman HTML login.
+      out.problem = 'balasannya bukan JSON — deployment dihapus atau aksesnya bukan "Anyone"';
+      out.body = body.slice(0, 120);
+    }
+  } catch (err) {
+    out.problem = `tidak bisa dihubungi dari server ini: ${
+      (err instanceof Error ? err.message : String(err)).slice(0, 200)
+    }`;
+  }
+  return out;
+}
+
 export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -60,6 +98,11 @@ export async function GET(request: NextRequest) {
     RESEND_API_KEY: shape('RESEND_API_KEY', { prefix: 're_' }),
     GOOGLE_SERVICE_ACCOUNT_KEY: shape('GOOGLE_SERVICE_ACCOUNT_KEY', { base64Json: true }),
     ADMIN_NOTIFICATION_EMAIL: shape('ADMIN_NOTIFICATION_EMAIL'),
+  };
+
+  const sheets = {
+    GOOGLE_SHEET_WEBHOOK_URL: await webhook('GOOGLE_SHEET_WEBHOOK_URL'),
+    BOOTCAMP_SHEET_WEBHOOK_URL: await webhook('BOOTCAMP_SHEET_WEBHOOK_URL'),
   };
 
   // A value can be perfectly shaped and still be the wrong credential, so hit
@@ -94,5 +137,5 @@ export async function GET(request: NextRequest) {
     drive = { ok: false, error: (err instanceof Error ? err.message : String(err)).slice(0, 300) };
   }
 
-  return NextResponse.json({ config, supabase, drive });
+  return NextResponse.json({ config, sheets, supabase, drive });
 }

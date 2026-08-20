@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendFonnteMessage } from '../../lib/fonnte';
+import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { BOOTCAMP_EVENT, BOOTCAMP_REGISTERED_COOKIE } from '../../lib/bootcampEvent';
 
@@ -57,7 +58,7 @@ interface RegistrationPayload {
   omzet: string;
 }
 
-function buildRegistrationMessage(data: RegistrationPayload): string {
+function buildRegistrationMessage(data: RegistrationPayload, sheetError: string | null): string {
   return (
     `*Pendaftar Baru — ${BOOTCAMP_EVENT.title}*\n\n` +
     `Nama: ${data.nama}\n` +
@@ -68,7 +69,8 @@ function buildRegistrationMessage(data: RegistrationPayload): string {
     `Jenis Usaha: ${data.jenisUsahaLainnya || data.jenisUsaha || '-'}\n` +
     `Jumlah Karyawan: ${data.jumlahKaryawan || '-'}\n` +
     `Lama Usaha: ${data.lamaUsaha || '-'}\n` +
-    `Omzet per Bulan: ${data.omzet || '-'}`
+    `Omzet per Bulan: ${data.omzet || '-'}` +
+    sheetWarning(sheetError)
   );
 }
 
@@ -122,27 +124,21 @@ export async function POST(request: NextRequest) {
     return registeredResponse();
   }
 
-  sendFonnteMessage(buildRegistrationMessage(data)).catch((err) =>
+  // Sheet dulu, notifikasi belakangan: hasil penulisan sheet ikut dibawa ke
+  // pesan WhatsApp-nya. Sebelumnya notifikasi dikirim lebih dulu, jadi kalau
+  // penulisan sheet gagal admin tetap menerima pesan yang terlihat normal —
+  // persis kejadian "notif WA masuk tapi spreadsheet kosong".
+  const sheetError = await postToSheetWebhook(webhookUrl, { ...data });
+  if (sheetError) {
+    console.error('Bootcamp Sheet Error:', sheetError);
+  }
+
+  sendFonnteMessage(buildRegistrationMessage(data, sheetError)).catch((err) =>
     console.error('Fonnte Fetch Error (bootcamp-registration):', err)
   );
 
-  try {
-    const scriptResponse = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...data, timestamp: new Date().toISOString() }),
-      // Google Apps Script kadang rewel dengan redirect otomatis, set manual.
-      redirect: 'manual',
-    });
-
-    // Google Apps Script merespon dengan 302 Redirect jika berhasil.
-    if (!scriptResponse.ok && scriptResponse.status !== 302 && scriptResponse.status !== 303) {
-      console.error('Bootcamp Sheet Error:', scriptResponse.status, scriptResponse.statusText);
-      return NextResponse.json({ error: 'Gagal mengirim ke spreadsheet.' }, { status: 502 });
-    }
-  } catch (err) {
-    console.error('Bootcamp Sheet Fetch Error:', err);
-  }
-
+  // Pendaftar tetap dibalas sukses walau sheet-nya gagal. Datanya sudah aman di
+  // notifikasi WhatsApp, dan menampilkan error di sini cuma memancing dia
+  // mengirim ulang formulir yang sama.
   return registeredResponse();
 }

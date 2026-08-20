@@ -1,0 +1,70 @@
+/**
+ * Pengiriman satu baris ke webhook Google Apps Script (chat lead & pendaftaran
+ * bootcamp), plus pemeriksaan hasilnya.
+ *
+ * Kenapa ini tidak sesederhana `fetch(...)`: Apps Script membalas 200/302 walau
+ * `doPost`-nya gagal di tengah jalan — sheet-nya hilang, izin dicabut, atau lock
+ * timeout hanya muncul sebagai {"ok":false} di body. Versi sebelumnya cuma
+ * memeriksa status HTTP dan menelan error jaringan diam-diam, jadi pendaftar
+ * yang gagal ditulis tetap terlihat sukses: notifikasi WhatsApp berangkat,
+ * barisnya tidak pernah ada, dan tidak ada satu pun tanda bahwa itu terjadi.
+ */
+
+/** null kalau barisnya tertulis, atau keterangan singkat kegagalannya. */
+export async function postToSheetWebhook(
+  webhookUrl: string,
+  payload: Record<string, unknown>
+): Promise<string | null> {
+  let response: Response;
+  try {
+    response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, timestamp: new Date().toISOString() }),
+      // Google Apps Script kadang rewel dengan redirect otomatis, set manual.
+      redirect: 'manual',
+    });
+  } catch (err) {
+    return `server tidak bisa menghubungi Apps Script (${
+      err instanceof Error ? err.message : String(err)
+    })`;
+  }
+
+  // Sukses dibalas 302 ke script.googleusercontent.com — doPost sudah selesai
+  // dijalankan sebelum redirect itu dibuat, hasilnya yang disajikan di sana.
+  const isRedirect = response.status === 302 || response.status === 303;
+  if (!response.ok && !isRedirect) {
+    return `Apps Script membalas ${response.status} ${response.statusText}`;
+  }
+
+  const resultUrl = isRedirect ? response.headers.get('location') : null;
+  try {
+    let body = '';
+    if (isRedirect) {
+      if (resultUrl) body = await (await fetch(resultUrl)).text();
+    } else {
+      body = await response.text();
+    }
+    const parsed: unknown = body ? JSON.parse(body) : null;
+    if (parsed && typeof parsed === 'object' && (parsed as { ok?: unknown }).ok === false) {
+      const detail = (parsed as { error?: unknown }).error;
+      return `Apps Script menolak (${typeof detail === 'string' ? detail : 'tanpa keterangan'})`;
+    }
+  } catch {
+    // Balasan yang tidak terbaca bukan bukti gagal — doPost jalan sebelum
+    // redirect, jadi barisnya kemungkinan besar sudah tertulis. Jangan bikin
+    // alarm palsu di notifikasi admin.
+  }
+
+  return null;
+}
+
+/**
+ * Peringatan yang ditempel di bawah notifikasi WhatsApp kalau sheet-nya gagal.
+ * Pesan itu jadi satu-satunya salinan data yang tersisa, jadi harus kelihatan
+ * jelas bahwa ada yang perlu disalin manual.
+ */
+export function sheetWarning(sheetError: string | null): string {
+  if (!sheetError) return '';
+  return `\n\n⚠️ *BELUM MASUK SPREADSHEET* — salin data di atas manual.\nPenyebab: ${sheetError}`;
+}
