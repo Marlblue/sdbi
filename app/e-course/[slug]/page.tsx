@@ -11,6 +11,7 @@ import {
   getAllCourses,
   getCourseBySlug,
   getRelatedCourses,
+  getCourseVideoCount,
   formatRupiah,
   discountPercent,
 } from "../../lib/courses";
@@ -62,7 +63,10 @@ export default async function CourseDetailPage({
   }
 
   const related = getRelatedCourses(slug, 3);
-  const totalVideos = course.modules.reduce((sum, m) => sum + m.videoCount, 0);
+  // Dua angka berbeda: yang dijanjikan produk vs yang sudah ada di Drive.
+  // Sama besar untuk kelas yang materinya sudah lengkap.
+  const totalVideos = getCourseVideoCount(course);
+  const releasedVideos = course.modules.reduce((sum, m) => sum + m.videoCount, 0);
   const bonusCount = course.modules.filter((m) => m.bonus).length;
   const mainCount = course.modules.length - bonusCount;
   // The product title promises 3 ebooks, so rendering a bare "6 Ebook" reads
@@ -143,20 +147,6 @@ export default async function CourseDetailPage({
                   />
                 ) : (
                   <span className="text-8xl opacity-90">{course.icon}</span>
-                )}
-                {!course.isEbook && (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-20 h-20 bg-[#F5821F] text-white rounded-full flex items-center justify-center shadow-xl">
-                      <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                    </div>
-                  </div>
-                )}
-                {!course.isEbook && (
-                  <div className="absolute bottom-4 left-4 bg-[#0A1E3F]/80 backdrop-blur-sm text-white px-4 py-2 rounded-lg text-sm font-medium">
-                    Cuplikan Preview Kelas
-                  </div>
                 )}
               </div>
 
@@ -340,7 +330,9 @@ export default async function CourseDetailPage({
               <p className="text-[#6B7280]">
                 {course.isEbook
                   ? ebookListSubtitle
-                  : 'Kurikulum komprehensif yang disusun secara sistematis.'}
+                  : releasedVideos < totalVideos
+                    ? `Materi dirilis bertahap. ${releasedVideos} video berikut sudah bisa diakses begitu pembayaran dikonfirmasi, sisanya menyusul tanpa biaya tambahan.`
+                    : 'Kurikulum komprehensif yang disusun secara sistematis.'}
               </p>
             </div>
             <div className="space-y-4">
@@ -495,7 +487,11 @@ export default async function CourseDetailPage({
                     </div>
                     <p className="text-xs text-[#6B7280] uppercase tracking-wider mb-1">
                       {relatedCourse.mentor} &middot;{' '}
-                      {relatedCourse.isEbook ? `${relatedCourse.modules.length} Ebook` : `${relatedCourse.durationHours} Jam`}
+                      {relatedCourse.isEbook
+                        ? `${relatedCourse.modules.length} Ebook`
+                        : relatedCourse.durationHours > 0
+                          ? `${relatedCourse.durationHours} Jam`
+                          : `${getCourseVideoCount(relatedCourse)} Video`}
                     </p>
                     <h3 className="font-bold text-sm text-[#0A1E3F] leading-snug group-hover:text-[#F5821F] transition-colors line-clamp-2">
                       {relatedCourse.title}

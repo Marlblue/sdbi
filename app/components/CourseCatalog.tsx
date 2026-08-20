@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { courseCategories, formatRupiah, type Course } from '../lib/courses';
+import { courseCategories, formatRupiah, getCourseVideoCount, type Course } from '../lib/courses';
 
 interface CourseCatalogProps {
   courses: Course[];
@@ -149,7 +149,11 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                         d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                       />
                     </svg>
-                    {course.isEbook ? `${course.modules.length} Ebook` : `${course.durationHours} Jam`}
+                    {course.isEbook
+                      ? `${course.modules.length} Ebook`
+                      : course.durationHours > 0
+                        ? `${course.durationHours} Jam`
+                        : `${getCourseVideoCount(course)} Video`}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <svg className="w-4 h-4 text-[#F5821F]" fill="none" viewBox="0 0 24 24" stroke="currentColor">

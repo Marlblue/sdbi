@@ -12,7 +12,7 @@ export interface CourseTestimonial {
   quote: string;
 }
 
-export type CourseCategory = "Social Media" | "Advertising" | "Marketplace" | "Ebook";
+export type CourseCategory = "Digital Marketing" | "Social Media" | "Advertising" | "Marketplace" | "Ebook";
 export type CourseLevel = "Pemula" | "Menengah";
 
 export interface Course {
@@ -52,13 +52,77 @@ export interface Course {
   isEbook?: boolean;
   /** Bullet list "isi paket" di purchase card. Kalau diisi, menggantikan bullet video/durasi default. */
   features?: string[];
+  /**
+   * Jumlah video yang dijanjikan judul produk. Diisi hanya kalau `modules` belum
+   * memuat seluruhnya — materi yang rilis bertahap. Angka inilah yang tampil di
+   * badge mentor & kartu katalog, sementara `modules` tetap apa adanya: daftar
+   * video yang benar-benar sudah ada di folder Drive dan bisa diakses pembeli.
+   */
+  videoCount?: number;
 }
 
 export const courses: Course[] = [
   {
+    slug: "50-video-strategi-bisnis-yoso-lukito",
+    title: "50 Video Strategi Bisnis untuk Meningkatkan Penjualan di Era Digital",
+    badge: "Terbaru",
+    category: "Digital Marketing",
+    mentor: "Coach Yoso Lukito",
+    mentorTitle: "Mentor Bisnis & Digital Marketing | Founder Sekolah Digital Business Indonesia",
+    level: "Pemula",
+    // Sengaja 0: total durasi baru bisa dihitung setelah 50 video lengkap
+    // diunggah. Selama 0, katalog menampilkan jumlah video, bukan "0 Jam".
+    durationHours: 0,
+    gradient: "from-blue-600 to-indigo-800",
+    icon: "🎬",
+    price: 449000,
+    originalPrice: 1500000,
+    description:
+      "Dari 50 video ini membahas berbagai strategi bisnis dan digital marketing yang relevan untuk mengembangkan bisnis di era digital. Materinya mencakup pemasaran, penjualan, konten, hingga strategi digital yang dapat diterapkan sesuai kebutuhan bisnis. Setiap video disampaikan dengan pembahasan yang mudah dipahami dan fokus pada praktik, sehingga kamu bisa mempelajari materinya secara bertahap sekaligus mencoba menerapkannya pada bisnis yang sedang dijalankan.",
+    learnPoints: [
+      "Memahami kenapa kehadiran online jadi penentu pertumbuhan bisnis hari ini.",
+      "Membangun mindset digital leadership sebelum mengeksekusi strategi.",
+      "Menyusun konten media sosial yang lebih mudah mendapat like dan view.",
+      "Mengoptimalkan WhatsApp bisnis: call to action, greeting, sampai auto respond.",
+      "Menyiapkan akun Instagram bisnis agar mudah ditemukan calon customer.",
+      "Menjalankan iklan Instagram Boost Post dan Facebook Ads dengan lebih terarah.",
+    ],
+    // Judul & durasi di sini diambil dari file yang benar-benar ada di folder
+    // Drive, dirapikan dari nama uploadnya ("8 FB ads _1 .mp4"). Daftarnya lebih
+    // pendek dari 50 karena sisanya belum diunggah — lihat `videoCount`.
+    modules: [
+      { title: "Perkenalan E-Course", videoCount: 1, duration: "5 menit" },
+      { title: "Kenapa Online Penting untuk Bisnis Kita", videoCount: 1, duration: "10 menit" },
+      { title: "Agar Media Sosial Kita Banyak Like & View (Part 1)", videoCount: 1, duration: "23 menit" },
+      { title: "Agar Media Sosial Kita Banyak Like & View (Part 2)", videoCount: 1, duration: "18 menit" },
+      { title: "Mindset Digital Leadership", videoCount: 1, duration: "11 menit" },
+      { title: "WhatsApp & Call To Action", videoCount: 1, duration: "16 menit" },
+      { title: "Short Link untuk Bisnis", videoCount: 1, duration: "8 menit" },
+      { title: "WA Greeting & Auto Respond", videoCount: 1, duration: "15 menit" },
+      { title: "Bikin Akun IG Mudah Dicari Calon Customer", videoCount: 1, duration: "20 menit" },
+      { title: "Cara Mengubah IG Pribadi ke Profesional", videoCount: 1, duration: "3 menit" },
+      { title: "Iklan IG Boost Post yang Optimal (Part 1)", videoCount: 1, duration: "15 menit" },
+      { title: "Iklan IG Boost Post yang Optimal (Part 2)", videoCount: 1, duration: "18 menit" },
+      { title: "Facebook Ads untuk Pemula", videoCount: 1, duration: "15 menit" },
+    ],
+    testimonials: [],
+    updated: "Agustus 2026",
+    // Folder Drive "50 E-course".
+    driveFileId: "1HGII74QJDEV-km1Z8H_XeVsH-cHFwual",
+    image: "/ecourse/50-ecourse.jpeg",
+    mentorImage: "/bootcamp-image/coach-yoso.webp",
+    videoCount: 50,
+    features: [
+      "50 Video Pembelajaran",
+      "Akses Digital",
+      "Materi Bisnis & Digital Marketing",
+      "Strategi Praktis & Implementatif",
+      "Mentor: Coach Yoso Lukito",
+    ],
+  },
+  {
     slug: "3-ebook-praktis-bisnis-yoso-lukito",
     title: "3 Ebook Praktis untuk Membangun Bisnis & Meningkatkan Penjualan",
-    badge: "Terbaru",
     category: "Ebook",
     mentor: "Coach Yoso Lukito",
     mentorTitle: "Google Certified | Founder Sekolah Digital Business Indonesia",
@@ -116,6 +180,14 @@ export const courseCategories: CourseCategory[] = [...new Set(courses.map((cours
 
 export function getAllCourses(): Course[] {
   return courses;
+}
+
+/**
+ * Jumlah video yang ditampilkan ke calon pembeli. Pakai `videoCount` kalau ada
+ * (kelas yang materinya masih rilis bertahap), selain itu jumlahkan modulnya.
+ */
+export function getCourseVideoCount(course: Course): number {
+  return course.videoCount ?? course.modules.reduce((sum, module) => sum + module.videoCount, 0);
 }
 
 export function getCourseBySlug(slug: string): Course | undefined {
