@@ -1,5 +1,6 @@
 import { createImageUrlBuilder } from '@sanity/image-url'
 
+import { localImageVariants, VARIANT_LADDER } from '@/app/lib/localImageVariants'
 import { dataset, projectId } from '../env'
 
 // Next.js `images.loaderFile` — delegates resizing to Sanity's own CDN
@@ -17,15 +18,26 @@ export default function sanityImageLoader({
   quality?: number
 }) {
   if (!src.includes('cdn.sanity.io')) {
-    // Not a Sanity asset — a local /public file. These are already
-    // hand-converted to .webp (see scripts/convert-to-webp.mjs), so serve
-    // them as-is rather than paying sharp's CPU cost per request on the
-    // shared host. The `/public` static file server ignores query strings,
-    // so this still returns the same file byte-for-byte — the `w` param
-    // just makes the URL vary with `width`, which is all Next.js checks for
-    // to confirm a loader "implements width" (avoids its console warning).
-    // encodeURI is required: some filenames contain spaces/parens, and an
-    // un-encoded space in a srcset candidate breaks the srcset parser.
+    // A local /public file. `scripts/generate-image-variants.mjs` pre-resizes
+    // these at build time into /_img/w<step>/, so the browser gets a file that
+    // fits the slot instead of the full-size original — sharp runs on our
+    // machine, never on the shared host. `quality` is deliberately ignored:
+    // the variants are baked at one quality (see the script).
+    const widest = localImageVariants[src]
+    if (widest) {
+      const step = VARIANT_LADDER.find((candidate) => candidate >= width && candidate <= widest)
+      if (step) {
+        // encodeURI is required: some filenames contain spaces/parens, and an
+        // un-encoded space in a srcset candidate breaks the srcset parser.
+        return encodeURI(`/_img/w${step}${src.replace(/\.(webp|png|jpe?g)$/i, '.webp')}`)
+      }
+    }
+
+    // No variant covers this width (the slot is wider than the source, or the
+    // file was too small to be worth resizing) — serve the original. The
+    // `/public` static file server ignores query strings, so the `w` param just
+    // makes the URL vary with `width`, which is all Next.js checks for to
+    // confirm a loader "implements width" (avoids its console warning).
     return `${encodeURI(src)}?w=${width}`
   }
 

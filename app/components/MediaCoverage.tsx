@@ -45,7 +45,7 @@ export default function MediaCoverage() {
         {/* Label */}
         <AnimateOnScroll animation="fade-in-up" duration={700}>
           <div className="text-center mb-4">
-            <span className="text-[#F5821F] font-semibold text-xs uppercase tracking-widest">
+            <span className="text-[#AE5D16] font-semibold text-xs uppercase tracking-widest">
               ★ LIPUTAN MEDIA
             </span>
           </div>

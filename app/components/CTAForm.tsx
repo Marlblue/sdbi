@@ -220,7 +220,12 @@ export default function CTAForm() {
                         type="button"
                         onClick={() => setCountryOpen((o) => !o)}
                         className="flex items-center gap-1.5 py-3 pl-1 pr-3 text-sm text-gray-600 outline-none cursor-pointer"
-                        aria-label="Pilih kode negara"
+                        // The dial code is the button's visible text, so it has
+                        // to appear in the accessible name too — otherwise a
+                        // voice-control user saying what they see ("plus six
+                        // two") addresses a control that answers to something
+                        // else entirely.
+                        aria-label={`Pilih kode negara, saat ini +${selectedCountry.dial}`}
                         aria-expanded={countryOpen}
                       >
                         {/* Plain <img> on purpose. next/image would need

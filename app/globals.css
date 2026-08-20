@@ -5,6 +5,13 @@
   --foreground: #171717;
   --navy: #0A1E3F;
   --orange: #F5821F;
+  /* Text-safe versions of the two brand accents. --orange contrasts at only
+     2.59:1 on white and the WhatsApp green at 1.98:1, both well under the
+     4.5:1 WCAG AA minimum for text below 24px. These keep the same hue,
+     darkened until they clear it at 4.8:1. Use them for small text; the
+     originals stay correct for fills, icons and large display type. */
+  --orange-text: #AE5D16;
+  --green-text: #17833F;
   --gold: #D4A843;
   --light-blue: #E8F4FD;
   --gray-text: #6B7280;

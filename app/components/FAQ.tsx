@@ -47,7 +47,7 @@ export default function FAQ() {
     <section className="bg-white py-16 md:py-24">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Label */}
-        <span className="text-[#F5821F] font-semibold text-sm uppercase tracking-widest">FAQ</span>
+        <span className="text-[#AE5D16] font-semibold text-sm uppercase tracking-widest">FAQ</span>
 
         {/* Heading */}
         <h2 className="text-2xl md:text-4xl font-bold text-[#0A1E3F] mt-2 mb-10">

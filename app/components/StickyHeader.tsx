@@ -92,7 +92,17 @@ export default function StickyHeader() {
         <MarqueeBar className="order-1" />
         <Navbar className="order-2" />
       </div>
-      <div style={{ height: headerHeight }} />
+      {/* The spacer's height is only known after the effect above measures the
+          header, and starting at 0 pushed the whole page up on first paint and
+          back down on hydration — a 0.12 layout shift, the site's entire CLS.
+          These classes are the header's real height per breakpoint (marquee 46px
+          + navbar 54/74/86px), so the reserved space is right from the server
+          render; the measured value takes over once it exists, in case the
+          marquee wraps or a font lands late. */}
+      <div
+        className={headerHeight ? undefined : 'h-[100px] md:h-[120px] lg:h-[132px]'}
+        style={headerHeight ? { height: headerHeight } : undefined}
+      />
     </>
   );
 }

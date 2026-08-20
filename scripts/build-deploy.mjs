@@ -44,6 +44,11 @@ function step(label, fn) {
 if (process.argv.includes('--skip-build')) {
   console.log('→ next build (SKIPPED — reusing existing .next/standalone)')
 } else {
+  // Before the build, not after: the loader imports the manifest this writes,
+  // so a stale manifest would be baked into the bundle.
+  step('generate image variants', () => {
+    execSync('node scripts/generate-image-variants.mjs', { cwd: root, stdio: 'inherit' })
+  })
   step('next build', () => {
     execSync('npx next build', { cwd: root, stdio: 'inherit' })
   })

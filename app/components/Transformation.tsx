@@ -364,15 +364,22 @@ export default function Transformation() {
         {/* Pagination Dots */}
         <div className="flex justify-center items-center gap-2 mt-8">
           {Array.from({ length: totalPages }).map((_, i) => (
+            // The dot stays 10px, but the button around it is 24px — the
+            // minimum tap target. Same shape Gallery's dots already use.
             <button
               key={i}
               onClick={() => setCurrentSlide(Math.min(i * itemsPerView, maxSlide))}
-              className={`rounded-full transition-all duration-300 ${i === currentPage
-                ? 'w-8 h-2.5 bg-[#0A1E3F]'
-                : 'w-2.5 h-2.5 bg-gray-300 hover:bg-gray-400'
+              className={`h-6 flex items-center justify-center ${i === currentPage ? 'w-9' : 'w-6'
                 }`}
               aria-label={`Page ${i + 1}`}
-            />
+            >
+              <span
+                className={`shrink-0 rounded-full transition-all duration-300 ${i === currentPage
+                  ? 'w-8 h-2.5 bg-[#0A1E3F]'
+                  : 'w-2.5 h-2.5 bg-gray-300 hover:bg-gray-400'
+                  }`}
+              />
+            </button>
           ))}
         </div>
       </div>

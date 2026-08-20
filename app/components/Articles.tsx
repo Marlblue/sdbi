@@ -54,7 +54,7 @@ export default async function Articles() {
                   </p>
 
                   {/* Read more */}
-                  <span className="text-[#F5821F] font-semibold text-sm group-hover:underline mt-auto">
+                  <span className="text-[#AE5D16] font-semibold text-sm group-hover:underline mt-auto">
                     Baca Artikel
                   </span>
                 </article>
