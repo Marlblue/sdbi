@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { escapeHtml } from './support';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://sekolahdigitalbisnis.com';
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'SDBI E-Course <onboarding@resend.dev>';
@@ -82,10 +83,14 @@ export async function sendDriveGrantFailureAlert({
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; color: #1f2937;">
         <h2 style="color:#0A1E3F;">Gagal ${action === 'grant' ? 'Memberi' : 'Mencabut'} Akses Google Drive</h2>
-        <p>Order: <strong>${orderId}</strong></p>
-        <p>Kelas: <strong>${courseTitle}</strong></p>
-        <p>Email pembeli: <strong>${customerEmail}</strong></p>
-        <p>Error: <code>${errorMessage}</code></p>
+        <!-- customerEmail comes from the checkout form and errorMessage from a
+             third-party SDK, so neither is ours to trust. EMAIL_REGEX permits
+             "<" (it only rules out spaces and "@"), which is enough to inject
+             markup into this admin inbox. -->
+        <p>Order: <strong>${escapeHtml(orderId)}</strong></p>
+        <p>Kelas: <strong>${escapeHtml(courseTitle)}</strong></p>
+        <p>Email pembeli: <strong>${escapeHtml(customerEmail)}</strong></p>
+        <p>Error: <code>${escapeHtml(errorMessage)}</code></p>
         <p style="font-size:13px; color:#6B7280;">Detail tercatat di tabel <code>failed_grants</code> pada Supabase untuk diproses manual.</p>
       </div>
     `,

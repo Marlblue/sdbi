@@ -4,6 +4,7 @@ import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
 import { getOrderById } from '../../lib/orders';
 import { isPaymentExpired } from '../../lib/orderExpiry';
+import { maskEmail, whatsappHref } from '../../lib/support';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,16 +14,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-const WHATSAPP_SUPPORT_HREF = `https://wa.me/6285211436032?text=${encodeURIComponent(
+const WHATSAPP_SUPPORT_HREF = whatsappHref(
   'Halo, saya butuh bantuan terkait pesanan e-course saya.'
-)}`;
-
-function maskEmail(email: string): string {
-  const [local, domain] = email.split('@');
-  if (!domain) return email;
-  if (local.length <= 2) return `${local[0] ?? ''}**@${domain}`;
-  return `${local.slice(0, 2)}${'*'.repeat(Math.max(local.length - 2, 2))}@${domain}`;
-}
+);
 
 function formatDeadline(iso: string | null): string | null {
   if (!iso) return null;
