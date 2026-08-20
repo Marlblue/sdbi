@@ -35,8 +35,8 @@ const contactPoints = [
   },
   {
     label: "Email",
-    value: "info@sdbi.co.id",
-    href: "mailto:info@sdbi.co.id",
+    value: "sdbiofficial2023@gmail.com",
+    href: "mailto:sdbiofficial2023@gmail.com",
     icon: "/svg/email-svgrepo-com.svg",
   },
   {

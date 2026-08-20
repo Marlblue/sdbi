@@ -100,7 +100,12 @@ export default function Footer() {
               </div>
               <div>
                 <p className="font-semibold text-sm mb-1">Email</p>
-                <p className="text-gray-300 text-sm">info@sdbi.co.id</p>
+                <a
+                  href="mailto:sdbiofficial2023@gmail.com"
+                  className="text-gray-300 text-sm hover:text-[#F5821F] transition-colors"
+                >
+                  sdbiofficial2023@gmail.com
+                </a>
               </div>
               <div>
                 <p className="font-semibold text-sm mb-1">Kantor</p>
