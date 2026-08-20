@@ -47,6 +47,29 @@ export function isValidSignature(payload: MidtransNotification, serverKey: strin
   return crypto.timingSafeEqual(expectedBuf, actualBuf);
 }
 
+/**
+ * Whether the notification's `gross_amount` is the amount we actually charged.
+ *
+ * Midtrans sends it as a decimal string ("5000.00"), so this compares
+ * numerically against the integer rupiah stored on our own row rather than by
+ * text — "5000" and "5000.00" are the same payment.
+ *
+ * The signature check above already binds gross_amount to our server key, so an
+ * outsider cannot forge a cheaper one. This is the second line: it catches a
+ * genuinely-signed notification that belongs to a *different* charge than the
+ * order we are about to release paid material for.
+ */
+export function isExpectedAmount(grossAmount: unknown, expectedAmount: number): boolean {
+  if (typeof grossAmount !== 'string') return false;
+  // Number('') and Number('   ') are both 0, not NaN, so an empty field would
+  // otherwise sail through the parse below and match a zero-rupiah order.
+  const raw = grossAmount.trim();
+  if (raw === '') return false;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return false;
+  return parsed === expectedAmount;
+}
+
 export type TransactionOutcome = 'paid' | 'failed' | 'pending';
 
 /**

@@ -84,9 +84,23 @@ export async function createOrder(input: {
   if (error) throw new Error(`Gagal menyimpan order: ${error.message}`);
 }
 
+/**
+ * Moves an order to `status`, but never away from 'paid'.
+ *
+ * The webhook returns early on an order that already reads 'paid', which covers
+ * the ordinary retry. The `.neq` covers the race it cannot: a `settlement` and
+ * an `expire` notification processed at the same instant, where the expire
+ * handler read the row before the settlement handler wrote it. Without this, a
+ * buyer who has already been emailed their access link could be flipped to
+ * 'failed' and shown "Pembayaran Dibatalkan" on their own order page.
+ */
 export async function updateOrderStatus(orderId: string, status: OrderStatus): Promise<void> {
   const supabase = getSupabaseAdmin();
-  const { error } = await supabase.from('orders').update({ status }).eq('order_id', orderId);
+  const { error } = await supabase
+    .from('orders')
+    .update({ status })
+    .eq('order_id', orderId)
+    .neq('status', 'paid');
   if (error) throw new Error(`Gagal update status order: ${error.message}`);
 }
 

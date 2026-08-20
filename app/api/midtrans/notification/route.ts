@@ -17,6 +17,7 @@ import { grantDriveAccess } from '../../../lib/googleDrive';
 import { sendFonnteMessage } from '../../../lib/fonnte';
 import {
   classifyTransaction,
+  isExpectedAmount,
   isValidSignature,
   type MidtransNotification,
 } from '../../../lib/midtransWebhook';
@@ -61,6 +62,19 @@ export async function POST(request: NextRequest) {
     const outcome = classifyTransaction(transactionStatus, fraudStatus);
 
     if (outcome === 'paid') {
+      // Last gate before the material leaves our hands: the notification has to
+      // be for the amount this order actually charges. Deliberately left
+      // 'pending' rather than 'failed' — a mismatch is an anomaly for a human to
+      // look at, not a buyer to be told their payment was cancelled.
+      if (!isExpectedAmount(payload.gross_amount, order.amount)) {
+        console.error(
+          `Midtrans webhook: nominal tidak cocok untuk order ${orderId} — ` +
+            `notifikasi ${String(payload.gross_amount)}, seharusnya ${order.amount}. ` +
+            `Akses TIDAK diberikan, order dibiarkan pending untuk diperiksa manual.`
+        );
+        return NextResponse.json({ received: true }, { status: 200 });
+      }
+
       const accessToken = crypto.randomBytes(24).toString('hex');
       const didTransition = await markOrderPaid(orderId, accessToken);
       if (!didTransition) {

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { describe, it } from 'node:test';
-import { classifyTransaction, isValidSignature } from '../app/lib/midtransWebhook.ts';
+import {
+  classifyTransaction,
+  isExpectedAmount,
+  isValidSignature,
+} from '../app/lib/midtransWebhook.ts';
 
 const SERVER_KEY = 'Mid-server-TESTKEYTESTKEYTESTKEY';
 
@@ -120,5 +124,44 @@ describe('classifyTransaction', () => {
   // Anything Midtrans adds later must not accidentally read as paid.
   it('treats an unrecognised status as pending', () => {
     assert.equal(classifyTransaction('some_future_status', 'accept'), 'pending');
+  });
+});
+
+describe('isExpectedAmount', () => {
+  // Midtrans formats rupiah with two decimal places; our row stores a plain
+  // integer. Same money, different text — this must not read as a mismatch.
+  it('accepts the decimal string form of the charged amount', () => {
+    assert.equal(isExpectedAmount('5000.00', 5000), true);
+  });
+
+  it('accepts the amount with no decimal part', () => {
+    assert.equal(isExpectedAmount('5000', 5000), true);
+  });
+
+  // The case this gate exists for: a correctly signed notification whose
+  // amount is not what this order charges must not release the material.
+  it('rejects an amount lower than the order', () => {
+    assert.equal(isExpectedAmount('1000.00', 5000), false);
+  });
+
+  it('rejects an amount higher than the order', () => {
+    assert.equal(isExpectedAmount('500000.00', 5000), false);
+  });
+
+  // Fail closed on anything that is not a number we can trust.
+  it('rejects a non-string amount', () => {
+    assert.equal(isExpectedAmount(5000, 5000), false);
+    assert.equal(isExpectedAmount(undefined, 5000), false);
+    assert.equal(isExpectedAmount(null, 5000), false);
+  });
+
+  it('rejects an unparseable amount', () => {
+    assert.equal(isExpectedAmount('gratis', 5000), false);
+  });
+
+  // Number('') is 0, so an empty string would sail through a naive parse and
+  // match a zero-rupiah order.
+  it('rejects an empty amount', () => {
+    assert.equal(isExpectedAmount('', 0), false);
   });
 });
