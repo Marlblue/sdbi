@@ -90,10 +90,19 @@ export default function Portfolio() {
 
             {/* Case Study Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* h-full on the AnimateOnScroll wrapper as well as the card: the
+                  wrapper is the grid item, and the card only fills the row
+                  height if both are told to. */}
               {caseStudies.map((study, index) => (
-                <AnimateOnScroll key={index} animation="scale-in" delay={index * 120} duration={600}>
+                <AnimateOnScroll
+                  key={index}
+                  animation="scale-in"
+                  delay={index * 120}
+                  duration={600}
+                  className="h-full"
+                >
                   <div
-                    className={`${study.bgColor} rounded-2xl p-6 hover:shadow-lg transition-all duration-300`}
+                    className={`${study.bgColor} rounded-2xl p-6 hover:shadow-lg transition-all duration-300 h-full flex flex-col`}
                   >
                     <div className="flex items-center justify-center mb-4 h-24">
                       <Image
@@ -104,10 +113,17 @@ export default function Portfolio() {
                         className="h-20 w-auto object-contain"
                       />
                     </div>
-                    <p className={`text-center font-bold text-base ${study.resultColor} mb-2 leading-snug`}>
+                    {/* Reserves two lines whatever the headline is. "Training
+                        1.000+ peserta" wraps to one, and without this its card
+                        pulled the grey box a line higher than its neighbours. */}
+                    <p
+                      className={`text-center font-bold text-base ${study.resultColor} mb-2 leading-snug min-h-[2.75rem] flex items-center justify-center`}
+                    >
                       {study.result}
                     </p>
-                    <div className="bg-gray-50 rounded-lg p-2 mt-3 border border-gray-100">
+                    {/* mt-auto pins the box to the bottom edge, so the three
+                        stay level even if a headline ever runs to three lines. */}
+                    <div className="bg-gray-50 rounded-lg p-2 mt-auto border border-gray-100">
                       <p className="text-xs text-[#6B7280] text-center">
                         {study.detail}
                       </p>
