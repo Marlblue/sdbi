@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode, type CSSProperties, type JSX } from "react";
+import {
+  useEffect,
+  useRef,
+  type ReactNode,
+  type CSSProperties,
+  type ElementType,
+  type JSX,
+} from "react";
 
 type AnimationType =
   | "fade-in-up"
@@ -97,8 +104,10 @@ export default function AnimateOnScroll({
     return () => observer.disconnect();
   }, [animation, delay, duration, threshold]);
 
-  // We use a div wrapper; the `as` prop is cosmetic and for semantics
-  const Component = Tag as any;
+  // We use a div wrapper; the `as` prop is cosmetic and for semantics.
+  // ElementType rather than `any`: it still accepts every intrinsic tag, but
+  // keeps ref/className checked instead of switching type-checking off here.
+  const Component = Tag as ElementType;
 
   return (
     <Component ref={ref} className={className}>

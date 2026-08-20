@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import Image from 'next/image';
 
 // 9 avatar images from /avatar-testimonials/
@@ -202,11 +202,15 @@ export default function Testimonials() {
 
   const activeTestimonials = testimonials[activeTab] || [];
 
-  // Reset slider position when switching tabs
-  useEffect(() => {
+  // Switching tabs rewinds the slider. Done here rather than in an effect on
+  // [activeTab]: the reset is part of the click, not a state React needs to
+  // sync afterwards, and as an effect it cost an extra render on every tab
+  // change (and tripped react-hooks/set-state-in-effect).
+  const selectTab = (index: number) => {
+    setActiveTab(index);
     setActiveSlide(0);
     sliderRef.current?.scrollTo({ left: 0, behavior: 'auto' });
-  }, [activeTab]);
+  };
 
   const handleSliderScroll = () => {
     const el = sliderRef.current;
@@ -239,7 +243,7 @@ export default function Testimonials() {
           {tabs.map((tab, index) => (
             <button
               key={index}
-              onClick={() => setActiveTab(index)}
+              onClick={() => selectTab(index)}
               className={`px-4 py-2 text-sm font-bold transition-all duration-300 rounded-t-lg ${activeTab === index
                 ? 'text-[#0A1E3F] border-b-4 border-[#0A1E3F]'
                 : 'text-[#6B7280] hover:text-[#0A1E3F]'

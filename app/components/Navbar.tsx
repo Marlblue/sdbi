@@ -13,7 +13,6 @@ interface NavbarProps {
 export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const [closeBtnPos, setCloseBtnPos] = useState({ top: 16, right: 16 });
 
@@ -44,10 +43,6 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    setMounted(true);
   }, []);
 
   useEffect(() => {
@@ -157,8 +152,11 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
           </button>
         </div>
 
-        {/* Mobile full-screen menu */}
-        {mounted && mobileOpen && createPortal(
+        {/* Mobile full-screen menu.
+            No `mounted` guard needed: mobileOpen only ever becomes true from a
+            click, so this never runs during SSR or the hydration pass — which
+            is the only thing createPortal needs protecting from. */}
+        {mobileOpen && createPortal(
           <div className="lg:hidden fixed inset-0 z-[9999] bg-white">
             <button
               className="fixed p-2 rounded-lg hover:bg-gray-100 transition-colors"

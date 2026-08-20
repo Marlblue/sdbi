@@ -111,6 +111,7 @@ export default function CTAForm() {
 
       setIsSuccess(true);
     } catch (err) {
+      console.error('Gagal mengirim CTA form:', err);
       alert('Maaf, terjadi kesalahan saat mengirim data. Silakan coba lagi.');
     } finally {
       setIsSubmitting(false);

@@ -49,6 +49,11 @@ jobs:
       # runner, so it adds no dependency and about a second.
       - run: pnpm test
 
+      # Lint was passing locally and nobody ran it, so three real errors
+      # (setState inside an effect, an `any`) sat in main unnoticed. Cheap
+      # enough to sit in front of the build alongside the tests.
+      - run: pnpm lint
+
       # NEXT_PUBLIC_* values are frozen into the output at build time, so they
       # have to be present *here* — setting them on the server does nothing.
       # They are read from either Variables or Secrets, because "which of the
