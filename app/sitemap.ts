@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getAllArticles } from "./lib/articles";
+import { courses } from "./lib/courses";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://sekolahdigitalbisnis.com";
@@ -23,6 +24,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    // The pages that actually sell. These were missing entirely, so the two
+    // routes carrying the checkout were never submitted to Google while the
+    // profile page was.
+    {
+      url: `${baseUrl}/e-course`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/bootcamp`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
     {
       url: `${baseUrl}/hubungi-kami`,
       lastModified: new Date(),
@@ -37,6 +53,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
+  // One entry per product detail page — the deepest point of the funnel.
+  const courseRoutes: MetadataRoute.Sitemap = courses.map((course) => ({
+    url: `${baseUrl}/e-course/${course.slug}`,
+    lastModified: new Date(),
+    changeFrequency: "weekly",
+    priority: 0.9,
+  }));
+
   const allArticles = await getAllArticles();
   const articleRoutes: MetadataRoute.Sitemap = allArticles.map((article) => ({
     url: `${baseUrl}/${article.slug}`,
@@ -45,5 +69,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticRoutes, ...articleRoutes];
+  return [...staticRoutes, ...courseRoutes, ...articleRoutes];
 }

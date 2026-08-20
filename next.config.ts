@@ -38,6 +38,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // /hubungi and /hubungi-kami were the same contact page under two URLs,
+      // which splits ranking signals between them. /hubungi-kami is the one in
+      // the sitemap and in the navbar, so it wins; /hubungi keeps working as a
+      // 301 so any existing link or bookmark still lands.
+      { source: "/hubungi", destination: "/hubungi-kami", permanent: true },
       // Legacy WordPress tag/category archive pages -> blog listing
       { source: "/tag/:slug*", destination: "/blog", permanent: true },
       { source: "/category/:slug*", destination: "/blog", permanent: true },
