@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -28,6 +29,26 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
   const toggleMobile = (next: boolean) => {
     setMobileOpen(next);
     onOpenChange?.(next);
+  };
+
+  const pathname = usePathname();
+
+  /**
+   * Whether a menu item points at the page currently open, so its underline
+   * can stay lit instead of only appearing on hover.
+   *
+   * Beranda's href carries a #beranda hash, so it matches the root path and
+   * nothing else. The rest match on prefix, which is what keeps "E-Course"
+   * marked while the buyer is on a product page at /e-course/<slug> rather
+   * than only on the listing.
+   *
+   * Articles are the one gap: they live at /<slug>, not /blog/<slug>, so from
+   * here they are indistinguishable from any other root-level page. Marking
+   * "Artikel" on them would need the slug list the Navbar does not have.
+   */
+  const isActive = (href: string): boolean => {
+    if (href.startsWith('/#')) return pathname === '/';
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   useEffect(() => {
@@ -81,7 +102,8 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
           background-color: #F5821F;
           transition: width 0.25s ease;
         }
-        .nav-link:hover::after {
+        .nav-link:hover::after,
+        .nav-link-active::after {
           width: 100%;
         }
       `}</style>
@@ -112,7 +134,12 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="nav-link text-gray-700 hover:text-[#0A1E3F] transition-colors font-medium text-sm"
+                  aria-current={isActive(item.href) ? 'page' : undefined}
+                  className={`nav-link transition-colors font-medium text-sm hover:text-[#0A1E3F] ${
+                    isActive(item.href)
+                      ? 'nav-link-active text-[#0A1E3F]'
+                      : 'text-gray-700'
+                  }`}
                 >
                   {item.label}
                 </Link>
@@ -175,7 +202,12 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="inline-block w-fit pb-1.5 text-2xl font-bold text-[#0A1E3F] border-b-2 border-dashed border-gray-300 hover:text-[#F5821F] hover:border-[#F5821F] transition-colors"
+                    aria-current={isActive(item.href) ? 'page' : undefined}
+                    className={`inline-block w-fit pb-1.5 text-2xl font-bold border-b-2 transition-colors hover:text-[#F5821F] hover:border-[#F5821F] ${
+                      isActive(item.href)
+                        ? 'text-[#F5821F] border-solid border-[#F5821F]'
+                        : 'text-[#0A1E3F] border-dashed border-gray-300'
+                    }`}
                     onClick={() => toggleMobile(false)}
                   >
                     {item.label}
