@@ -141,6 +141,20 @@ jobs:
             ./deploy/ \
             "${{ secrets.CPANEL_SSH_USER }}@${{ secrets.CPANEL_SSH_HOST }}:${APP_ROOT}/"
 
+      - name: Clear the server-side route cache
+        # rsync replaces .next, but Next keeps its own cache of rendered pages
+        # and that survived a deploy: after the navbar change shipped, / and
+        # /layanan kept serving the previous build's HTML (x-nextjs-cache: HIT)
+        # while every other route updated. Adding any query string returned the
+        # new markup, which is what proved it was the cache and not the upload.
+        #
+        # Runs before the restart so the app comes back with nothing stale to
+        # serve. Safe to delete outright — Next rebuilds it on first request.
+        run: |
+          ssh -p ${{ secrets.CPANEL_SSH_PORT }} \
+            "${{ secrets.CPANEL_SSH_USER }}@${{ secrets.CPANEL_SSH_HOST }}" \
+            "rm -rf ${APP_ROOT}/.next/cache"
+
       - name: Restart app
         run: |
           ssh -p ${{ secrets.CPANEL_SSH_PORT }} \
