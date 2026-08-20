@@ -74,8 +74,18 @@ export default function BootcampPage() {
   return (
     <>
       <StickyHeader />
+      {/* Loaded here rather than in the root layout on purpose: this icon font
+          is used by the two bootcamp pages and nowhere else, so hoisting it
+          would add a stylesheet request to all ~140 other routes. React lifts
+          this tag into <head> itself. The lint rule below predates the App
+          Router and assumes a pages/_document.js that does not exist here.
+
+          display=block, not swap: these are ligature icons, so the fallback
+          font paints the literal word ("calendar_today") before the glyph
+          arrives. block keeps them invisible until the font is ready. */}
+      {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display */}
       <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
         rel="stylesheet"
       />
       <style>{`.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }`}</style>

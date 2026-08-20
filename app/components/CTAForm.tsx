@@ -223,6 +223,11 @@ export default function CTAForm() {
                         aria-label="Pilih kode negara"
                         aria-expanded={countryOpen}
                       >
+                        {/* Plain <img> on purpose. next/image would need
+                            flagcdn.com in remotePatterns, and would route a
+                            20x14 SVG through /_next/image — a request per flag
+                            for something already smaller than the round trip. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={`https://flagcdn.com/${selectedCountry.iso2.toLowerCase()}.svg`}
                           alt={selectedCountry.name}
@@ -252,6 +257,9 @@ export default function CTAForm() {
                               className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-gray-50 ${c.iso2 === formData.countryCode ? 'bg-gray-50' : ''
                                 }`}
                             >
+                              {/* Same reasoning as the trigger button above,
+                                  multiplied by every country in the list. */}
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={`https://flagcdn.com/${c.iso2.toLowerCase()}.svg`}
                                 alt={c.name}

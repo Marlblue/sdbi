@@ -45,8 +45,12 @@ export default async function BootcampKonfirmasiPage({
       <div className="print:hidden">
         <StickyHeader />
       </div>
+      {/* Scoped here for the same reason as /bootcamp — see the note there.
+          display=block stops the literal ligature text flashing before the
+          glyphs load. */}
+      {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display */}
       <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
         rel="stylesheet"
       />
       <style>{`
