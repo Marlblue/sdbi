@@ -71,6 +71,11 @@ export default function CheckinScanner() {
   const [scanning, setScanning] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Alasan kenapa panitia berada di layar gerbang. Hidup terpisah dari
+  // `result` karena justru dibutuhkan saat kunci dibuang dan komponen ini
+  // kembali merender form — saat itu blok hasil pemindaian tidak ikut dirender.
+  const [gateError, setGateError] = useState<string | null>(null);
+  const [gateBusy, setGateBusy] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -115,7 +120,10 @@ export default function CheckinScanner() {
         ].slice(0, 30)
       );
 
-      if (data.status === 'kunci-salah') writeStoredKey(KEY_STORAGE, null);
+      if (data.status === 'kunci-salah') {
+        setGateError('Kunci panitia yang tersimpan di HP ini salah. Masukkan ulang.');
+        writeStoredKey(KEY_STORAGE, null);
+      }
 
       // Getaran pendek untuk yang lolos, pola panjang-putus-panjang untuk yang
       // ditolak: panitia sering tidak sempat menatap layar di tengah antrean.
@@ -185,11 +193,35 @@ export default function CheckinScanner() {
   if (!keyReady) {
     return (
       <form
-        onSubmit={(event) => {
+        // Kuncinya diuji ke server dulu, baru disimpan. Sebelumnya apa pun yang
+        // diketik langsung diterima dan salah ketik baru ketahuan pada scan
+        // pertama — di depan antrean, dan tanpa pesan apa pun karena layar
+        // sudah keburu kembali ke form ini.
+        onSubmit={async (event) => {
           event.preventDefault();
           const value = keyInput.trim();
-          if (!value) return;
-          writeStoredKey(KEY_STORAGE, value);
+          if (!value || gateBusy) return;
+
+          setGateBusy(true);
+          setGateError(null);
+          try {
+            const response = await fetch('/api/bootcamp-checkin', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ periksaKunci: true, kunci: value }),
+            });
+            const data = (await response.json()) as { status?: string; message?: string };
+            if (data.status !== 'kunci-ok') {
+              setGateError(data.message ?? 'Kunci panitia salah.');
+              return;
+            }
+            setKeyInput('');
+            writeStoredKey(KEY_STORAGE, value);
+          } catch {
+            setGateError('Tidak ada koneksi ke server. Cek sinyal WiFi, lalu coba lagi.');
+          } finally {
+            setGateBusy(false);
+          }
         }}
         className="bg-white rounded-2xl border border-[#01072b]/15 shadow-sm p-6 md:p-8"
       >
@@ -203,13 +235,25 @@ export default function CheckinScanner() {
           onChange={(event) => setKeyInput(event.target.value)}
           placeholder="Kunci check-in"
           autoComplete="off"
-          className="w-full border border-[#CBD5E1] rounded-lg px-4 py-3 text-base mb-4 focus:outline-none focus:border-[#01072b]"
+          className="w-full border border-[#CBD5E1] rounded-lg px-4 py-3 text-base focus:outline-none focus:border-[#01072b]"
         />
+        {gateError && (
+          <p className="flex items-start gap-2 text-sm leading-5 text-[#B91C1C] mt-3">
+            <span
+              className="material-symbols-outlined text-lg shrink-0"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+            >
+              lock
+            </span>
+            {gateError}
+          </p>
+        )}
         <button
           type="submit"
-          className="w-full bg-[#01072b] text-white font-semibold py-3.5 rounded-lg hover:bg-[#01072b]/90 transition-colors"
+          disabled={gateBusy}
+          className="w-full bg-[#01072b] text-white font-semibold py-3.5 rounded-lg mt-4 hover:bg-[#01072b]/90 transition-colors disabled:opacity-50"
         >
-          Masuk
+          {gateBusy ? 'Memeriksa…' : 'Masuk'}
         </button>
       </form>
     );

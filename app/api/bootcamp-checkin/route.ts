@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { kode?: unknown; kunci?: unknown };
+  let body: { kode?: unknown; kunci?: unknown; periksaKunci?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -53,6 +53,13 @@ export async function POST(request: NextRequest) {
       { ok: false, status: 'kunci-salah', message: 'Kunci panitia salah.' },
       { status: 401 }
     );
+  }
+
+  // Gerbang kunci di /checkin memanggil ini tanpa kode tiket, hanya untuk
+  // memastikan kuncinya benar sebelum panitia dilepas ke layar pemindai.
+  // Dijawab di sini, sebelum menyentuh spreadsheet: yang ditanyakan cuma kunci.
+  if (body.periksaKunci === true) {
+    return NextResponse.json({ ok: true, status: 'kunci-ok', message: 'Kunci panitia benar.' });
   }
 
   const code = normalizeTicketCode(typeof body.kode === 'string' ? body.kode : '');
