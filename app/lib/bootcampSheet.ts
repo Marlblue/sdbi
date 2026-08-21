@@ -1,0 +1,402 @@
+import { google, type sheets_v4 } from 'googleapis';
+import { generateTicketCode } from './bootcampTicket';
+
+/**
+ * Akses langsung ke spreadsheet pendaftar bootcamp lewat Sheets API.
+ *
+ * Kenapa tidak lewat Apps Script seperti pendaftarannya: webhook itu jalur satu
+ * arah untuk menulis pendaftar baru, sedangkan status pembayaran justru diisi
+ * manusia di sheet setelahnya. Penerbitan tiket, halaman tiket, dan check-in
+ * semuanya perlu MEMBACA kondisi terkini sheet itu, jadi sheet-nya diperlakukan
+ * sebagai sumber kebenaran dan dibaca apa adanya — bukan disalin ke database
+ * kedua yang langsung basi begitu admin mengedit satu sel.
+ *
+ * Syarat pakai: spreadsheet di-share sebagai Editor ke `client_email` milik
+ * GOOGLE_SERVICE_ACCOUNT_KEY, dan BOOTCAMP_SHEET_ID diisi.
+ */
+
+const SHEET_SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
+const DEFAULT_TAB = 'Pendaftar Bootcamp';
+
+/** Kolom yang sudah ada di sheet dan hanya dibaca. */
+const HEADER_NAMA = 'nama lengkap';
+const HEADER_WHATSAPP = 'no. whatsapp';
+/** Judul aslinya dua baris ("Status Pembayaran / Mas Ronny yang isi"), jadi dicocokkan sebagai awalan. */
+const HEADER_STATUS_PREFIX = 'status pembayaran';
+
+/** Kolom yang dibuat sendiri oleh kode ini kalau belum ada. */
+export const HEADER_KODE_TIKET = 'Kode Tiket';
+export const HEADER_TIKET_TERKIRIM = 'Tiket Terkirim';
+export const HEADER_WAKTU_CHECKIN = 'Waktu Check-in';
+
+export interface Registrant {
+  /** Nomor baris di sheet (1-based, sudah termasuk baris header). */
+  rowNumber: number;
+  nama: string;
+  whatsapp: string;
+  statusPembayaran: string;
+  paid: boolean;
+  kodeTiket: string;
+  tiketTerkirim: string;
+  waktuCheckin: string;
+}
+
+interface SheetContext {
+  sheets: sheets_v4.Sheets;
+  spreadsheetId: string;
+  tab: string;
+  /** Header ternormalisasi -> indeks kolom 0-based. */
+  columns: Map<string, number>;
+  rows: string[][];
+}
+
+function loadCredentials(): { client_email: string; private_key: string } {
+  const encoded = process.env.GOOGLE_SERVICE_ACCOUNT_KEY;
+  if (!encoded) throw new Error('GOOGLE_SERVICE_ACCOUNT_KEY belum dikonfigurasi.');
+  const parsed = JSON.parse(Buffer.from(encoded, 'base64').toString('utf-8'));
+  return { client_email: parsed.client_email, private_key: parsed.private_key };
+}
+
+let sheetsClient: sheets_v4.Sheets | null = null;
+
+function getSheets(): sheets_v4.Sheets {
+  if (sheetsClient) return sheetsClient;
+  const credentials = loadCredentials();
+  const auth = new google.auth.GoogleAuth({ credentials, scopes: SHEET_SCOPES });
+  sheetsClient = google.sheets({ version: 'v4', auth });
+  return sheetsClient;
+}
+
+/** 0 -> 'A', 25 -> 'Z', 26 -> 'AA'. */
+export function columnLetter(index: number): string {
+  let letter = '';
+  let n = index;
+  while (n >= 0) {
+    letter = String.fromCharCode((n % 26) + 65) + letter;
+    n = Math.floor(n / 26) - 1;
+  }
+  return letter;
+}
+
+/**
+ * Judul kolom disamakan sebelum dicocokkan: admin mengetiknya dengan huruf
+ * besar-kecil campur, spasi ganda, dan baris kedua di dalam sel yang sama.
+ */
+function normalizeHeader(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/** Yang dianggap lunas. Sengaja longgar — sel ini diisi tangan. */
+function isPaidValue(value: string): boolean {
+  const status = value.replace(/\s+/g, ' ').trim().toLowerCase();
+  return status.includes('sudah bayar') || status.includes('lunas');
+}
+
+/**
+ * Menerima ID polos maupun URL spreadsheet yang ditempel apa adanya.
+ *
+ * Nilai ini disalin manusia dari address bar ke .env.local dan sekali lagi ke
+ * panel env cPanel, dan yang tersalin nyaris selalu kelebihan ekor
+ * `/edit?hl=id&gid=…`. Google membalas ID begitu dengan 404 — yang di layar
+ * terbaca sama persis seperti "sheet-nya memang tidak ada", bukan "ada yang
+ * kelebihan tersalin".
+ */
+export function parseSheetId(raw: string): string {
+  const value = raw.trim();
+  const fromUrl = value.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+  if (fromUrl) return fromUrl[1];
+  // Ditempel tanpa awalan domain tapi masih berekor: "1r3q…/edit?gid=0".
+  return value.split('/')[0].split('?')[0];
+}
+
+async function loadContext(): Promise<SheetContext> {
+  const configured = process.env.BOOTCAMP_SHEET_ID;
+  if (!configured) throw new Error('BOOTCAMP_SHEET_ID belum dikonfigurasi.');
+  const spreadsheetId = parseSheetId(configured);
+
+  const tab = process.env.BOOTCAMP_SHEET_TAB || DEFAULT_TAB;
+  const sheets = getSheets();
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range: `${tab}!A1:BZ`,
+    // Ambil apa yang TERBACA di layar, bukan formula/serial mentahnya — timestamp
+    // dan dropdown status jadi teks yang sama seperti dilihat admin.
+    valueRenderOption: 'FORMATTED_VALUE',
+  });
+
+  const values = (response.data.values ?? []) as string[][];
+  if (values.length === 0) throw new Error(`Tab "${tab}" kosong atau tidak ditemukan.`);
+
+  const columns = new Map<string, number>();
+  values[0].forEach((header, index) => {
+    const key = normalizeHeader(String(header ?? ''));
+    // Kolom tanpa judul tidak masuk peta, dan judul kembar dipegang yang PERTAMA:
+    // sheet ini menyisakan kolom "Column 2"/"Column 3" bawaan Table yang tidak
+    // boleh menimpa kolom asli kalau namanya kebetulan bertabrakan.
+    if (key && !columns.has(key)) columns.set(key, index);
+  });
+
+  return { sheets, spreadsheetId, tab, columns, rows: values.slice(1) };
+}
+
+function findColumn(context: SheetContext, normalized: string): number | null {
+  const exact = context.columns.get(normalized);
+  if (exact !== undefined) return exact;
+  for (const [header, index] of context.columns) {
+    if (header.startsWith(normalized)) return index;
+  }
+  return null;
+}
+
+function requireColumn(context: SheetContext, normalized: string, label: string): number {
+  const index = findColumn(context, normalized);
+  if (index === null) {
+    throw new Error(`Kolom "${label}" tidak ditemukan di baris header sheet.`);
+  }
+  return index;
+}
+
+/**
+ * Kolom yang benar-benar kosong: judulnya kosong DAN tidak ada satu pun baris
+ * data yang mengisinya.
+ *
+ * Memeriksa baris datanya, bukan cuma judulnya, karena sheet ini punya kolom
+ * tak berjudul yang dipakai tim untuk catatan lepas ("belm bayar", "nomor tidak
+ * dapat di hubungi"). Versi pertama fungsi ini hanya melihat baris 1, lalu
+ * memasang judul "Kode Tiket"/"Waktu Check-in" tepat di atas catatan-catatan
+ * itu — membuat sistem membaca sebuah catatan sebagai kode tiket yang sudah
+ * terbit, dan sebuah keterangan sebagai bukti bahwa orangnya sudah check-in.
+ */
+function isColumnEmpty(context: SheetContext, index: number): boolean {
+  for (const row of context.rows) {
+    if (String(row[index] ?? '').trim() !== '') return false;
+  }
+  return true;
+}
+
+/**
+ * Mengembalikan indeks kolom tiket, membuat kolomnya di ujung kanan sheet kalau
+ * belum ada. Kolom baru selalu ditambah di ujung supaya baris pendaftar yang
+ * sudah terisi tidak pernah tergeser — alasan yang sama dipakai webhook Apps
+ * Script waktu menambahkan "Jenis Kelamin".
+ */
+async function ensureTicketColumns(
+  context: SheetContext
+): Promise<{ kode: number; terkirim: number; checkin: number }> {
+  const wanted = [HEADER_KODE_TIKET, HEADER_TIKET_TERKIRIM, HEADER_WAKTU_CHECKIN];
+  const resolved: number[] = [];
+  const toCreate: Array<{ title: string; index: number }> = [];
+
+  const taken = new Set(context.columns.values());
+  let candidate = 0;
+
+  /** Kolom bebas berikutnya: tanpa judul, tanpa isi, dan belum diambil di putaran ini. */
+  const nextFreeColumn = (): number => {
+    while (taken.has(candidate) || !isColumnEmpty(context, candidate)) candidate += 1;
+    return candidate;
+  };
+
+  for (const title of wanted) {
+    const existing = context.columns.get(normalizeHeader(title));
+    if (existing !== undefined) {
+      resolved.push(existing);
+      continue;
+    }
+    const index = nextFreeColumn();
+    taken.add(index);
+    toCreate.push({ title, index });
+    resolved.push(index);
+  }
+
+  if (toCreate.length > 0) {
+    await context.sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId: context.spreadsheetId,
+      requestBody: {
+        valueInputOption: 'RAW',
+        data: toCreate.map(({ title, index }) => ({
+          range: `${context.tab}!${columnLetter(index)}1`,
+          values: [[title]],
+        })),
+      },
+    });
+    for (const { title, index } of toCreate) {
+      context.columns.set(normalizeHeader(title), index);
+    }
+  }
+
+  return { kode: resolved[0], terkirim: resolved[1], checkin: resolved[2] };
+}
+
+function cell(row: string[], index: number): string {
+  return String(row[index] ?? '').trim();
+}
+
+async function readAll(): Promise<{
+  context: SheetContext;
+  registrants: Registrant[];
+  ticketColumns: { kode: number; terkirim: number; checkin: number };
+}> {
+  const context = await loadContext();
+  const namaCol = requireColumn(context, HEADER_NAMA, 'Nama Lengkap');
+  const waCol = requireColumn(context, HEADER_WHATSAPP, 'No. WhatsApp');
+  const statusCol = requireColumn(context, HEADER_STATUS_PREFIX, 'Status Pembayaran');
+  const ticketColumns = await ensureTicketColumns(context);
+
+  const registrants: Registrant[] = [];
+  context.rows.forEach((row, offset) => {
+    const nama = cell(row, namaCol);
+    // Sheet ini dibungkus Table yang memesan ratusan baris kosong berformat di
+    // muka; baris tanpa nama adalah baris pesanan itu, bukan pendaftar.
+    if (!nama) return;
+
+    const statusPembayaran = cell(row, statusCol);
+    registrants.push({
+      rowNumber: offset + 2,
+      nama,
+      // Webhook menulis nomor dengan awalan kutip supaya tidak dibaca sebagai
+      // angka; kutipnya bukan bagian dari nomor.
+      whatsapp: cell(row, waCol).replace(/^'/, ''),
+      statusPembayaran,
+      paid: isPaidValue(statusPembayaran),
+      kodeTiket: cell(row, ticketColumns.kode),
+      tiketTerkirim: cell(row, ticketColumns.terkirim),
+      waktuCheckin: cell(row, ticketColumns.checkin),
+    });
+  });
+
+  return { context, registrants, ticketColumns };
+}
+
+/** Semua pendaftar apa adanya, untuk layar admin. */
+export async function getRegistrants(): Promise<Registrant[]> {
+  const { registrants } = await readAll();
+  return registrants;
+}
+
+export async function getRegistrantByTicketCode(code: string): Promise<Registrant | null> {
+  const { registrants } = await readAll();
+  return registrants.find((entry) => entry.kodeTiket.toUpperCase() === code) ?? null;
+}
+
+/**
+ * Memberi kode tiket ke setiap pendaftar lunas yang belum punya, lalu
+ * mengembalikan seluruh daftar terbaru.
+ *
+ * Aman dipanggil berulang: yang sudah berkode tidak pernah ditimpa, jadi kode
+ * yang terlanjur dikirim ke peserta tidak berubah di bawah kakinya.
+ */
+export async function issueTicketCodes(): Promise<{ registrants: Registrant[]; issued: number }> {
+  const { context, registrants, ticketColumns } = await readAll();
+
+  const used = new Set(registrants.map((entry) => entry.kodeTiket.toUpperCase()).filter(Boolean));
+  const updates: Array<{ range: string; values: string[][] }> = [];
+
+  for (const entry of registrants) {
+    if (!entry.paid || entry.kodeTiket) continue;
+
+    let code = generateTicketCode();
+    while (used.has(code)) code = generateTicketCode();
+    used.add(code);
+
+    entry.kodeTiket = code;
+    updates.push({
+      range: `${context.tab}!${columnLetter(ticketColumns.kode)}${entry.rowNumber}`,
+      values: [[code]],
+    });
+  }
+
+  if (updates.length > 0) {
+    await context.sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId: context.spreadsheetId,
+      requestBody: { valueInputOption: 'RAW', data: updates },
+    });
+  }
+
+  return { registrants, issued: updates.length };
+}
+
+/** Dicatat setelah Fonnte menerima pesannya, supaya blast ulang tidak dobel. */
+export async function markTicketSent(rowNumber: number, at: Date = new Date()): Promise<void> {
+  const context = await loadContext();
+  const ticketColumns = await ensureTicketColumns(context);
+  await context.sheets.spreadsheets.values.update({
+    spreadsheetId: context.spreadsheetId,
+    range: `${context.tab}!${columnLetter(ticketColumns.terkirim)}${rowNumber}`,
+    valueInputOption: 'RAW',
+    requestBody: { values: [[formatJakarta(at)]] },
+  });
+}
+
+export type CheckInResult =
+  | { status: 'ok'; registrant: Registrant; at: string }
+  | { status: 'sudah-checkin'; registrant: Registrant; at: string }
+  | { status: 'belum-lunas'; registrant: Registrant }
+  | { status: 'tidak-ditemukan' };
+
+/**
+ * Menandai satu tiket hadir, dan menolak tiket yang sudah dipakai.
+ *
+ * Sheets API tidak punya tulis-bersyarat, jadi setelah menulis kita BACA ULANG
+ * selnya dan pastikan stempel waktu yang mendarat memang milik kita. Kalau dua
+ * panitia memindai tiket yang sama nyaris bersamaan, keduanya bisa lolos
+ * pemeriksaan "masih kosong" di awal — pembacaan ulang inilah yang membuat hanya
+ * satu dari keduanya dilaporkan sebagai check-in sah.
+ */
+export async function checkInTicket(code: string): Promise<CheckInResult> {
+  const { context, registrants, ticketColumns } = await readAll();
+  const registrant = registrants.find((entry) => entry.kodeTiket.toUpperCase() === code);
+
+  if (!registrant) return { status: 'tidak-ditemukan' };
+  if (!registrant.paid) return { status: 'belum-lunas', registrant };
+  if (registrant.waktuCheckin) {
+    return { status: 'sudah-checkin', registrant, at: registrant.waktuCheckin };
+  }
+
+  const range = `${context.tab}!${columnLetter(ticketColumns.checkin)}${registrant.rowNumber}`;
+  // Detik ikut ditulis: dua pemindaian beruntun dalam menit yang sama harus tetap
+  // bisa dibedakan saat dibandingkan di bawah.
+  const stamp = formatJakarta(new Date(), true);
+
+  await context.sheets.spreadsheets.values.update({
+    spreadsheetId: context.spreadsheetId,
+    range,
+    valueInputOption: 'RAW',
+    requestBody: { values: [[stamp]] },
+  });
+
+  const verify = await context.sheets.spreadsheets.values.get({
+    spreadsheetId: context.spreadsheetId,
+    range,
+    valueRenderOption: 'FORMATTED_VALUE',
+  });
+  const landed = String(verify.data.values?.[0]?.[0] ?? '').trim();
+
+  if (landed && landed !== stamp) {
+    return { status: 'sudah-checkin', registrant, at: landed };
+  }
+
+  registrant.waktuCheckin = stamp;
+  return { status: 'ok', registrant, at: stamp };
+}
+
+/**
+ * Stempel waktu WIB dalam bentuk teks. Ditulis sebagai teks, bukan tanggal asli,
+ * supaya tampilannya di sheet tidak bergantung pada zona waktu spreadsheet dan
+ * tidak berubah kalau kolomnya kena format lain.
+ */
+export function formatJakarta(date: Date, withSeconds = false): string {
+  const parts = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(withSeconds ? { second: '2-digit' as const } : {}),
+    hour12: false,
+  }).formatToParts(date);
+
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  const time = `${get('hour')}.${get('minute')}${withSeconds ? `.${get('second')}` : ''}`;
+  return `${get('day')}/${get('month')}/${get('year')} ${time}`;
+}

@@ -11,7 +11,8 @@
     "images:variants": "node scripts/generate-image-variants.mjs",
     "deploy:build": "node scripts/build-deploy.mjs",
     "test": "node --test --experimental-strip-types \"tests/**/*.test.ts\"",
-    "deploy:build:app": "node scripts/build-deploy.mjs --app-only"
+    "deploy:build:app": "node scripts/build-deploy.mjs --app-only",
+    "cek:tiket": "node scripts/cek-sheet-tiket.mjs"
   },
   "dependencies": {
     "@portabletext/react": "^7.0.1",
@@ -21,6 +22,7 @@
     "googleapis": "^161.0.0",
     "next": "16.2.10",
     "next-sanity": "^13.3.1",
+    "qrcode": "^1.5.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "resend": "^6.18.1",
@@ -30,6 +32,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

@@ -1,11 +1,44 @@
 const FONNTE_TARGET = process.env.FONNTE_TARGET || '6285211436032';
 
-export async function sendFonnteMessage(message: string): Promise<void> {
+/**
+ * Nomor tujuan dari sheet ditulis manusia: ada yang "0812…", ada yang "+62 812…",
+ * ada yang pakai tanda hubung. Fonnte hanya menerima format 62xxx tanpa pemisah.
+ */
+export function normalizeWhatsappNumber(raw: string): string | null {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return null;
+
+  let normalized = digits;
+  if (normalized.startsWith('0')) normalized = `62${normalized.slice(1)}`;
+  else if (normalized.startsWith('8')) normalized = `62${normalized}`;
+
+  // Nomor seluler Indonesia yang sah ada di rentang ini setelah diberi kode 62;
+  // di luar itu hampir pasti sel yang salah isi, dan mengirimnya cuma membakar
+  // kuota Fonnte ke nomor asing.
+  if (!normalized.startsWith('628') || normalized.length < 11 || normalized.length > 15) {
+    return null;
+  }
+  return normalized;
+}
+
+/**
+ * Kirim satu pesan WhatsApp lewat Fonnte. `mediaUrl` diisi kalau pesannya perlu
+ * membawa gambar (mis. QR e-tiket) — Fonnte mengunduh sendiri URL itu, jadi URL-nya
+ * harus bisa diakses publik tanpa login.
+ */
+export async function sendFonnteTo(
+  target: string,
+  message: string,
+  mediaUrl?: string
+): Promise<void> {
   const token = process.env.FONNTE_TOKEN;
   if (!token) {
     console.error('FONNTE_TOKEN belum diset — notifikasi WhatsApp tidak terkirim.');
     return;
   }
+
+  const body = new URLSearchParams({ target, message });
+  if (mediaUrl) body.set('url', mediaUrl);
 
   const res = await fetch('https://api.fonnte.com/send', {
     method: 'POST',
@@ -13,10 +46,24 @@ export async function sendFonnteMessage(message: string): Promise<void> {
       Authorization: token,
       'Content-Type': 'application/x-www-form-urlencoded',
     },
-    body: new URLSearchParams({ target: FONNTE_TARGET, message }),
+    body,
   });
 
   if (!res.ok) {
     throw new Error(`Fonnte Error ${res.status}: ${await res.text()}`);
   }
+
+  // Fonnte membalas 200 dengan {"status":false,...} kalau nomornya ditolak atau
+  // saldo habis. Tanpa pemeriksaan ini, tiket yang tidak pernah sampai akan
+  // tercatat "terkirim" di spreadsheet.
+  const payload = (await res.json().catch(() => null)) as { status?: unknown; reason?: unknown } | null;
+  if (payload && payload.status === false) {
+    const reason = typeof payload.reason === 'string' ? payload.reason : 'tanpa keterangan';
+    throw new Error(`Fonnte menolak kirim ke ${target}: ${reason}`);
+  }
+}
+
+/** Notifikasi ke nomor admin — dipakai form pendaftaran & chat lead. */
+export async function sendFonnteMessage(message: string): Promise<void> {
+  return sendFonnteTo(FONNTE_TARGET, message);
 }

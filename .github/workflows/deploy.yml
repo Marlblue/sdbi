@@ -190,8 +190,12 @@ jobs:
 
           # /pesanan proves the buyer-facing order lookup can still reach
           # Supabase; an unknown id is expected to render, not to error.
+          #
+          # /checkin is the screen the registration desk depends on for one
+          # morning only, so a deploy that breaks it has to fail here rather
+          # than be discovered by staff standing in front of a queue.
           failed=0
-          for path in /blog /layanan /e-course /pesanan/deploy-smoke-test; do
+          for path in /blog /layanan /e-course /pesanan/deploy-smoke-test /checkin; do
             check "$path" 4 || failed=1
           done
           exit "$failed"
