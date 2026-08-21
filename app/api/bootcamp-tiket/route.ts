@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { BOOTCAMP_EVENT } from '../../lib/bootcampEvent';
 import {
   getRegistrants,
   issueTicketCodes,
   markTicketSent,
   type Registrant,
 } from '../../lib/bootcampSheet';
-import { ticketUrl } from '../../lib/bootcampTicket';
+import { buildTicketMessage } from '../../lib/bootcampTicketMessage';
 import { normalizeWhatsappNumber, sendFonnteTo } from '../../lib/fonnte';
 import { matchesSecret } from '../../lib/secretCompare';
 
@@ -24,38 +23,6 @@ import { matchesSecret } from '../../lib/secretCompare';
 const SEND_DELAY_MS = 800;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/**
- * `preview` menandai pesan uji coba.
- *
- * Kirim Tes sengaja memakai tiket peserta ASLI, bukan nama karangan: kode
- * karangan tidak ada di sheet, jadi tautannya mati dan tesnya tidak membuktikan
- * apa pun. Konsekuensinya pesan itu menyebut nama orang lain — dan tanpa
- * penanda ini, penerimanya wajar mengira tiket itu salah kirim, atau justru
- * meneruskannya ke orang yang namanya tercantum.
- */
-function buildTicketMessage(nama: string, code: string, preview = false): string {
-  return (
-    (preview
-      ? `⚠️ *INI PESAN UJI COBA* — bukan tiket Anda.\n` +
-        `Isinya sengaja memakai data peserta asli agar tampilannya bisa dicek apa adanya. ` +
-        `Mohon jangan diteruskan ke siapa pun.\n\n──────────\n\n`
-      : '') +
-    `Halo ${nama}, terima kasih! 🎉\n\n` +
-    `Pembayaran Anda untuk *${BOOTCAMP_EVENT.title}* sudah kami terima dan seat Anda resmi aman.\n\n` +
-    `*E-TIKET ANDA*\n` +
-    `Kode: ${code}\n` +
-    `${ticketUrl(code)}\n\n` +
-    `📅 ${BOOTCAMP_EVENT.dayName}, ${BOOTCAMP_EVENT.date}\n` +
-    `⏰ ${BOOTCAMP_EVENT.time}\n` +
-    `📍 ${BOOTCAMP_EVENT.location}\n` +
-    `${BOOTCAMP_EVENT.address}\n\n` +
-    `Tunjukkan QR di atas ke panitia saat registrasi. Satu QR hanya berlaku untuk *satu kali check-in*, ` +
-    `jadi mohon tidak membagikan tiket ini ke orang lain.\n\n` +
-    `Sampai jumpa di lokasi 🙌\n` +
-    `Sekolah Digital Bisnis Indonesia`
-  );
-}
 
 function siteBase(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '');

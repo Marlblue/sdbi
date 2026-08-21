@@ -73,7 +73,7 @@ export default async function TiketPage({ params }: { params: Promise<{ kode: st
       <style>{`
         .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
         @media print {
-          @page { margin: 10mm; }
+          @page { margin: 8mm; }
           body { background: #fff; }
 
           /* Browser membuang warna latar saat mencetak kecuali diminta tegas.
@@ -87,14 +87,48 @@ export default async function TiketPage({ params }: { params: Promise<{ kode: st
           }
 
           /* Satu tiket harus muat di satu halaman: yang tersobek di tengah
-             tidak bisa ditunjukkan ke panitia. */
+             tidak bisa ditunjukkan ke panitia.
+
+             Ukuran layar dirancang untuk digulir, jadi apa adanya ia meluber ke
+             halaman kedua yang isinya cuma sisa kotak catatan. Semua jarak dan
+             ukuran huruf di bawah dipadatkan khusus untuk kertas — !important
+             dipakai karena yang dilawan adalah utility Tailwind di markup, yang
+             spesifisitasnya sama dan menang karena urutan. */
           .tiket-cetak {
             break-inside: avoid;
             box-shadow: none;
             border-color: #cbd5e1;
-            max-width: 460px;
+            max-width: 430px;
             margin: 0 auto;
           }
+
+          .tiket-kepala { padding: 14px 18px !important; }
+          .tiket-kepala > div { margin-bottom: 10px !important; }
+          .tiket-kepala img { height: 22px !important; }
+          .tiket-kepala h1 { font-size: 14px !important; line-height: 19px !important; }
+          .tiket-kepala p { font-size: 10px !important; line-height: 14px !important; }
+
+          .tiket-status { padding: 7px 18px !important; }
+          .tiket-status p { font-size: 11px !important; line-height: 15px !important; }
+          .tiket-status .material-symbols-outlined { font-size: 16px !important; }
+
+          .tiket-qr-blok { padding: 16px 18px 10px !important; }
+          .tiket-qr { width: 158px !important; height: 158px !important; }
+          .tiket-qr-blok p:first-of-type { margin-top: 12px !important; font-size: 9px !important; }
+          .tiket-qr-blok p:last-of-type { font-size: 16px !important; line-height: 22px !important; }
+
+          .tiket-detail { padding: 12px 18px !important; }
+          .tiket-detail > div { padding-bottom: 7px !important; margin-top: 7px !important; }
+          .tiket-detail > div:first-child { margin-top: 0 !important; }
+          .tiket-detail span:first-child { font-size: 9px !important; line-height: 12px !important; }
+          .tiket-detail span:last-child { font-size: 11px !important; line-height: 15px !important; }
+          /* Nama peserta tetap yang paling menonjol — itu yang dicocokkan
+             panitia dengan identitas di meja registrasi. */
+          .tiket-detail .text-lg { font-size: 14px !important; line-height: 19px !important; }
+
+          .tiket-catatan { padding: 9px 18px !important; }
+          .tiket-catatan p { font-size: 9px !important; line-height: 13px !important; }
+          .tiket-catatan .material-symbols-outlined { font-size: 14px !important; }
         }
       `}</style>
 
@@ -135,7 +169,7 @@ function TicketCard({
     <>
       <div className="tiket-cetak bg-white rounded-2xl border border-[#01072b]/15 overflow-hidden shadow-[0_4px_24px_rgba(23,31,66,0.07)] print:shadow-none">
         {/* KEPALA TIKET */}
-        <div className="bg-[#01072b] text-white px-6 py-6 md:px-8">
+        <div className="tiket-kepala bg-[#01072b] text-white px-6 py-6 md:px-8">
           <div className="flex items-center justify-between gap-4 mb-5">
             {/* Logo ini tidak punya kanal alpha — latarnya putih solid. Filter
                 "brightness-0 invert" yang biasa dipakai untuk menempelkan logo
@@ -161,7 +195,7 @@ function TicketCard({
         </div>
 
         {/* STATUS LUNAS */}
-        <div className="flex items-center gap-2 bg-[#10B981]/10 border-b border-[#10B981]/20 px-6 md:px-8 py-3">
+        <div className="tiket-status flex items-center gap-2 bg-[#10B981]/10 border-b border-[#10B981]/20 px-6 md:px-8 py-3">
           <span
             className="material-symbols-outlined text-[#10B981] text-xl"
             style={{ fontVariationSettings: "'FILL' 1" }}
@@ -174,9 +208,9 @@ function TicketCard({
         </div>
 
         {/* QR */}
-        <div className="px-6 md:px-8 pt-8 pb-6 text-center">
+        <div className="tiket-qr-blok px-6 md:px-8 pt-8 pb-6 text-center">
           <div
-            className="w-52 h-52 md:w-60 md:h-60 mx-auto [&>svg]:w-full [&>svg]:h-full"
+            className="tiket-qr w-52 h-52 md:w-60 md:h-60 mx-auto [&>svg]:w-full [&>svg]:h-full"
             /* QR dibuat di server oleh library qrcode dari URL tiket sendiri —
                tidak ada masukan pengguna yang ikut masuk ke markup ini. */
             dangerouslySetInnerHTML={{ __html: qrSvg }}
@@ -195,7 +229,7 @@ function TicketCard({
         </div>
 
         {/* DETAIL */}
-        <div className="px-6 md:px-8 py-7 space-y-4">
+        <div className="tiket-detail px-6 md:px-8 py-7 space-y-4">
           <Detail label="Nama Peserta" value={registrant.nama} emphasis />
           <Detail label="Tanggal" value={`${BOOTCAMP_EVENT.dayName}, ${BOOTCAMP_EVENT.date}`} />
           <Detail label="Waktu" value={BOOTCAMP_EVENT.time} />
@@ -206,7 +240,7 @@ function TicketCard({
           />
         </div>
 
-        <div className="bg-[#ffdeae]/30 border-t border-[#feba42]/40 px-6 md:px-8 py-4 flex items-start gap-3">
+        <div className="tiket-catatan bg-[#ffdeae]/30 border-t border-[#feba42]/40 px-6 md:px-8 py-4 flex items-start gap-3">
           <span className="material-symbols-outlined text-[#7f5600] shrink-0 text-xl">info</span>
           <p className="text-sm leading-5 text-[#604100]">
             Tunjukkan QR ini ke panitia di meja registrasi. <strong>Satu QR hanya berlaku untuk

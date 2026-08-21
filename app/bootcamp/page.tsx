@@ -31,7 +31,9 @@ const IMG = {
 const infoCards = [
   { icon: 'calendar_today', label: 'Tanggal', value: BOOTCAMP_EVENT.date },
   { icon: 'location_on', label: 'Lokasi', value: BOOTCAMP_EVENT.location },
-  { icon: 'schedule', label: 'Waktu', value: '09.00 - 15.00' },
+  // Diambil dari konstanta, bukan diketik ulang: jam yang di-hardcode di sini
+  // pernah tertinggal di 09.00 sementara semua permukaan lain sudah 08.00.
+  { icon: 'schedule', label: 'Waktu', value: BOOTCAMP_EVENT.time },
   { icon: 'groups', label: 'Kuota', value: `${BOOTCAMP_EVENT.quota} Peserta` },
 ];
 
