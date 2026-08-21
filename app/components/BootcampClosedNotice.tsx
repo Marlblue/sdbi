@@ -26,21 +26,30 @@ export default function BootcampClosedNotice() {
       </div>
 
       <h2 className="text-2xl leading-8 font-semibold text-[#01072b] mb-3">
-        Pendaftaran Sudah Ditutup
+        Pendaftaran Telah Ditutup
       </h2>
+      <p className="text-base leading-6 text-[#46464e] max-w-md mx-auto mb-3">
+        Kuota peserta {BOOTCAMP_EVENT.title} yang akan diselenggarakan pada{' '}
+        {BOOTCAMP_EVENT.dayName}, {BOOTCAMP_EVENT.date} telah terpenuhi.
+      </p>
       <p className="text-base leading-6 text-[#46464e] max-w-md mx-auto mb-6">
-        Kuota {BOOTCAMP_EVENT.quota} peserta untuk bootcamp{' '}
-        {BOOTCAMP_EVENT.dayName}, {BOOTCAMP_EVENT.date} sudah terpenuhi, jadi kami tidak lagi
-        menerima pendaftar baru.
+        Terima kasih atas kepercayaan dan antusiasme Bapak/Ibu untuk program ini.
       </p>
 
       {/* Yang sudah bayar mendarat di sini juga saat mencari info acara, dan
           pertanyaan pertama mereka selalu "tiket saya mana". */}
       <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-5 py-4 max-w-md mx-auto mb-6 text-left">
+        <p className="text-sm leading-5 font-semibold text-[#01072b] mb-2">
+          Informasi untuk Peserta Terdaftar
+        </p>
+        <p className="text-sm leading-5 text-[#46464e] mb-2">
+          Bagi Bapak/Ibu yang telah menyelesaikan proses pendaftaran dan konfirmasi, e-ticket
+          beserta QR Code check-in akan diinformasikan dan dikirimkan oleh panitia melalui WhatsApp
+          yang terdaftar.
+        </p>
         <p className="text-sm leading-5 text-[#46464e]">
-          <strong className="text-[#01072b]">Sudah terdaftar dan membayar?</strong> E-tiket beserta
-          QR Code check-in dikirimkan ke nomor WhatsApp Anda. Jika belum menerimanya, hubungi kami di
-          bawah ini.
+          Mohon memastikan nomor WhatsApp yang digunakan saat pendaftaran tetap aktif untuk menerima
+          informasi selanjutnya terkait pelaksanaan bootcamp.
         </p>
       </div>
 
@@ -55,11 +64,6 @@ export default function BootcampClosedNotice() {
         </span>
         Hubungi Panitia
       </a>
-
-      <p className="text-sm leading-5 text-[#46464e] mt-6">
-        Ingin ikut program berikutnya? Sampaikan lewat WhatsApp di atas, kami kabari saat batch baru
-        dibuka.
-      </p>
     </div>
   );
 }
