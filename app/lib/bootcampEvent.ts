@@ -13,6 +13,16 @@ export const BOOTCAMP_EVENT = {
   location: 'Hotel Malaka Bandung',
   address: 'Jl. Halimun No. 36, Malabar, Kec. Lengkong, Kota Bandung, Jawa Barat 40262',
   mapsUrl: 'https://maps.app.goo.gl/XyLfqWd7XYwqEuU1A',
+  /**
+   * Pendaftaran ditutup. Dibaca halaman /bootcamp (mengganti formulir dengan
+   * pengumuman) DAN /api/bootcamp-registration (menolak kiriman baru).
+   *
+   * Keduanya harus dari satu penanda: menyembunyikan formulir saja tidak
+   * menutup apa pun — halaman yang sudah terbuka di tab seseorang, atau yang
+   * masih tersimpan di cache browser, tetap bisa mengirim baris baru ke
+   * spreadsheet setelah tim berhenti memantaunya.
+   */
+  registrationClosed: true,
   quota: 50,
   price: 149000,
   priceLabel: 'Rp149.000',

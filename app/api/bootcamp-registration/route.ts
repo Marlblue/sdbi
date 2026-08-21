@@ -75,6 +75,18 @@ function buildRegistrationMessage(data: RegistrationPayload, sheetError: string 
 }
 
 export async function POST(request: NextRequest) {
+  // Menyembunyikan formulir tidak menutup pendaftaran: halaman yang sudah
+  // terbuka di tab seseorang, tersimpan di cache browser, atau di-scrape dari
+  // HTML lama tetap bisa mengirim ke sini. Baris yang mendarat setelah tim
+  // berhenti memantau sheet adalah orang yang mengira dirinya terdaftar,
+  // padahal namanya tidak pernah dilihat siapa pun.
+  if (BOOTCAMP_EVENT.registrationClosed) {
+    return NextResponse.json(
+      { error: 'Pendaftaran bootcamp sudah ditutup karena kuota telah terpenuhi.' },
+      { status: 403 }
+    );
+  }
+
   const ip = getClientIp(request);
   if (isRateLimited(`bootcamp-registration:${ip}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
     return NextResponse.json(

@@ -4,6 +4,7 @@ import { Montserrat } from 'next/font/google';
 import StickyHeader from '../components/StickyHeader';
 import Footer from '../components/Footer';
 import BootcampForm from '../components/BootcampForm';
+import BootcampClosedNotice from '../components/BootcampClosedNotice';
 import { BOOTCAMP_EVENT } from '../lib/bootcampEvent';
 
 const montserrat = Montserrat({
@@ -117,8 +118,14 @@ export default function BootcampPage() {
             <div className="absolute inset-0 bg-gradient-to-t from-[#01072b] to-transparent opacity-90" />
             <div className="absolute bottom-0 left-0 w-full p-[20px] flex flex-col gap-3">
               <div className="flex gap-2 mb-1">
+                {/* Badge urgensi berubah jadi pengumuman setelah ditutup —
+                    "Hanya 50 Peserta" di atas formulir yang sudah tidak ada
+                    hanya membuat orang mencari tombol daftar yang tidak akan
+                    mereka temukan. */}
                 <span className="bg-[#01072b] text-white text-[10px] font-semibold tracking-[0.05em] px-3 py-1 rounded-full border border-[#7f5600]">
-                  Hanya {BOOTCAMP_EVENT.quota} Peserta
+                  {BOOTCAMP_EVENT.registrationClosed
+                    ? 'Kuota Terpenuhi'
+                    : `Hanya ${BOOTCAMP_EVENT.quota} Peserta`}
                 </span>
               </div>
               <h2 className="text-2xl leading-8 font-bold text-white">Pendaftaran {BOOTCAMP_EVENT.title}</h2>
@@ -213,7 +220,9 @@ export default function BootcampPage() {
                 <span className="text-sm leading-5 text-[#dde1ff]">/ Peserta</span>
               </div>
               <span className="px-3 py-1 bg-[#7f5600] text-white text-[10px] font-semibold tracking-[0.05em] rounded-full border border-[#ffdeae]">
-                HANYA {BOOTCAMP_EVENT.quota} SEAT
+                {BOOTCAMP_EVENT.registrationClosed
+                  ? 'PENDAFTARAN DITUTUP'
+                  : `HANYA ${BOOTCAMP_EVENT.quota} SEAT`}
               </span>
             </div>
             <hr className="border-white/10 w-full" />
@@ -238,10 +247,16 @@ export default function BootcampPage() {
         {/* Registration Form */}
         <section className="w-full px-[20px] py-[80px]" id="form-section">
           <div className="bg-white rounded-xl p-6 shadow-[0px_4px_20px_rgba(1,7,43,0.05)] border border-[#E2E8F0]">
-            <h2 className="text-2xl leading-8 font-semibold text-[#01072b] mb-6 text-center">
-              Formulir Pendaftaran Bootcamp
-            </h2>
-            <BootcampForm variant="mobile" />
+            {BOOTCAMP_EVENT.registrationClosed ? (
+              <BootcampClosedNotice />
+            ) : (
+              <>
+                <h2 className="text-2xl leading-8 font-semibold text-[#01072b] mb-6 text-center">
+                  Formulir Pendaftaran Bootcamp
+                </h2>
+                <BootcampForm variant="mobile" />
+              </>
+            )}
           </div>
         </section>
 
@@ -365,12 +380,18 @@ export default function BootcampPage() {
         {/* Main Content / Registration Form */}
         <main className="flex-grow w-full max-w-[1200px] mx-auto px-[32px] pb-[80px] flex justify-center">
           <div className="bg-white w-full max-w-[850px] rounded-2xl shadow-[0_4px_40px_rgba(1,7,43,0.08)] p-12 border border-[#E2E8F0]">
-            <div className="text-center mb-10">
-              <h2 className="text-2xl leading-8 font-semibold text-[#01072b] mb-2">Formulir Pendaftaran Bootcamp</h2>
-              <p className="text-sm leading-5 text-[#46464e]">Lengkapi data berikut untuk mengamankan seat Anda.</p>
-            </div>
+            {BOOTCAMP_EVENT.registrationClosed ? (
+              <BootcampClosedNotice />
+            ) : (
+              <>
+                <div className="text-center mb-10">
+                  <h2 className="text-2xl leading-8 font-semibold text-[#01072b] mb-2">Formulir Pendaftaran Bootcamp</h2>
+                  <p className="text-sm leading-5 text-[#46464e]">Lengkapi data berikut untuk mengamankan seat Anda.</p>
+                </div>
 
-            <BootcampForm variant="desktop" />
+                <BootcampForm variant="desktop" />
+              </>
+            )}
           </div>
         </main>
       </div>
