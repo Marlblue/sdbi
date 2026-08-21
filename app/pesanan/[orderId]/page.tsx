@@ -126,8 +126,10 @@ export default async function PesananPage({
                     Pembayaran untuk pesanan ini dibatalkan atau kedaluwarsa. Anda bisa memesan
                     ulang kapan saja — tidak ada biaya yang tertagih.
                   </p>
+                  {/* isi=ulang tells the checkout form it may restore the
+                      details this buyer already typed for this order. */}
                   <Link
-                    href={`/e-course/${order.slug}`}
+                    href={`/e-course/${order.slug}?isi=ulang`}
                     className="inline-block bg-[#0A1E3F] text-white font-bold rounded-xl px-6 py-3"
                   >
                     Pesan Ulang
@@ -158,7 +160,7 @@ export default async function PesananPage({
                         "change method" can only mean a fresh order — the abandoned
                         one expires on its own and the webhook marks it failed. */}
                     <Link
-                      href={`/e-course/${order.slug}`}
+                      href={`/e-course/${order.slug}?isi=ulang`}
                       className="flex-1 text-center border-2 border-[#0A1E3F] text-[#0A1E3F] font-bold rounded-xl px-6 py-4"
                     >
                       {canResume ? 'Ganti Metode Pembayaran' : 'Buat Pesanan Baru'}

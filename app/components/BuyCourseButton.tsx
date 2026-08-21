@@ -38,7 +38,8 @@ const KNOWN_GOOGLE_DOMAINS = ['gmail.com', 'googlemail.com'];
 // Midtrans locks an order to one payment channel the moment its VA is issued,
 // so "change payment method" can only ever mean starting a fresh order — and
 // that used to drop the buyer back onto an empty form. Remembering the details
-// makes that a single click instead of retyping three fields.
+// makes that a single click instead of retyping three fields. Read back only on
+// that return trip (see `prefill`), never on an ordinary visit.
 //
 // Kept on the device on purpose: order ids are only lightly random, so passing
 // the buyer's name and email through the URL would hand them to anyone who
@@ -85,21 +86,29 @@ function saveBuyerDetails(details: BuyerDetails): void {
 interface BuyCourseButtonProps {
   slug: string;
   className?: string;
+  /** Only true when the buyer came back from their own order page to reorder. */
+  prefill?: boolean;
 }
 
-export default function BuyCourseButton({ slug, className }: BuyCourseButtonProps) {
+export default function BuyCourseButton({ slug, className, prefill = false }: BuyCourseButtonProps) {
   const [details, setDetails] = useState<BuyerDetails>({ name: '', email: '', phone: '' });
   const { name, email, phone } = details;
   const update = (patch: Partial<BuyerDetails>) => setDetails((d) => ({ ...d, ...patch }));
 
+  // Only restore on the reorder path. On a plain visit the form must start
+  // empty: a shared or office device would otherwise show the previous buyer's
+  // name and email, and the next person could check out under them and have the
+  // access link sent to someone else's inbox.
+  //
   // The server has no localStorage, so the fields must render empty and be
   // filled in once the client takes over. A lazy initializer would run during
   // SSR too and mismatch on hydration, so this is the one correct place.
   useEffect(() => {
+    if (!prefill) return;
     const saved = readBuyerDetails();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring persisted input, not deriving state from props
     if (saved) setDetails(saved);
-  }, []);
+  }, [prefill]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -91,7 +91,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                 : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
           }`}
         >
-          {filtered.map((course) => (
+          {filtered.map((course, i) => (
             <Link
               key={course.slug}
               href={`/e-course/${course.slug}`}
@@ -109,6 +109,10 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                     fill
                     sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                     className="object-contain"
+                    /* The first card is above the fold on every viewport and is
+                       usually the LCP element, so it must not wait for lazy
+                       loading. The rest stay lazy. */
+                    priority={i === 0}
                   />
                 ) : (
                   <span className="text-6xl">{course.icon}</span>

@@ -52,10 +52,10 @@ export default async function CourseDetailPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; isi?: string }>;
 }) {
   const { slug } = await params;
-  const { status } = await searchParams;
+  const { status, isi } = await searchParams;
   const course = getCourseBySlug(slug);
 
   if (!course) {
@@ -229,8 +229,11 @@ export default async function CourseDetailPage({
 
                 {checkoutEnabled ? (
                   <div className="mb-6">
+                    {/* Only the order page's reorder links carry ?isi=ulang, so
+                        an ordinary visitor always gets an empty form. */}
                     <BuyCourseButton
                       slug={course.slug}
+                      prefill={isi === "ulang"}
                       className="block w-full text-center bg-[#F5821F] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition-all shadow-md"
                     />
                   </div>
@@ -471,31 +474,57 @@ export default async function CourseDetailPage({
               <h2 className="text-2xl font-bold text-[#0A1E3F] mb-8">
                 Kelas <span className="text-[#F5821F]">Terkait</span>
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {/* Only two products exist today, so "related" is usually a single
+                  card — in a 3-column grid it would sit alone against two empty
+                  columns. Same widths the catalog grid uses. */}
+              <div
+                className={`grid gap-6 ${
+                  related.length === 1
+                    ? 'grid-cols-1 max-w-md'
+                    : related.length === 2
+                      ? 'grid-cols-1 md:grid-cols-2 max-w-3xl'
+                      : 'grid-cols-1 md:grid-cols-3'
+                }`}
+              >
                 {related.map((relatedCourse) => (
-                  <Link key={relatedCourse.slug} href={`/e-course/${relatedCourse.slug}`} className="group block">
+                  <Link
+                    key={relatedCourse.slug}
+                    href={`/e-course/${relatedCourse.slug}`}
+                    className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300"
+                  >
+                    {/* Covers are 16:9, so the box has to be too — a fixed height
+                        left them letterboxed with empty strips down both sides.
+                        Kept identical to the catalog card on /e-course. */}
                     <div
-                      className={`relative w-full h-40 rounded-xl overflow-hidden mb-3 flex items-center justify-center ${
-                        relatedCourse.image ? 'bg-gray-100' : `bg-gradient-to-br ${relatedCourse.gradient}`
+                      className={`relative w-full flex items-center justify-center overflow-hidden ${
+                        relatedCourse.image ? 'aspect-video bg-gray-100' : `h-44 bg-gradient-to-br ${relatedCourse.gradient}`
                       }`}
                     >
                       {relatedCourse.image ? (
-                        <Image src={relatedCourse.image} alt={relatedCourse.title} fill className="object-contain" />
+                        <Image
+                          src={relatedCourse.image}
+                          alt={relatedCourse.title}
+                          fill
+                          sizes="(min-width: 768px) 33vw, 100vw"
+                          className="object-contain"
+                        />
                       ) : (
                         <span className="text-5xl">{relatedCourse.icon}</span>
                       )}
                     </div>
-                    <p className="text-xs text-[#6B7280] uppercase tracking-wider mb-1">
-                      {relatedCourse.mentor} &middot;{' '}
-                      {relatedCourse.isEbook
-                        ? `${relatedCourse.modules.length} Ebook`
-                        : relatedCourse.durationHours > 0
-                          ? `${relatedCourse.durationHours} Jam`
-                          : `${getCourseVideoCount(relatedCourse)} Video`}
-                    </p>
-                    <h3 className="font-bold text-sm text-[#0A1E3F] leading-snug group-hover:text-[#F5821F] transition-colors line-clamp-2">
-                      {relatedCourse.title}
-                    </h3>
+                    <div className="p-5 flex-grow flex flex-col">
+                      <p className="text-xs text-[#6B7280] uppercase tracking-wider mb-1">
+                        {relatedCourse.mentor} &middot;{' '}
+                        {relatedCourse.isEbook
+                          ? `${relatedCourse.modules.length} Ebook`
+                          : relatedCourse.durationHours > 0
+                            ? `${relatedCourse.durationHours} Jam`
+                            : `${getCourseVideoCount(relatedCourse)} Video`}
+                      </p>
+                      <h3 className="font-bold text-sm text-[#0A1E3F] leading-snug group-hover:text-[#F5821F] transition-colors line-clamp-2">
+                        {relatedCourse.title}
+                      </h3>
+                    </div>
                   </Link>
                 ))}
               </div>
