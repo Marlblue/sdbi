@@ -73,15 +73,35 @@ export default async function TiketPage({ params }: { params: Promise<{ kode: st
       <style>{`
         .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
         @media print {
-          @page { margin: 12mm; }
+          @page { margin: 10mm; }
           body { background: #fff; }
+
+          /* Browser membuang warna latar saat mencetak kecuali diminta tegas.
+             Tanpa ini kepala tiket yang navy dan strip status yang hijau
+             tercetak jadi kotak putih — lengkap dengan teks putih di atasnya,
+             yang artinya nama acara dan konfirmasi lunas hilang sama sekali
+             dari kertas. */
+          .tiket-cetak, .tiket-cetak * {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+
+          /* Satu tiket harus muat di satu halaman: yang tersobek di tengah
+             tidak bisa ditunjukkan ke panitia. */
+          .tiket-cetak {
+            break-inside: avoid;
+            box-shadow: none;
+            border-color: #cbd5e1;
+            max-width: 460px;
+            margin: 0 auto;
+          }
         }
       `}</style>
 
       <main
         className={`${montserrat.className} bg-[#f8f9ff] print:bg-white text-[#0b1c30] min-h-screen`}
       >
-        <div className="max-w-xl mx-auto px-5 md:px-8 pt-32 md:pt-40 pb-20 print:pt-0">
+        <div className="max-w-xl mx-auto px-5 md:px-8 pt-32 md:pt-40 pb-20 print:p-0">
           {valid && registrant ? (
             <TicketCard registrant={registrant} code={code as string} qrSvg={qrSvg as string} />
           ) : (
@@ -113,18 +133,25 @@ function TicketCard({
 
   return (
     <>
-      <div className="bg-white rounded-2xl border border-[#01072b]/15 overflow-hidden shadow-[0_4px_24px_rgba(23,31,66,0.07)] print:shadow-none">
+      <div className="tiket-cetak bg-white rounded-2xl border border-[#01072b]/15 overflow-hidden shadow-[0_4px_24px_rgba(23,31,66,0.07)] print:shadow-none">
         {/* KEPALA TIKET */}
         <div className="bg-[#01072b] text-white px-6 py-6 md:px-8">
           <div className="flex items-center justify-between gap-4 mb-5">
-            <Image
-              src="/bootcamp-image/logo-sdbi.webp"
-              alt="Sekolah Digital Bisnis Indonesia"
-              width={160}
-              height={40}
-              priority
-              className="h-8 w-auto object-contain brightness-0 invert"
-            />
+            {/* Logo ini tidak punya kanal alpha — latarnya putih solid. Filter
+                "brightness-0 invert" yang biasa dipakai untuk menempelkan logo
+                gelap ke latar gelap justru mengubah seluruh kotaknya jadi putih
+                polos, dan logonya hilang. Diberi alas putih saja: warna merek
+                tetap utuh, dan alasnya menyatu dengan latar logo itu sendiri. */}
+            <span className="bg-white rounded-md px-3 py-2 inline-flex shrink-0">
+              <Image
+                src="/bootcamp-image/logo-sdbi.webp"
+                alt="Sekolah Digital Bisnis Indonesia"
+                width={160}
+                height={40}
+                priority
+                className="h-7 w-auto object-contain"
+              />
+            </span>
             <span className="text-[11px] leading-4 tracking-[0.18em] font-semibold text-[#feba42] uppercase">
               E-Tiket
             </span>
