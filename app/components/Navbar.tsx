@@ -23,7 +23,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
     { label: 'E-Course', href: '/e-course' },
     { label: 'Portofolio', href: '/profil-yoso-lukito' },
     { label: 'Artikel', href: '/blog' },
-    { label: 'Hubungi Kami', href: '/hubungi-kami' },
+    { label: 'Hubungi Kami', href: '/hubungi' },
   ];
 
   const toggleMobile = (next: boolean) => {

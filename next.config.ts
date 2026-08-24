@@ -38,12 +38,14 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // /hubungi is the link-in-bio hub (noindex, a page of buttons), not the
-      // contact page -- that one is /hubungi-kami, which is what the navbar and
-      // the sitemap point at. They are different pages, so /hubungi serves its
-      // own content rather than redirecting.
-      // /linktree was this page's original slug; keep the old bio links landing.
-      { source: "/linktree", destination: "/hubungi", permanent: true },
+      // The contact page moved from /hubungi-kami to /hubungi, and the
+      // link-in-bio hub that used to sit at /hubungi moved to /contact-us.
+      // /hubungi-kami is the URL Google has indexed and the one the sitemap
+      // carried, so it 301s to its new home to carry the ranking across.
+      { source: "/hubungi-kami", destination: "/hubungi", permanent: true },
+      // /linktree, then /hubungi, now /contact-us: the hub has moved twice, so
+      // point the oldest slug straight at where it actually lives.
+      { source: "/linktree", destination: "/contact-us", permanent: true },
       // Legacy WordPress tag/category archive pages -> blog listing
       { source: "/tag/:slug*", destination: "/blog", permanent: true },
       { source: "/category/:slug*", destination: "/blog", permanent: true },
