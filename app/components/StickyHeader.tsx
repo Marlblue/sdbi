@@ -6,7 +6,7 @@ import MarqueeBar from './MarqueeBar';
 
 // Section ids that anchor links across the site jump to (Navbar, MarqueeBar,
 // Hero, FounderProfile, Portfolio, ...)
-const ANCHOR_IDS = ['beranda', 'layanan', 'portofolio', 'artikel', 'hubungi-kami', 'konsultasi'];
+const ANCHOR_IDS = ['beranda', 'layanan', 'portofolio', 'artikel', 'konsultasi'];
 
 export default function StickyHeader() {
   const [headerHeight, setHeaderHeight] = useState(0);
