@@ -43,7 +43,7 @@ export default function HubungiServiceScroller() {
       onMouseMove={onMouseMove}
       className="flex gap-3 overflow-x-auto hide-scrollbar pb-1 snap-x snap-mandatory cursor-grab active:cursor-grabbing"
     >
-      {services.map((service) => (
+      {services.map((service, index) => (
         <div key={service.image} className="flex-none w-[75%] snap-center flex flex-col gap-2">
           <div className="relative h-32 rounded-lg overflow-hidden border border-[#c6c5cf]/20 bg-[#e6eff8]">
             <Image
@@ -51,6 +51,7 @@ export default function HubungiServiceScroller() {
               alt={service.label}
               fill
               className="object-cover"
+              priority={index === 0}
               sizes="75vw"
             />
           </div>
