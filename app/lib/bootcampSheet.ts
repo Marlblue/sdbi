@@ -273,6 +273,80 @@ export async function getRegistrants(): Promise<Registrant[]> {
   return registrants;
 }
 
+/**
+ * Snapshot pendaftar yang dibagi ke semua layar yang menyegarkan diri sendiri.
+ *
+ * Panel admin dan layar panitia sama-sama menanyakan kondisi terbaru tiap
+ * beberapa detik, dan besok keduanya terbuka di banyak HP sekaligus. Tanpa
+ * penampung ini, tiap HP menagih satu pembacaan spreadsheet sendiri-sendiri:
+ * kuota baca Sheets API cuma 60 permintaan per menit untuk satu service
+ * account, dan begitu jebol yang berhenti bukan cuma angka di layar — check-in
+ * di meja registrasi ikut ditolak Google.
+ *
+ * Sengaja TIDAK dipakai checkInTicket maupun issueTicketCodes: keduanya
+ * mengambil keputusan tulis berdasarkan apa yang dibacanya, jadi harus selalu
+ * melihat sheet yang sebenarnya, bukan salinan berumur beberapa detik.
+ */
+
+/** Umur wajar snapshot saat tidak ada yang berubah. */
+const SNAPSHOT_TTL_MS = 8000;
+
+/**
+ * Umur minimum snapshot walaupun sheet baru saja ditulisi.
+ *
+ * Inilah yang menahan beban di jam sibuk. Tanpa lantai ini, setiap check-in
+ * membuang snapshot, sehingga saat antrean padat — persis saat kuota paling
+ * tidak boleh habis — hampir setiap poll dari setiap HP berubah jadi pembacaan
+ * spreadsheet sungguhan, dan jumlahnya ikut naik seiring banyaknya layar yang
+ * terbuka. Dengan lantai tiga detik, pembacaan tetap terkurung di sekitar 20
+ * per menit berapa pun HP yang membuka layar panitia.
+ */
+const SNAPSHOT_FLOOR_MS = 3000;
+
+let snapshot: { at: number; registrants: Registrant[] } | null = null;
+/** Pembacaan yang sedang berjalan, supaya lima poll yang tiba bersamaan tetap satu permintaan ke Google. */
+let inflight: Promise<Registrant[]> | null = null;
+/** Ada tulisan ke sheet sejak pembacaan terakhir, jadi snapshot layak diperbarui lebih cepat. */
+let adaPerubahan = false;
+
+/**
+ * Menandai snapshot ketinggalan zaman. Dipanggil setiap kali kode ini sendiri
+ * menulis ke sheet — tanpa itu, peserta yang baru saja check-in masih terlihat
+ * belum hadir sampai delapan detik berikutnya, tepat saat panitia menatap layar
+ * menunggu konfirmasi.
+ */
+export function invalidateRegistrantSnapshot(): void {
+  adaPerubahan = true;
+}
+
+/** Pendaftar untuk layar yang cuma menampilkan; boleh basi beberapa detik. */
+export async function getRegistrantsFresh(): Promise<Registrant[]> {
+  const batas = adaPerubahan ? SNAPSHOT_FLOOR_MS : SNAPSHOT_TTL_MS;
+  if (snapshot && Date.now() - snapshot.at < batas) return snapshot.registrants;
+  if (inflight) return inflight;
+
+  // Dinolkan di AWAL, bukan setelah pembacaan selesai: tulisan yang mendarat di
+  // tengah pembacaan ini belum tentu ikut terbaca, jadi ia harus bisa menandai
+  // ulang dan memicu pembacaan berikutnya.
+  adaPerubahan = false;
+
+  inflight = getRegistrants()
+    .then((registrants) => {
+      snapshot = { at: Date.now(), registrants };
+      return registrants;
+    })
+    .catch((err) => {
+      // Pembacaan gagal bukan bukti sheet tidak berubah.
+      adaPerubahan = true;
+      throw err;
+    })
+    .finally(() => {
+      inflight = null;
+    });
+
+  return inflight;
+}
+
 export async function getRegistrantByTicketCode(code: string): Promise<Registrant | null> {
   const { registrants } = await readAll();
   return registrants.find((entry) => entry.kodeTiket.toUpperCase() === code) ?? null;
@@ -312,6 +386,7 @@ export async function issueTicketCodes(): Promise<{ registrants: Registrant[]; i
     });
   }
 
+  if (updates.length > 0) invalidateRegistrantSnapshot();
   return { registrants, issued: updates.length };
 }
 
@@ -325,6 +400,7 @@ export async function markTicketSent(rowNumber: number, at: Date = new Date()): 
     valueInputOption: 'RAW',
     requestBody: { values: [[formatJakarta(at)]] },
   });
+  invalidateRegistrantSnapshot();
 }
 
 export type CheckInResult =
@@ -363,6 +439,9 @@ export async function checkInTicket(code: string): Promise<CheckInResult> {
     valueInputOption: 'RAW',
     requestBody: { values: [[stamp]] },
   });
+  // Sheet sudah berubah, apa pun hasil pemeriksaan di bawah — panel admin dan
+  // penghitung di layar panitia harus melihatnya pada poll berikutnya.
+  invalidateRegistrantSnapshot();
 
   const verify = await context.sheets.spreadsheets.values.get({
     spreadsheetId: context.spreadsheetId,

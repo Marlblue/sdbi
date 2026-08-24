@@ -1,15 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { readStoredKey, useStoredKey, writeStoredKey } from './useStoredKey';
 
 /**
  * Panel admin penerbitan e-tiket bootcamp.
  *
- * Urutan tombolnya sengaja mengikuti urutan kerja yang aman: terbitkan kode →
- * kirim satu tes ke nomor sendiri → baru blast ke peserta. Blast massal selalu
- * lewat konfirmasi yang menyebut jumlah persisnya, karena pesan WhatsApp yang
- * sudah keluar tidak bisa ditarik kembali.
+ * Urutan tombolnya sengaja mengikuti urutan kerja yang aman: terbitkan kode dulu,
+ * baru blast ke peserta. Blast massal selalu lewat konfirmasi yang menyebut jumlah
+ * persisnya, karena pesan WhatsApp yang sudah keluar tidak bisa ditarik kembali.
  */
 
 interface Registrant {
@@ -45,6 +44,23 @@ interface ApiResponse {
 
 const KEY_STORAGE = 'sdbi-tiket-admin-key';
 
+/**
+ * Jeda antar penyegaran otomatis.
+ *
+ * Empat detik terasa langsung tanpa menagih spreadsheet empat kali sedetik:
+ * server menjawab poll dari snapshot bersama, jadi yang menentukan beban ke
+ * Google adalah SNAPSHOT_TTL_MS di bootcampSheet, bukan angka ini maupun
+ * berapa banyak tab yang terbuka.
+ */
+const POLL_MS = 4000;
+
+const jamSekarang = () =>
+  new Date().toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
 /** Satu permintaan ke panel; dipakai handler tombol maupun pemuatan awal. */
 async function postAction(payload: Record<string, unknown>): Promise<{
   status: number;
@@ -63,10 +79,14 @@ export default function BootcampTicketAdmin() {
   const keyReady = storedKey !== null;
   const [keyInput, setKeyInput] = useState('');
   const [registrants, setRegistrants] = useState<Registrant[]>([]);
-  const [nomorTes, setNomorTes] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [outcomes, setOutcomes] = useState<SendOutcome[]>([]);
+  const [lastSync, setLastSync] = useState<string | null>(null);
+  const [syncFailed, setSyncFailed] = useState(false);
+  // Cermin dari `busy` yang bisa dibaca loop poll tanpa ikut memicu
+  // pemasangan ulang interval tiap kali tombol ditekan.
+  const busyRef = useRef<string | null>(null);
 
   const apply = useCallback((status: number, data: ApiResponse): ApiResponse | null => {
     // Kunci ditolak server: buang yang tersimpan supaya layarnya kembali ke
@@ -75,7 +95,11 @@ export default function BootcampTicketAdmin() {
       writeStoredKey(KEY_STORAGE, null);
       return null;
     }
-    if (data.registrants) setRegistrants(data.registrants);
+    if (data.registrants) {
+      setRegistrants(data.registrants);
+      setLastSync(jamSekarang());
+      setSyncFailed(false);
+    }
     if (data.hasil) setOutcomes(data.hasil);
     if (!data.ok && data.error) setNotice({ tone: 'bad', text: data.error });
     return data;
@@ -83,6 +107,7 @@ export default function BootcampTicketAdmin() {
 
   const call = useCallback(
     async (payload: Record<string, unknown>, label: string) => {
+      busyRef.current = label;
       setBusy(label);
       setNotice(null);
       try {
@@ -92,29 +117,77 @@ export default function BootcampTicketAdmin() {
         setNotice({ tone: 'bad', text: 'Tidak ada koneksi ke server.' });
         return null;
       } finally {
+        busyRef.current = null;
         setBusy(null);
       }
     },
     [apply]
   );
 
-  // Pemuatan awal sengaja tidak lewat `call`: seluruh perubahan state di sini
-  // terjadi di dalam callback promise, bukan di badan effect, supaya tidak
-  // memicu render bertingkat yang ditolak aturan lint React di CI.
+  /**
+   * Pemuatan awal + penyegaran otomatis.
+   *
+   * Hari-H panel ini terbuka berjam-jam di layar yang tidak ada yang menyentuh,
+   * sementara angkanya berubah karena panitia lain memindai di meja registrasi.
+   * Tanpa ini, yang terbaca adalah keadaan saat halaman terakhir dimuat — dan
+   * tidak ada apa pun di layar yang memberi tahu bahwa itu sudah basi.
+   *
+   * Sengaja tidak lewat `call`: poll tidak boleh menyalakan status sibuk
+   * (tombol jadi berkedip mati-hidup tiap empat detik) maupun menghapus notice
+   * hasil blast yang baru saja dibaca admin. Semua perubahan state juga terjadi
+   * di dalam callback promise, bukan di badan effect, supaya tidak memicu render
+   * bertingkat yang ditolak aturan lint React di CI.
+   */
   useEffect(() => {
     if (!keyReady) return;
     let alive = true;
-    postAction({ aksi: 'daftar' })
-      .then(({ status, data }) => {
-        if (alive) apply(status, data);
-      })
-      .catch(() => {
-        if (alive) setNotice({ tone: 'bad', text: 'Tidak ada koneksi ke server.' });
-      });
+
+    const tarik = (aksi: 'daftar' | 'pantau') => {
+      postAction({ aksi })
+        .then(({ status, data }) => {
+          if (!alive) return;
+          // Kunci dicabut di server saat panel menganggur: kembalikan ke gerbang
+          // kunci, jangan biarkan angka lama terus terpampang seolah masih hidup.
+          if (status === 401) {
+            writeStoredKey(KEY_STORAGE, null);
+            return;
+          }
+          if (data.registrants) {
+            setRegistrants(data.registrants);
+            setLastSync(jamSekarang());
+          }
+          setSyncFailed(!data.ok);
+        })
+        .catch(() => {
+          // Sinyal putus sesaat itu wajar di WiFi hotel. Angka terakhir
+          // dibiarkan di layar — tapi ditandai basi, supaya tidak ada yang
+          // mengambil keputusan dari angka yang sudah berhenti bergerak.
+          if (alive) setSyncFailed(true);
+        });
+    };
+
+    tarik('daftar');
+
+    const timer = setInterval(() => {
+      // Tab di belakang, atau ada aksi yang sedang jalan: lewati giliran ini.
+      // Blast punya jawabannya sendiri yang lebih lengkap, dan poll yang balapan
+      // dengannya cuma menimpa daftar peserta dengan versi yang lebih tua.
+      if (document.hidden || busyRef.current !== null) return;
+      tarik('pantau');
+    }, POLL_MS);
+
+    // Layar HP yang baru dinyalakan lagi: jangan tunggu giliran berikutnya.
+    const onVisible = () => {
+      if (!document.hidden && busyRef.current === null) tarik('pantau');
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
     return () => {
       alive = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [keyReady, apply]);
+  }, [keyReady]);
 
   if (!keyReady) {
     return (
@@ -207,33 +280,6 @@ export default function BootcampTicketAdmin() {
 
         <Step
           number={2}
-          title="Kirim tes ke satu nomor"
-          desc="Mengirim satu contoh tiket ke nomor Anda sendiri untuk dicek tampilannya. Isinya memakai data peserta lunas pertama — bukan nama Anda — supaya tautannya benar-benar hidup, dan pesannya diberi penanda uji coba. Tidak menandai tiket peserta sebagai terkirim."
-        >
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              value={nomorTes}
-              onChange={(event) => setNomorTes(event.target.value)}
-              placeholder="08123456789"
-              inputMode="tel"
-              className="flex-grow min-w-0 border border-[#CBD5E1] rounded-lg px-4 py-3 text-base focus:outline-none focus:border-[#01072b]"
-            />
-            <button
-              type="button"
-              disabled={busy !== null || !nomorTes.trim()}
-              onClick={async () => {
-                const data = await call({ aksi: 'kirim-tes', nomorTes }, 'kirim-tes');
-                if (data?.ok) setNotice({ tone: 'ok', text: `Tiket contoh dikirim ke ${nomorTes}.` });
-              }}
-              className="shrink-0 bg-[#feba42] text-[#01072b] font-semibold px-5 py-3 rounded-lg hover:bg-[#ffdeae] transition-colors disabled:opacity-50"
-            >
-              {busy === 'kirim-tes' ? 'Mengirim…' : 'Kirim Tes'}
-            </button>
-          </div>
-        </Step>
-
-        <Step
-          number={3}
           title="Kirim ke peserta"
           desc="Mengirim e-tiket lewat WhatsApp ke peserta lunas yang belum pernah menerimanya."
         >
@@ -286,16 +332,19 @@ export default function BootcampTicketAdmin() {
 
       {/* DAFTAR PESERTA */}
       <div className="bg-white rounded-2xl border border-[#01072b]/15 shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E8F0]">
-          <h2 className="text-sm leading-5 font-bold text-[#01072b]">Peserta</h2>
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => void call({ aksi: 'daftar' }, 'daftar')}
-            className="text-sm leading-5 text-[#46464e] underline underline-offset-4 hover:text-[#01072b] disabled:opacity-50"
-          >
-            {busy === 'daftar' ? 'Memuat…' : 'Muat ulang'}
-          </button>
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E2E8F0]">
+          <h2 className="text-sm leading-5 font-bold text-[#01072b] shrink-0">Peserta</h2>
+          <div className="flex items-center gap-3 min-w-0">
+            <StatusSegar gagal={syncFailed} jam={lastSync} />
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void call({ aksi: 'daftar' }, 'daftar')}
+              className="shrink-0 text-sm leading-5 text-[#46464e] underline underline-offset-4 hover:text-[#01072b] disabled:opacity-50"
+            >
+              {busy === 'daftar' ? 'Memuat…' : 'Muat ulang'}
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -388,6 +437,31 @@ export default function BootcampTicketAdmin() {
         Keluar
       </button>
     </div>
+  );
+}
+
+/**
+ * Penanda bahwa angka di layar masih hidup.
+ *
+ * Bukan hiasan: begitu panel menyegarkan diri sendiri, tidak ada lagi tindakan
+ * memuat ulang yang membuktikan datanya baru. Kalau penyegaran diam-diam mati —
+ * WiFi putus, sesi kedaluwarsa — layar yang beku terlihat persis sama seperti
+ * layar yang tidak ada perubahan apa pun, dan itulah yang harus dibedakan di sini.
+ */
+function StatusSegar({ gagal, jam }: { gagal: boolean; jam: string | null }) {
+  if (gagal) {
+    return (
+      <span className="flex items-center gap-1.5 text-xs leading-4 text-[#B91C1C] min-w-0">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444] shrink-0" />
+        <span className="truncate">Tidak tersambung{jam ? ` — angka per ${jam}` : ''}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="flex items-center gap-1.5 text-xs leading-4 text-[#46464e] min-w-0">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0 animate-pulse" />
+      <span className="truncate">{jam ? `Otomatis · ${jam}` : 'Menyambung…'}</span>
+    </span>
   );
 }
 

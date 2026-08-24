@@ -40,16 +40,4 @@ describe('buildTicketMessage', () => {
       assert.ok(message.includes(value), `${label} tidak sesuai BOOTCAMP_EVENT: "${value}"`);
     }
   });
-
-  // Kirim Tes memakai tiket peserta asli supaya tautannya hidup, jadi pesannya
-  // menyebut nama orang lain. Tanpa penanda, penerimanya wajar meneruskannya ke
-  // orang yang namanya tercantum.
-  it('marks a preview send so it cannot be mistaken for a real ticket', () => {
-    const preview = buildTicketMessage(NAMA, KODE, true);
-    const asli = buildTicketMessage(NAMA, KODE);
-
-    assert.match(preview, /INI PESAN UJI COBA/);
-    assert.ok(preview.endsWith(asli), 'pesan uji coba harus isi asli + penanda di depannya');
-    assert.doesNotMatch(asli, /UJI COBA/, 'pesan sungguhan tidak boleh berpenanda uji coba');
-  });
 });

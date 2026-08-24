@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   getRegistrants,
+  getRegistrantsFresh,
   issueTicketCodes,
   markTicketSent,
   type Registrant,
@@ -64,16 +65,15 @@ interface SendOutcome {
   catatan?: string;
 }
 
-async function sendTicket(entry: Registrant, overrideTarget?: string): Promise<SendOutcome> {
+async function sendTicket(entry: Registrant): Promise<SendOutcome> {
   const base = { rowNumber: entry.rowNumber, nama: entry.nama };
-  const target = normalizeWhatsappNumber(overrideTarget ?? entry.whatsapp);
+  const target = normalizeWhatsappNumber(entry.whatsapp);
 
   if (!target) {
-    return { ...base, target: overrideTarget ?? entry.whatsapp, ok: false, error: 'Nomor WhatsApp tidak valid.' };
+    return { ...base, target: entry.whatsapp, ok: false, error: 'Nomor WhatsApp tidak valid.' };
   }
 
-  // Nomor tujuan yang bukan milik peserta itu sendiri = ini pengiriman uji coba.
-  const message = buildTicketMessage(entry.nama, entry.kodeTiket, Boolean(overrideTarget));
+  const message = buildTicketMessage(entry.nama, entry.kodeTiket);
   const media = isPublicBase(siteBase()) ? qrImageUrl(entry.kodeTiket) : undefined;
   const catatanLokal = media
     ? undefined
@@ -134,29 +134,13 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ ok: true, issued, registrants });
       }
 
-      case 'kirim-tes': {
-        const nomor = typeof body.nomorTes === 'string' ? body.nomorTes : '';
-        if (!normalizeWhatsappNumber(nomor)) {
-          return NextResponse.json(
-            { ok: false, error: 'Nomor tes tidak valid. Contoh: 08123456789.' },
-            { status: 400 }
-          );
-        }
-
-        const registrants = await getRegistrants();
-        const sample = registrants.find((entry) => entry.paid && entry.kodeTiket);
-        if (!sample) {
-          return NextResponse.json(
-            { ok: false, error: 'Belum ada tiket yang bisa dijadikan contoh. Terbitkan kode tiket dulu.' },
-            { status: 400 }
-          );
-        }
-
-        // Sengaja TIDAK menandai "Tiket Terkirim": yang menerima ini Anda, bukan
-        // pesertanya, jadi tiket asli milik peserta itu harus tetap terhitung
-        // belum dikirim dan ikut terkirim pada blast berikutnya.
-        const outcome = await sendTicket(sample, nomor);
-        return NextResponse.json({ ok: outcome.ok, hasil: [outcome], registrants });
+      // Poll dari panel yang menyegarkan dirinya sendiri. Bedanya dengan
+      // 'daftar': dilayani dari snapshot bersama, jadi berapa pun tab admin
+      // yang terbuka besok, spreadsheet tetap dibaca paling sering sekali per
+      // beberapa detik. 'daftar' tetap membaca langsung, untuk saat admin
+      // menekan Muat Ulang dan memang ingin yang paling mutakhir.
+      case 'pantau': {
+        return NextResponse.json({ ok: true, registrants: await getRegistrantsFresh() });
       }
 
       case 'kirim': {

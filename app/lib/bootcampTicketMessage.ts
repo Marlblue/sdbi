@@ -13,22 +13,8 @@ import { ticketUrl } from './bootcampTicket.ts';
  * yang membaca keduanya tidak punya cara tahu mana yang benar.
  */
 
-/**
- * `preview` menandai pesan uji coba.
- *
- * Kirim Tes sengaja memakai tiket peserta ASLI, bukan nama karangan: kode
- * karangan tidak ada di sheet, jadi tautannya mati dan tesnya tidak membuktikan
- * apa pun. Konsekuensinya pesan itu menyebut nama orang lain — dan tanpa
- * penanda ini, penerimanya wajar mengira tiket itu salah kirim, atau justru
- * meneruskannya ke orang yang namanya tercantum.
- */
-export function buildTicketMessage(nama: string, code: string, preview = false): string {
+export function buildTicketMessage(nama: string, code: string): string {
   return (
-    (preview
-      ? `⚠️ *INI PESAN UJI COBA* — bukan tiket Anda.\n` +
-        `Isinya sengaja memakai data peserta asli agar tampilannya bisa dicek apa adanya. ` +
-        `Mohon jangan diteruskan ke siapa pun.\n\n──────────\n\n`
-      : '') +
     `Assalamu'alaikum warahmatullahi wabarakatuh, Bapak/Ibu *${nama}*.\n\n` +
     `Alhamdulillah, *jazakumullahu khairan*. Pembayaran Bapak/Ibu untuk ` +
     `*${BOOTCAMP_EVENT.title}* telah terkonfirmasi dan Bapak/Ibu ` +

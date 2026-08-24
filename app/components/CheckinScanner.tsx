@@ -43,7 +43,24 @@ interface LogEntry extends ScanResult {
   at: string;
 }
 
+interface Ringkasan {
+  lunas: number;
+  hadir: number;
+  terbaru: Array<{ nama: string; waktu: string }>;
+}
+
 const KEY_STORAGE = 'sdbi-checkin-key';
+
+/**
+ * Jeda penyegaran penghitung hadir.
+ *
+ * Dengan lebih dari satu meja registrasi, panitia di meja A harus bisa melihat
+ * hasil pindaian meja B tanpa memuat ulang halaman — memuat ulang berarti
+ * menutup kamera, dan menutup kamera di tengah antrean berarti antreannya
+ * berhenti. Bebannya ke spreadsheet tidak ikut naik seiring jumlah HP: server
+ * menjawab semuanya dari satu snapshot bersama.
+ */
+const RINGKASAN_POLL_MS = 5000;
 /**
  * QR yang sama akan terbaca puluhan kali per detik selama masih di depan
  * kamera. Selama jendela ini, pembacaan berulang atas kode yang sama diabaikan
@@ -76,11 +93,17 @@ export default function CheckinScanner() {
   // kembali merender form — saat itu blok hasil pemindaian tidak ikut dirender.
   const [gateError, setGateError] = useState<string | null>(null);
   const [gateBusy, setGateBusy] = useState(false);
+  const [ringkasan, setRingkasan] = useState<Ringkasan | null>(null);
+  const [ringkasanGagal, setRingkasanGagal] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recentRef = useRef<Map<string, number>>(new Map());
   const busyRef = useRef(false);
+  // Diisi oleh effect penyegaran, dipanggil lagi tepat setelah pemindaian yang
+  // berhasil supaya angkanya bergerak saat panitia masih menatap layar — bukan
+  // lima detik kemudian, saat pandangannya sudah pindah ke peserta berikutnya.
+  const segarkanRingkasanRef = useRef<(() => void) | null>(null);
 
   const submitCode = useCallback(async (raw: string) => {
     const code = normalizeTicketCode(raw);
@@ -128,6 +151,8 @@ export default function CheckinScanner() {
       // Getaran pendek untuk yang lolos, pola panjang-putus-panjang untuk yang
       // ditolak: panitia sering tidak sempat menatap layar di tengah antrean.
       navigator.vibrate?.(data.status === 'ok' ? 120 : [90, 70, 90, 70, 90]);
+
+      if (data.status === 'ok') segarkanRingkasanRef.current?.();
     } catch {
       setResult({ status: 'error', message: 'Tidak ada koneksi ke server. Coba lagi.' });
       // Percobaan yang gagal karena jaringan tidak boleh dianggap sudah dicoba,
@@ -189,6 +214,63 @@ export default function CheckinScanner() {
   }, [submitCode]);
 
   useEffect(() => stopCamera, [stopCamera]);
+
+  /**
+   * Penyegaran penghitung hadir.
+   *
+   * Semua perubahan state terjadi di dalam callback promise, bukan di badan
+   * effect, mengikuti pola yang sama dengan panel admin.
+   */
+  useEffect(() => {
+    if (!keyReady) return;
+    let alive = true;
+
+    const tarik = () => {
+      fetch('/api/bootcamp-checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ringkasan: true, kunci: readStoredKey(KEY_STORAGE) ?? '' }),
+      })
+        .then((response) => response.json() as Promise<Partial<Ringkasan> & { status?: string }>)
+        .then((data) => {
+          if (!alive) return;
+          if (data.status !== 'ringkasan') {
+            setRingkasanGagal(true);
+            return;
+          }
+          setRingkasan({
+            lunas: data.lunas ?? 0,
+            hadir: data.hadir ?? 0,
+            terbaru: data.terbaru ?? [],
+          });
+          setRingkasanGagal(false);
+        })
+        .catch(() => {
+          // WiFi hotel putus sebentar itu wajar. Angka terakhir dibiarkan di
+          // layar tapi ditandai, supaya tidak ada yang menyimpulkan 'sudah tidak
+          // ada yang datang' dari penghitung yang sebenarnya berhenti.
+          if (alive) setRingkasanGagal(true);
+        });
+    };
+
+    segarkanRingkasanRef.current = tarik;
+    tarik();
+
+    const timer = setInterval(() => {
+      if (!document.hidden) tarik();
+    }, RINGKASAN_POLL_MS);
+    const onVisible = () => {
+      if (!document.hidden) tarik();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      alive = false;
+      segarkanRingkasanRef.current = null;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [keyReady]);
 
   if (!keyReady) {
     return (
@@ -261,8 +343,62 @@ export default function CheckinScanner() {
 
   const style = result ? STATUS_STYLES[result.status] : null;
 
+  const persen =
+    ringkasan && ringkasan.lunas > 0 ? Math.round((ringkasan.hadir / ringkasan.lunas) * 100) : 0;
+
   return (
     <div className="space-y-5">
+      {/* PENGHITUNG HADIR — ikut bergerak oleh pindaian meja lain */}
+      <div className="bg-white rounded-2xl border border-[#01072b]/15 shadow-sm p-5">
+        <div className="flex items-end justify-between gap-3 mb-3">
+          <div className="min-w-0">
+            <p className="text-[11px] leading-4 tracking-[0.1em] uppercase text-[#46464e] font-semibold">
+              Sudah Check-in
+            </p>
+            <p className="text-3xl leading-9 font-bold text-[#01072b] mt-0.5">
+              {ringkasan ? ringkasan.hadir : '—'}
+              <span className="text-lg leading-7 font-semibold text-[#46464e]">
+                {ringkasan ? ` / ${ringkasan.lunas}` : ''}
+              </span>
+            </p>
+          </div>
+          {ringkasanGagal ? (
+            <span className="flex items-center gap-1.5 text-xs leading-4 text-[#B91C1C] shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
+              Tidak tersambung
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5 text-xs leading-4 text-[#46464e] shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+              Otomatis
+            </span>
+          )}
+        </div>
+
+        <div className="h-2 rounded-full bg-[#E2E8F0] overflow-hidden">
+          <div
+            className="h-full bg-[#10B981] transition-[width] duration-500"
+            style={{ width: `${persen}%` }}
+          />
+        </div>
+
+        {ringkasan && ringkasan.terbaru.length > 0 && (
+          <ul className="mt-4 space-y-1.5">
+            {ringkasan.terbaru.slice(0, 5).map((entry) => (
+              <li
+                key={`${entry.nama}-${entry.waktu}`}
+                className="flex items-center gap-2 text-sm leading-5 min-w-0"
+              >
+                <span className="flex-grow min-w-0 truncate text-[#01072b]">{entry.nama}</span>
+                <span className="text-xs leading-4 text-[#46464e] shrink-0">
+                  {entry.waktu.split(' ')[1] ?? entry.waktu}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       {/* HASIL PEMINDAIAN TERAKHIR */}
       {result && style && (
         <div className={`${style.bg} ${style.border} border rounded-2xl px-5 py-5 flex items-start gap-3`}>

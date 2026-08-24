@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { checkInTicket } from '../../lib/bootcampSheet';
+import { checkInTicket, getRegistrantsFresh } from '../../lib/bootcampSheet';
 import { normalizeTicketCode } from '../../lib/bootcampTicket';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { matchesSecret } from '../../lib/secretCompare';
@@ -20,9 +20,33 @@ import { matchesSecret } from '../../lib/secretCompare';
 const RATE_LIMIT = 120;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
+/**
+ * Batas terluar, dihitung sebelum kunci diperiksa, untuk semua bentuk
+ * permintaan termasuk poll penghitung.
+ *
+ * Angkanya jauh lebih besar karena seluruh HP panitia di ruangan itu keluar
+ * lewat satu IP WiFi hotel yang sama: kalau poll ikut memakai jatah RATE_LIMIT,
+ * lima HP yang menyegarkan penghitung bisa menghabiskannya dan pemindaian
+ * sungguhan — yang antre di depan meja — justru yang kena 429.
+ */
+const OUTER_RATE_LIMIT = 600;
+
+/**
+ * Stempel check-in ("25/08/2026 09.14.03") jadi kunci urut yang bisa
+ * dibandingkan apa adanya. Dibalik ke tahun-bulan-tanggal karena bentuk aslinya
+ * mengurut tanggal 09 di atas tanggal 25 kalau langsung diadu sebagai teks.
+ */
+function urutanCheckin(value: string): string {
+  const [tanggal, jam = ''] = value.split(' ');
+  const [d, m, y] = (tanggal ?? '').split('/');
+  if (!y || !m || !d) return '';
+  const [jj = '00', mm = '00', dd = '00'] = jam.split('.');
+  return `${y}${m}${d}${jj}${mm}${dd}`;
+}
+
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  if (isRateLimited(`bootcamp-checkin:${ip}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
+  if (isRateLimited(`bootcamp-checkin-luar:${ip}`, OUTER_RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
     return NextResponse.json(
       { ok: false, status: 'error', message: 'Terlalu banyak permintaan. Tunggu sebentar.' },
       { status: 429 }
@@ -37,7 +61,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { kode?: unknown; kunci?: unknown; periksaKunci?: unknown };
+  let body: { kode?: unknown; kunci?: unknown; periksaKunci?: unknown; ringkasan?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -60,6 +84,45 @@ export async function POST(request: NextRequest) {
   // Dijawab di sini, sebelum menyentuh spreadsheet: yang ditanyakan cuma kunci.
   if (body.periksaKunci === true) {
     return NextResponse.json({ ok: true, status: 'kunci-ok', message: 'Kunci panitia benar.' });
+  }
+
+  // Penghitung hadir yang menyegarkan dirinya sendiri di layar panitia.
+  // Dengan dua meja registrasi, yang satu harus bisa melihat hasil pindaian
+  // yang lain tanpa memuat ulang halaman — dan tanpa mengangkat kepala dari
+  // antrean untuk bertanya. Dilayani dari snapshot bersama, jadi lima HP yang
+  // bertanya bersamaan tetap satu pembacaan spreadsheet.
+  if (body.ringkasan === true) {
+    try {
+      const lunas = (await getRegistrantsFresh()).filter((entry) => entry.paid);
+      const hadir = lunas.filter((entry) => entry.waktuCheckin);
+      return NextResponse.json({
+        ok: true,
+        status: 'ringkasan',
+        lunas: lunas.length,
+        hadir: hadir.length,
+        terbaru: hadir
+          .slice()
+          .sort((x, y) => urutanCheckin(y.waktuCheckin).localeCompare(urutanCheckin(x.waktuCheckin)))
+          .slice(0, 8)
+          .map((entry) => ({ nama: entry.nama, waktu: entry.waktuCheckin })),
+      });
+    } catch (err) {
+      console.error('Ringkasan check-in gagal:', err);
+      return NextResponse.json(
+        { ok: false, status: 'error', message: 'Gagal membaca spreadsheet.' },
+        { status: 502 }
+      );
+    }
+  }
+
+  // Batas dalam, khusus pemindaian kode. Terpisah dari batas terluar supaya
+  // yang dijaga di sini tetap persis seperti dulu: skrip yang menebak kode
+  // tiket, bukan poll penghitung yang sudah lolos pemeriksaan kunci.
+  if (isRateLimited(`bootcamp-checkin:${ip}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
+    return NextResponse.json(
+      { ok: false, status: 'error', message: 'Terlalu banyak permintaan. Tunggu sebentar.' },
+      { status: 429 }
+    );
   }
 
   const code = normalizeTicketCode(typeof body.kode === 'string' ? body.kode : '');
