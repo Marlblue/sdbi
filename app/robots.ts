@@ -6,12 +6,15 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        // /akses/<token> is the buyer's private delivery page and /tiket/<kode>
-        // is a bootcamp attendee's e-ticket. Both codes are unguessable, but one
-        // shared or leaked link must not end up in a search index where anyone
-        // can reach the paid material — or read someone's name off their ticket.
+        // /akses/<token> is the buyer's private delivery page, /tiket/<kode> is
+        // a bootcamp attendee's e-ticket, and /sertifikat/<kode> is their
+        // certificate. The codes are unguessable, but one shared or leaked link
+        // must not end up in a search index where anyone can reach the paid
+        // material — or read someone's name off their ticket. A certificate is
+        // the one people post publicly themselves, which is exactly why its
+        // neighbours must not be crawlable from it.
         // /checkin and /admin are staff-only screens with no public content.
-        disallow: ["/studio", "/akses", "/tiket", "/checkin", "/admin"],
+        disallow: ["/studio", "/akses", "/tiket", "/sertifikat", "/checkin", "/admin"],
       },
     ],
     sitemap: "https://sekolahdigitalbisnis.com/sitemap.xml",

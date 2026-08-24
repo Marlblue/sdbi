@@ -1,5 +1,10 @@
 import { google, type sheets_v4 } from 'googleapis';
 import { generateTicketCode } from './bootcampTicket';
+import {
+  formatCertificateNumber,
+  generateCertificateCode,
+  parseCertificateSequence,
+} from './bootcampCertificate';
 
 /**
  * Akses langsung ke spreadsheet pendaftar bootcamp lewat Sheets API.
@@ -29,6 +34,11 @@ export const HEADER_KODE_TIKET = 'Kode Tiket';
 export const HEADER_TIKET_TERKIRIM = 'Tiket Terkirim';
 export const HEADER_WAKTU_CHECKIN = 'Waktu Check-in';
 
+/** Kolom sertifikat. Dibuat hanya saat sertifikat pertama kali diterbitkan. */
+export const HEADER_KODE_SERTIFIKAT = 'Kode Sertifikat';
+export const HEADER_NOMOR_SERTIFIKAT = 'Nomor Sertifikat';
+export const HEADER_SERTIFIKAT_TERKIRIM = 'Sertifikat Terkirim';
+
 export interface Registrant {
   /** Nomor baris di sheet (1-based, sudah termasuk baris header). */
   rowNumber: number;
@@ -39,6 +49,10 @@ export interface Registrant {
   kodeTiket: string;
   tiketTerkirim: string;
   waktuCheckin: string;
+  /** Kosong selama kolom sertifikatnya belum ada di sheet. */
+  kodeSertifikat: string;
+  nomorSertifikat: string;
+  sertifikatTerkirim: string;
 }
 
 interface SheetContext {
@@ -175,15 +189,12 @@ function isColumnEmpty(context: SheetContext, index: number): boolean {
 }
 
 /**
- * Mengembalikan indeks kolom tiket, membuat kolomnya di ujung kanan sheet kalau
- * belum ada. Kolom baru selalu ditambah di ujung supaya baris pendaftar yang
- * sudah terisi tidak pernah tergeser — alasan yang sama dipakai webhook Apps
- * Script waktu menambahkan "Jenis Kelamin".
+ * Mengembalikan indeks setiap kolom yang diminta, membuat yang belum ada di
+ * ujung kanan sheet. Kolom baru selalu ditambah di ujung supaya baris pendaftar
+ * yang sudah terisi tidak pernah tergeser — alasan yang sama dipakai webhook
+ * Apps Script waktu menambahkan "Jenis Kelamin".
  */
-async function ensureTicketColumns(
-  context: SheetContext
-): Promise<{ kode: number; terkirim: number; checkin: number }> {
-  const wanted = [HEADER_KODE_TIKET, HEADER_TIKET_TERKIRIM, HEADER_WAKTU_CHECKIN];
+async function ensureColumns(context: SheetContext, wanted: string[]): Promise<number[]> {
   const resolved: number[] = [];
   const toCreate: Array<{ title: string; index: number }> = [];
 
@@ -224,7 +235,48 @@ async function ensureTicketColumns(
     }
   }
 
-  return { kode: resolved[0], terkirim: resolved[1], checkin: resolved[2] };
+  return resolved;
+}
+
+async function ensureTicketColumns(
+  context: SheetContext
+): Promise<{ kode: number; terkirim: number; checkin: number }> {
+  const [kode, terkirim, checkin] = await ensureColumns(context, [
+    HEADER_KODE_TIKET,
+    HEADER_TIKET_TERKIRIM,
+    HEADER_WAKTU_CHECKIN,
+  ]);
+  return { kode, terkirim, checkin };
+}
+
+interface CertificateColumns {
+  kode: number;
+  nomor: number;
+  terkirim: number;
+}
+
+async function ensureCertificateColumns(context: SheetContext): Promise<CertificateColumns> {
+  const [kode, nomor, terkirim] = await ensureColumns(context, [
+    HEADER_KODE_SERTIFIKAT,
+    HEADER_NOMOR_SERTIFIKAT,
+    HEADER_SERTIFIKAT_TERKIRIM,
+  ]);
+  return { kode, nomor, terkirim };
+}
+
+/**
+ * Kolom sertifikat kalau ketiganya SUDAH ada, tanpa pernah membuatnya.
+ *
+ * Dipakai di jalur baca supaya sheet panitia tidak tiba-tiba tumbuh tiga kolom
+ * kosong cuma karena ada yang membuka panel tiket atau memindai di pintu.
+ * Kolomnya baru lahir saat sertifikat pertama benar-benar diterbitkan.
+ */
+function findCertificateColumns(context: SheetContext): CertificateColumns | null {
+  const kode = findColumn(context, normalizeHeader(HEADER_KODE_SERTIFIKAT));
+  const nomor = findColumn(context, normalizeHeader(HEADER_NOMOR_SERTIFIKAT));
+  const terkirim = findColumn(context, normalizeHeader(HEADER_SERTIFIKAT_TERKIRIM));
+  if (kode === null || nomor === null || terkirim === null) return null;
+  return { kode, nomor, terkirim };
 }
 
 function cell(row: string[], index: number): string {
@@ -235,12 +287,14 @@ async function readAll(): Promise<{
   context: SheetContext;
   registrants: Registrant[];
   ticketColumns: { kode: number; terkirim: number; checkin: number };
+  certColumns: CertificateColumns | null;
 }> {
   const context = await loadContext();
   const namaCol = requireColumn(context, HEADER_NAMA, 'Nama Lengkap');
   const waCol = requireColumn(context, HEADER_WHATSAPP, 'No. WhatsApp');
   const statusCol = requireColumn(context, HEADER_STATUS_PREFIX, 'Status Pembayaran');
   const ticketColumns = await ensureTicketColumns(context);
+  const certColumns = findCertificateColumns(context);
 
   const registrants: Registrant[] = [];
   context.rows.forEach((row, offset) => {
@@ -261,10 +315,13 @@ async function readAll(): Promise<{
       kodeTiket: cell(row, ticketColumns.kode),
       tiketTerkirim: cell(row, ticketColumns.terkirim),
       waktuCheckin: cell(row, ticketColumns.checkin),
+      kodeSertifikat: certColumns ? cell(row, certColumns.kode) : '',
+      nomorSertifikat: certColumns ? cell(row, certColumns.nomor) : '',
+      sertifikatTerkirim: certColumns ? cell(row, certColumns.terkirim) : '',
     });
   });
 
-  return { context, registrants, ticketColumns };
+  return { context, registrants, ticketColumns, certColumns };
 }
 
 /** Semua pendaftar apa adanya, untuk layar admin. */
@@ -397,6 +454,106 @@ export async function markTicketSent(rowNumber: number, at: Date = new Date()): 
   await context.sheets.spreadsheets.values.update({
     spreadsheetId: context.spreadsheetId,
     range: `${context.tab}!${columnLetter(ticketColumns.terkirim)}${rowNumber}`,
+    valueInputOption: 'RAW',
+    requestBody: { values: [[formatJakarta(at)]] },
+  });
+  invalidateRegistrantSnapshot();
+}
+
+/**
+ * Dasar kepesertaan sertifikat.
+ *
+ * 'hadir' yang benar: sertifikat ini menyebut kata "peserta", dan satu-satunya
+ * bukti kehadiran yang kita punya adalah stempel check-in dari pintu. 'lunas'
+ * disediakan karena keputusannya milik panitia, bukan milik kode ini — ada
+ * kalanya orang yang sudah bayar tapi berhalangan tetap diberi sertifikat.
+ */
+export type CertificateBasis = 'hadir' | 'lunas';
+
+export function isCertificateEligible(entry: Registrant, basis: CertificateBasis): boolean {
+  return basis === 'hadir' ? Boolean(entry.waktuCheckin) : entry.paid;
+}
+
+export async function getRegistrantByCertificateCode(code: string): Promise<Registrant | null> {
+  const { registrants } = await readAll();
+  // Kolom sertifikat belum ada berarti belum ada sertifikat terbit sama sekali,
+  // dan setiap kodeSertifikat masih string kosong — perbandingan di bawah tidak
+  // boleh menganggap kode kosong cocok dengan apa pun.
+  if (!code) return null;
+  return registrants.find((entry) => entry.kodeSertifikat.toUpperCase() === code) ?? null;
+}
+
+/**
+ * Memberi kode + nomor sertifikat ke setiap peserta yang berhak dan belum
+ * punya, lalu mengembalikan seluruh daftar terbaru.
+ *
+ * Aman dipanggil berulang: yang sudah bersertifikat tidak pernah ditimpa, jadi
+ * nomor yang terlanjur dikirim ke peserta tidak berubah di bawah kakinya.
+ * Penomoran dilanjutkan dari nomor tertinggi yang sudah ada di sheet — termasuk
+ * yang diketik tangan panitia — supaya menaikkan dasar dari 'hadir' ke 'lunas'
+ * di panel tidak pernah menerbitkan dua sertifikat bernomor sama.
+ */
+export async function issueCertificates(
+  basis: CertificateBasis
+): Promise<{ registrants: Registrant[]; issued: number }> {
+  const { context, registrants } = await readAll();
+  const certColumns = await ensureCertificateColumns(context);
+
+  const used = new Set(
+    registrants.map((entry) => entry.kodeSertifikat.toUpperCase()).filter(Boolean)
+  );
+  let nextSequence =
+    registrants.reduce((tertinggi, entry) => {
+      const sequence = parseCertificateSequence(entry.nomorSertifikat);
+      return sequence && sequence > tertinggi ? sequence : tertinggi;
+    }, 0) + 1;
+
+  const updates: Array<{ range: string; values: string[][] }> = [];
+
+  for (const entry of registrants) {
+    if (!isCertificateEligible(entry, basis) || entry.kodeSertifikat) continue;
+
+    let code = generateCertificateCode();
+    while (used.has(code)) code = generateCertificateCode();
+    used.add(code);
+
+    const nomor = formatCertificateNumber(nextSequence);
+    nextSequence += 1;
+
+    entry.kodeSertifikat = code;
+    entry.nomorSertifikat = nomor;
+    updates.push(
+      {
+        range: `${context.tab}!${columnLetter(certColumns.kode)}${entry.rowNumber}`,
+        values: [[code]],
+      },
+      {
+        range: `${context.tab}!${columnLetter(certColumns.nomor)}${entry.rowNumber}`,
+        values: [[nomor]],
+      }
+    );
+  }
+
+  if (updates.length > 0) {
+    await context.sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId: context.spreadsheetId,
+      requestBody: { valueInputOption: 'RAW', data: updates },
+    });
+    invalidateRegistrantSnapshot();
+  }
+
+  // Dua sel ditulis per sertifikat (kode + nomor), jadi jumlah rangenya bukan
+  // jumlah sertifikatnya.
+  return { registrants, issued: updates.length / 2 };
+}
+
+/** Dicatat setelah Fonnte menerima pesannya, supaya blast ulang tidak dobel. */
+export async function markCertificateSent(rowNumber: number, at: Date = new Date()): Promise<void> {
+  const context = await loadContext();
+  const certColumns = await ensureCertificateColumns(context);
+  await context.sheets.spreadsheets.values.update({
+    spreadsheetId: context.spreadsheetId,
+    range: `${context.tab}!${columnLetter(certColumns.terkirim)}${rowNumber}`,
     valueInputOption: 'RAW',
     requestBody: { values: [[formatJakarta(at)]] },
   });
