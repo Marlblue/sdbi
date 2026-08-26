@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { headers } from 'next/headers';
 import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
-import { getOrderByAccessToken, logAccess } from '../../lib/orders';
+import { getOrderByAccessToken } from '../../lib/orders';
 import { isAccessExpired } from '../../lib/orderExpiry';
 import { getCourseBySlug, getCourseDriveUrl } from '../../lib/courses';
 import { maskEmail, whatsappHref } from '../../lib/support';
@@ -41,16 +40,6 @@ export default async function AksesPage({
       isExpired = isAccessExpired(order);
       if (!isExpired) {
         course = getCourseBySlug(order.slug) ?? null;
-      }
-
-      // Fire-and-forget: an access-log failure shouldn't break the page for the buyer.
-      try {
-        const headersList = await headers();
-        const ipAddress = headersList.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
-        const userAgent = headersList.get('user-agent');
-        await logAccess(order.orderId, ipAddress, userAgent);
-      } catch (logErr) {
-        console.error('Gagal mencatat log akses:', logErr);
       }
     }
   } catch (err) {

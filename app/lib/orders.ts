@@ -186,20 +186,6 @@ export async function recordFailedGrant(input: {
   if (error) throw new Error(`Gagal mencatat failed_grants: ${error.message}`);
 }
 
-export async function logAccess(
-  orderId: string,
-  ipAddress: string | null,
-  userAgent: string | null
-): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  const { error } = await supabase.from('access_logs').insert({
-    order_id: orderId,
-    ip_address: ipAddress,
-    user_agent: userAgent,
-  });
-  if (error) throw new Error(`Gagal mencatat log akses: ${error.message}`);
-}
-
 /**
  * Stores the Snap hosted-payment URL and its expiry so an unfinished payment
  * can be resumed from /pesanan/[orderId]. Best-effort by design: the order and
