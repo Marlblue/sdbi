@@ -107,8 +107,8 @@ export const courses: Course[] = [
     ],
     testimonials: [],
     updated: "Agustus 2026",
-    // Folder Drive "50 E-course".
-    driveFileId: "1HGII74QJDEV-km1Z8H_XeVsH-cHFwual",
+    // Folder Drive "50 Video Strategi Bisnis untuk Meningkatkan Penjualan di Era Digital".
+    driveFileId: "1ox70XMaRTebOlU4QHbMWmJX3WBF2YY-2",
     image: "/ecourse/50-ecourse.jpeg",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     videoCount: 50,
@@ -149,27 +149,61 @@ export const courses: Course[] = [
       { title: "Hand Ebook Kunci Membangun Bisnis Online", videoCount: 1, duration: "Ebook PDF" },
       { title: "Ebook HOOK by Yoso Lukito", videoCount: 1, duration: "Ebook PDF" },
       { title: "Ebook 5 Langkah Cuan Coach Yoso Lukito", videoCount: 1, duration: "Ebook PDF" },
-      { title: "50 Formula Copywriting & AI Prompt", videoCount: 1, duration: "Ebook PDF", bonus: true },
-      { title: "Meta Business Setup Mastery", videoCount: 1, duration: "Ebook PDF", bonus: true },
-      {
-        title: "Panduan Lengkap Menghubungkan Google Tag Manager dengan Meta Pixel",
-        videoCount: 1,
-        duration: "Panduan Visual PDF",
-        bonus: true,
-      },
     ],
     testimonials: [],
     updated: "Agustus 2026",
-    // Folder Drive "Ebook sdbi".
-    driveFileId: "1BHkJUPb7OPdfjqaShT5K7TUSZxLllJdd",
+    // Folder Drive "3 Ebook Praktis untuk Membangun Bisnis & Meningkatkan Penjualan".
+    driveFileId: "1kgWo64s2ElnCpeQOCP-yCc6eUN590GrE",
     image: "/ecourse/ebook.jpeg",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     isEbook: true,
     features: [
-      "3 Ebook Utama + 3 Ebook Bonus",
+      "3 Ebook Praktis",
       "Akses Digital",
       "Materi Praktis & Implementatif",
       "Coach Yoso Lukito",
+    ],
+  },
+  {
+    slug: "50-formula-copywriting-ai-yoso-lukito",
+    title: "50 Formula Copywriting AI untuk Meningkatkan Penjualan",
+    category: "Ebook",
+    mentor: "Coach Yoso Lukito",
+    mentorTitle: "Google Certified | Founder Sekolah Digital Business Indonesia",
+    level: "Pemula",
+    durationHours: 0,
+    gradient: "from-sky-600 to-blue-900",
+    icon: "✍️",
+    price: 35000,
+    originalPrice: 250000,
+    description:
+      "Ebook ini berisi 50 formula copywriting yang dapat digunakan untuk berbagai kebutuhan pemasaran dan penjualan. Setiap formula dilengkapi dengan contoh, hook, CTA, serta AI prompt yang bisa membantu kamu menyusun copy dengan lebih cepat dan terarah. Materinya dapat diterapkan untuk berbagai kebutuhan, mulai dari konten media sosial, iklan, promosi produk, hingga landing page. Pembahasannya disusun secara praktis agar lebih mudah dipahami, dipilih sesuai kebutuhan, dan langsung dicoba untuk bisnis yang sedang dijalankan.",
+    learnPoints: [
+      "Memakai 50 formula copywriting untuk kebutuhan pemasaran dan penjualan.",
+      "Menyusun hook yang menarik perhatian calon pembeli sejak kalimat pertama.",
+      "Menulis CTA yang mengarahkan pembaca ke langkah berikutnya.",
+      "Memanfaatkan 50+ AI prompt siap pakai agar penyusunan copy lebih cepat.",
+      "Menerapkan formula ke konten media sosial, iklan, dan promosi produk.",
+      "Menyesuaikan copy untuk landing page sesuai kebutuhan bisnis.",
+    ],
+    // Satu berkas PDF, bukan kumpulan seperti paket "3 Ebook Praktis" — jadi
+    // daftarnya memang satu baris. Isi 50 formulanya dirinci di `features`.
+    modules: [
+      { title: "Ebook 50 Formula Winning Copywriting & AI Prompt", videoCount: 1, duration: "Ebook PDF" },
+    ],
+    testimonials: [],
+    updated: "Agustus 2026",
+    // Folder Drive "50 Formula Copywriting AI untuk Meningkatkan Penjualan".
+    driveFileId: "1wVr1K9oDAMWh5YyZ5lt26PnzBenO5bSC",
+    image: "/ecourse/50-formula-copywriting.jpeg",
+    mentorImage: "/bootcamp-image/coach-yoso.webp",
+    isEbook: true,
+    features: [
+      "Ebook Eksklusif",
+      "50 Formula Copywriting",
+      "50+ AI Prompt Siap Pakai",
+      "Contoh Hook, CTA & Copy Penjualan",
+      "Cocok untuk Konten, Iklan & Landing Page",
     ],
   },
 ];

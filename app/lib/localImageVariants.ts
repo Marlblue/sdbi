@@ -152,6 +152,7 @@ export const localImageVariants: Record<string, number> = {
   "/bootcamp-konfirmasi/QRIS Infak Bandung.png": 1600,
   "/ctaform-image/Website SDBI (3).webp": 1080,
   "/ecourse/50-ecourse.jpeg": 1080,
+  "/ecourse/50-formula-copywriting.jpeg": 1080,
   "/ecourse/ebook.jpeg": 1080,
   "/hero-images/hero-slide-1.webp": 1080,
   "/hero-images/hero-slide-2.webp": 1080,
