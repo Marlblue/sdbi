@@ -1,20 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
+
+interface SnapCallbacks {
+  onSuccess?: (result: unknown) => void;
+  onPending?: (result: unknown) => void;
+  onError?: (result: unknown) => void;
+  onClose?: () => void;
+}
 
 declare global {
   interface Window {
     snap?: {
-      pay: (
-        token: string,
-        options?: {
-          onSuccess?: (result: unknown) => void;
-          onPending?: (result: unknown) => void;
-          onError?: (result: unknown) => void;
-          onClose?: () => void;
-        }
-      ) => void;
+      pay: (token: string, options?: SnapCallbacks) => void;
+      /** Renders the same widget into an element instead of over the page. */
+      embed?: (token: string, options: SnapCallbacks & { embedId: string }) => void;
     };
   }
 }
@@ -90,6 +91,13 @@ interface BuyCourseButtonProps {
   prefill?: boolean;
 }
 
+/** What the checkout is currently showing. */
+type Stage =
+  | { name: 'form' }
+  | { name: 'creating' }
+  /** Token in hand; the Snap widget mounts into our own container. */
+  | { name: 'paying'; token: string; orderId: string };
+
 export default function BuyCourseButton({ slug, className, prefill = false }: BuyCourseButtonProps) {
   const [details, setDetails] = useState<BuyerDetails>({ name: '', email: '', phone: '' });
   const { name, email, phone } = details;
@@ -110,8 +118,13 @@ export default function BuyCourseButton({ slug, className, prefill = false }: Bu
     if (saved) setDetails(saved);
   }, [prefill]);
 
-  const [loading, setLoading] = useState(false);
+  const [stage, setStage] = useState<Stage>({ name: 'form' });
   const [error, setError] = useState<string | null>(null);
+
+  // Two checkout cards never share a page today, but the id is what Snap mounts
+  // into — deriving it from the slug keeps that true if one ever does.
+  const embedId = `snap-embed-${slug}`;
+  const embedRef = useRef<HTMLDivElement | null>(null);
 
   const nameValid = name.trim().length >= 2;
   const emailValid = EMAIL_REGEX.test(email.trim());
@@ -121,8 +134,64 @@ export default function BuyCourseButton({ slug, className, prefill = false }: Bu
   const emailDomain = email.trim().split('@')[1]?.toLowerCase() ?? '';
   const showGoogleAccountWarning = emailValid && !KNOWN_GOOGLE_DOMAINS.includes(emailDomain);
 
+  const loading = stage.name === 'creating';
+
+  /** Tear the widget out and hand the buyer back their form. */
+  const resetToForm = useCallback(() => {
+    if (embedRef.current) embedRef.current.innerHTML = '';
+    setStage({ name: 'form' });
+  }, []);
+
+  // Snap mounts by element id, so the container has to be on the page before
+  // we call it — which means this cannot live inside the click handler.
+  useEffect(() => {
+    if (stage.name !== 'paying') return;
+
+    const callbacks: SnapCallbacks = {
+      onSuccess: () => {
+        window.location.href = `/e-course/${slug}?status=berhasil`;
+      },
+      // Land on the order page, not back on the product page: Snap has no back
+      // button once a channel is locked in, and leaving used to lose the
+      // payment details entirely even though they stay valid for a while.
+      onPending: () => {
+        window.location.href = `/pesanan/${stage.orderId}`;
+      },
+      onError: () => {
+        setError('Pembayaran gagal diproses. Silakan coba lagi.');
+        resetToForm();
+      },
+      onClose: () => {
+        resetToForm();
+      },
+    };
+
+    // Armed before the call, so it also covers snap.js having gone missing
+    // between the click and here: the widget can fail to paint without ever
+    // firing a callback (a broken Midtrans asset deploy has done it), which
+    // would otherwise leave the buyer staring at an empty box with no way out.
+    const stuckTimeout = setTimeout(() => {
+      if (embedRef.current && embedRef.current.childElementCount === 0) {
+        setError('Halaman pembayaran tidak merespons. Silakan coba lagi.');
+        resetToForm();
+      }
+    }, SNAP_STUCK_TIMEOUT_MS);
+
+    // Older snap.js builds only ship `pay`. Falling back to the popup keeps
+    // checkout working rather than trading a paying customer for a nicer frame.
+    if (typeof window.snap?.embed === 'function') {
+      window.snap.embed(stage.token, { embedId, ...callbacks });
+    } else {
+      window.snap?.pay(stage.token, callbacks);
+    }
+
+    embedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    return () => clearTimeout(stuckTimeout);
+  }, [stage, slug, embedId, resetToForm]);
+
   const handleBuy = async () => {
-    if (loading) return;
+    if (stage.name !== 'form') return;
     if (!nameValid) {
       setError('Masukkan nama lengkap Anda.');
       return;
@@ -136,7 +205,7 @@ export default function BuyCourseButton({ slug, className, prefill = false }: Bu
       return;
     }
     setError(null);
-    setLoading(true);
+    setStage({ name: 'creating' });
 
     // Store the validated values, not the raw fields, so a returning buyer gets
     // back exactly what was accepted.
@@ -168,39 +237,13 @@ export default function BuyCourseButton({ slug, className, prefill = false }: Bu
         throw new Error(data.error || 'Gagal membuat transaksi.');
       }
 
+      // Checked here rather than in the mount effect so a still-loading snap.js
+      // costs the buyer an error they can retry, not 20s in front of a blank box.
       if (!window.snap) {
         throw new Error('Layanan pembayaran belum siap, silakan coba lagi sesaat lagi.');
       }
 
-      // Snap's popup can render blank without ever firing a callback (e.g. a broken
-      // Midtrans asset deploy), which would otherwise leave the button stuck forever.
-      const stuckTimeout = setTimeout(() => {
-        setError('Halaman pembayaran tidak merespons. Silakan coba lagi.');
-        setLoading(false);
-      }, SNAP_STUCK_TIMEOUT_MS);
-
-      window.snap.pay(data.token, {
-        onSuccess: () => {
-          clearTimeout(stuckTimeout);
-          window.location.href = `/e-course/${slug}?status=berhasil`;
-        },
-        // Land on the order page, not back on the product page: Snap has no
-        // back button once a VA is issued, and closing the popup used to lose
-        // the VA entirely even though it stays payable for 24 hours.
-        onPending: () => {
-          clearTimeout(stuckTimeout);
-          window.location.href = `/pesanan/${data.orderId}`;
-        },
-        onError: () => {
-          clearTimeout(stuckTimeout);
-          setError('Pembayaran gagal diproses. Silakan coba lagi.');
-          setLoading(false);
-        },
-        onClose: () => {
-          clearTimeout(stuckTimeout);
-          setLoading(false);
-        },
-      });
+      setStage({ name: 'paying', token: data.token, orderId: data.orderId });
     } catch (err) {
       clearTimeout(fetchTimeout);
       const timedOut = err instanceof Error && err.name === 'AbortError';
@@ -211,67 +254,98 @@ export default function BuyCourseButton({ slug, className, prefill = false }: Bu
             ? err.message
             : 'Terjadi kesalahan, silakan coba lagi.'
       );
-      setLoading(false);
+      setStage({ name: 'form' });
     }
   };
 
   return (
     <div>
       <Script src={SNAP_SRC} data-client-key={MIDTRANS_CLIENT_KEY} strategy="afterInteractive" />
-      <label htmlFor={`name-${slug}`} className="block text-xs font-bold text-[#6B7280] mb-1.5">
-        Nama Lengkap
-      </label>
-      <input
-        id={`name-${slug}`}
-        type="text"
-        value={name}
-        onChange={(e) => update({ name: e.target.value })}
-        placeholder="Nama Anda"
-        disabled={loading}
-        className="w-full mb-3 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5821F] disabled:opacity-60"
-      />
-      <label htmlFor={`email-${slug}`} className="block text-xs font-bold text-[#6B7280] mb-1.5">
-        Email untuk pengiriman akses materi
-      </label>
-      <input
-        id={`email-${slug}`}
-        type="email"
-        value={email}
-        onChange={(e) => update({ email: e.target.value })}
-        placeholder="nama@email.com"
-        disabled={loading}
-        className="w-full mb-3 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5821F] disabled:opacity-60"
-      />
-      {showGoogleAccountWarning && (
-        <p className="text-amber-600 text-xs mb-3 -mt-1">
-          ⚠️ Materi diakses lewat Google Drive dan hanya bisa dibuka dari akun Google yang aktif
-          dengan email ini. Jika email ini bukan akun Google (Gmail atau Google Workspace), Anda tidak
-          akan bisa membuka materinya.
-        </p>
+
+      {stage.name === 'paying' ? (
+        <div data-snap-embed>
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <p className="text-xs font-bold text-[#6B7280]">Pilih Metode Pembayaran</p>
+            <button
+              type="button"
+              onClick={resetToForm}
+              className="text-xs font-bold text-[#6B7280] hover:text-[#0A1E3F] underline underline-offset-2"
+            >
+              Ubah data
+            </button>
+          </div>
+          {/* min-height reserves the widget's space so the card does not lurch
+              when the iframe finally paints. */}
+          <div
+            id={embedId}
+            ref={embedRef}
+            className="min-h-[420px] w-full overflow-hidden rounded-xl border border-gray-100"
+          />
+          <p className="text-[11px] text-[#6B7280] mt-3 text-center">
+            Pembayaran diproses aman oleh Midtrans. Link akses materi dikirim ke{' '}
+            <span className="font-semibold break-all">{email.trim()}</span> setelah pembayaran
+            dikonfirmasi.
+          </p>
+        </div>
+      ) : (
+        <>
+          <label htmlFor={`name-${slug}`} className="block text-xs font-bold text-[#6B7280] mb-1.5">
+            Nama Lengkap
+          </label>
+          <input
+            id={`name-${slug}`}
+            type="text"
+            value={name}
+            onChange={(e) => update({ name: e.target.value })}
+            placeholder="Nama Anda"
+            disabled={loading}
+            className="w-full mb-3 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5821F] disabled:opacity-60"
+          />
+          <label htmlFor={`email-${slug}`} className="block text-xs font-bold text-[#6B7280] mb-1.5">
+            Email untuk pengiriman akses materi
+          </label>
+          <input
+            id={`email-${slug}`}
+            type="email"
+            value={email}
+            onChange={(e) => update({ email: e.target.value })}
+            placeholder="nama@email.com"
+            disabled={loading}
+            className="w-full mb-3 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5821F] disabled:opacity-60"
+          />
+          {showGoogleAccountWarning && (
+            <p className="text-amber-600 text-xs mb-3 -mt-1">
+              ⚠️ Materi diakses lewat Google Drive dan hanya bisa dibuka dari akun Google yang aktif
+              dengan email ini. Jika email ini bukan akun Google (Gmail atau Google Workspace), Anda
+              tidak akan bisa membuka materinya.
+            </p>
+          )}
+          <label htmlFor={`phone-${slug}`} className="block text-xs font-bold text-[#6B7280] mb-1.5">
+            Nomor WhatsApp
+          </label>
+          <input
+            id={`phone-${slug}`}
+            type="tel"
+            value={phone}
+            onChange={(e) => update({ phone: e.target.value })}
+            placeholder="081234567890"
+            disabled={loading}
+            className="w-full mb-3 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5821F] disabled:opacity-60"
+          />
+          <button
+            type="button"
+            onClick={handleBuy}
+            disabled={loading || !formValid}
+            className={`${className ?? ''} disabled:opacity-60 disabled:cursor-not-allowed`}
+          >
+            {loading ? 'Memproses...' : 'Beli Sekarang'}
+          </button>
+          <p className="text-[11px] text-[#6B7280] mt-2 text-center">
+            Link akses materi akan dikirim ke email ini setelah pembayaran dikonfirmasi.
+          </p>
+        </>
       )}
-      <label htmlFor={`phone-${slug}`} className="block text-xs font-bold text-[#6B7280] mb-1.5">
-        Nomor WhatsApp
-      </label>
-      <input
-        id={`phone-${slug}`}
-        type="tel"
-        value={phone}
-        onChange={(e) => update({ phone: e.target.value })}
-        placeholder="081234567890"
-        disabled={loading}
-        className="w-full mb-3 px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#F5821F] disabled:opacity-60"
-      />
-      <button
-        type="button"
-        onClick={handleBuy}
-        disabled={loading || !formValid}
-        className={`${className ?? ''} disabled:opacity-60 disabled:cursor-not-allowed`}
-      >
-        {loading ? 'Memproses...' : 'Beli Sekarang'}
-      </button>
-      <p className="text-[11px] text-[#6B7280] mt-2 text-center">
-        Link akses materi akan dikirim ke email ini setelah pembayaran dikonfirmasi.
-      </p>
+
       {error && <p className="text-red-500 text-xs mt-2 text-center">{error}</p>}
     </div>
   );

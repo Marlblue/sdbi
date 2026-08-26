@@ -215,7 +215,14 @@ export default async function CourseDetailPage({
 
             {/* Right Column: Sticky Purchase Card */}
             <div className="lg:col-span-5">
-              <div id="beli" className="lg:sticky lg:top-28 bg-white rounded-3xl p-8 shadow-xl border border-gray-100">
+              {/* Drops out of sticky once the Snap widget is embedded: the card
+                  then stands taller than the viewport, and a sticky box that
+                  tall pins its own bottom — including the pay button — off
+                  screen where nothing can scroll to it. */}
+              <div
+                id="beli"
+                className="lg:sticky lg:top-28 lg:has-[[data-snap-embed]]:static bg-white rounded-3xl p-8 shadow-xl border border-gray-100"
+              >
                 <div className="mb-6">
                   <span className="text-sm font-bold text-gray-400 line-through">
                     {formatRupiah(course.originalPrice)}
