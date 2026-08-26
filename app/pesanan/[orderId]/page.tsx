@@ -100,11 +100,23 @@ export default async function PesananPage({
                 </div>
                 {order.status === 'pending' && deadline && (
                   <div className="flex justify-between gap-4 py-1.5">
-                    <dt className="text-[#6B7280]">Batas Waktu</dt>
+                    <dt className="text-[#6B7280]">Batas Waktu Pesanan</dt>
                     <dd className="text-[#0A1E3F] text-right">{deadline}</dd>
                   </div>
                 )}
               </dl>
+
+              {/* The deadline above is the window on the order. Each channel
+                  carries its own, shorter one — a QRIS code or e-wallet session
+                  dies long before this, and saying otherwise sends buyers back
+                  to a dead payment page believing they still have a day. */}
+              {order.status === 'pending' && deadline && (
+                <p className="text-xs text-[#6B7280] mb-6 -mt-2">
+                  Ini batas waktu pesanan secara keseluruhan. Kode QRIS dan sesi e-wallet punya
+                  masa berlaku yang jauh lebih pendek — kalau sudah lewat, buat pesanan baru saja,
+                  tidak ada biaya yang tertagih.
+                </p>
+              )}
 
               {order.status === 'paid' ? (
                 <div className="text-center">
@@ -139,13 +151,13 @@ export default async function PesananPage({
                 <>
                   <p className="text-[#6B7280] mb-6">
                     {canResume
-                      ? 'Pembayaran Anda belum kami terima. Klik tombol di bawah untuk membuka kembali halaman pembayaran — nomor virtual account yang sudah terbit tetap berlaku sampai batas waktu di atas.'
+                      ? 'Pembayaran Anda belum kami terima. Klik tombol di bawah untuk membuka kembali halaman pembayaran dengan metode yang sudah Anda pilih.'
                       : expired
                         ? 'Batas waktu pembayaran untuk pesanan ini sudah lewat. Silakan buat pesanan baru — tidak ada biaya yang tertagih untuk pesanan ini.'
                         : /* No stored resume link: an order made before migration 0004,
                              or one whose redirect_url failed to save. The payment may
                              well still be valid, so don't claim it expired. */
-                          'Pembayaran Anda belum kami terima. Kami tidak dapat membuka kembali halaman pembayaran untuk pesanan ini — jika Anda masih menyimpan nomor virtual account-nya, transfer tetap bisa dilakukan. Jika tidak, silakan buat pesanan baru.'}
+                          'Pembayaran Anda belum kami terima. Kami tidak dapat membuka kembali halaman pembayaran untuk pesanan ini — jika Anda masih menyimpan detail pembayarannya, pembayaran tetap bisa dilanjutkan. Jika tidak, silakan buat pesanan baru.'}
                   </p>
                   <div className="flex flex-col sm:flex-row gap-3">
                     {canResume && (

@@ -3,6 +3,7 @@ import { getCourseBySlug } from '../../../lib/courses';
 import { attachSnapPaymentDetails, createOrder, updateOrderStatus } from '../../../lib/orders';
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { buildOrderId } from '../../../lib/orderId';
+import { buildPaymentWindow } from '../../../lib/paymentWindow';
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
@@ -15,6 +16,10 @@ const SNAP_API_URL = IS_PRODUCTION
 // Midtrans defaults to 24h but never tells us the exact deadline, and we now
 // show a countdown on /pesanan/[orderId] — so set it explicitly and store the
 // same value we sent.
+//
+// Note this is the window on the *order*, not on the channel: a VA really does
+// live ~24h, but a QRIS/e-wallet code dies far sooner on Midtrans's side. The
+// order page must not promise this number as if it applied to every method.
 const PAYMENT_EXPIRY_HOURS = 24;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -65,6 +70,10 @@ export async function POST(request: NextRequest) {
   // Price/name are looked up server-side from the slug so the client can't tamper with the amount charged.
   const orderId = buildOrderId(course.slug);
 
+  // Fixed before the Snap call so the deadline we store is the one Midtrans
+  // measures from, not one re-derived after the round-trip.
+  const paymentWindow = buildPaymentWindow(PAYMENT_EXPIRY_HOURS);
+
   try {
     await createOrder({
       orderId,
@@ -107,6 +116,7 @@ export async function POST(request: NextRequest) {
           phone,
         },
         expiry: {
+          start_time: paymentWindow.startTime,
           unit: 'hours',
           duration: PAYMENT_EXPIRY_HOURS,
         },
@@ -132,10 +142,9 @@ export async function POST(request: NextRequest) {
     // Best-effort: the checkout already succeeded, so a storage failure here
     // must not turn into an error for the buyer — it only costs them the
     // resume link on /pesanan/[orderId].
-    const expiresAt = new Date(Date.now() + PAYMENT_EXPIRY_HOURS * 60 * 60 * 1000);
     await attachSnapPaymentDetails(orderId, {
       redirectUrl: typeof data.redirect_url === 'string' ? data.redirect_url : null,
-      expiresAt,
+      expiresAt: paymentWindow.expiresAt,
     }).catch((err) => console.error('Gagal menyimpan detail pembayaran:', err));
 
     return NextResponse.json({ token: data.token, redirectUrl: data.redirect_url, orderId });
