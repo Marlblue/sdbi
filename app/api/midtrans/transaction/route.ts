@@ -13,13 +13,24 @@ const SNAP_API_URL = IS_PRODUCTION
   ? 'https://app.midtrans.com/snap/v1/transactions'
   : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 
-// Midtrans defaults to 24h but never tells us the exact deadline, and we now
-// show a countdown on /pesanan/[orderId] — so set it explicitly and store the
-// same value we sent.
+// Midtrans defaults to 24h but never tells us the exact deadline, and we show
+// the deadline on /pesanan/[orderId] — so set it explicitly and store the same
+// value we sent.
 //
-// Note this is the window on the *order*, not on the channel: a VA really does
-// live ~24h, but a QRIS/e-wallet code dies far sooner on Midtrans's side. The
-// order page must not promise this number as if it applied to every method.
+// Left generous on purpose, after weighing shortening it to an hour.
+//
+// This is the window on the *order*, not on the channel, and the two costs are
+// nowhere near symmetric. Shortening it buys nothing: an unpaid order is a row
+// that the webhook marks failed on its own, and Midtrans charges for settled
+// transactions, not pending ones. Shortening it *costs* the bank-transfer
+// buyer — picking a VA at midnight and transferring in the morning is an
+// ordinary way to buy a Rp449.000 course here, and an hour turns that into a
+// dead order and a buyer who has to start over.
+//
+// The thing that actually felt wrong was never this number. It was the clock
+// starting before the buyer had anything to pay (fixed: `start_time` below)
+// and the page reciting it to QRIS buyers whose code dies within the hour
+// (fixed: the caveat on /pesanan/[orderId]).
 const PAYMENT_EXPIRY_HOURS = 24;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
