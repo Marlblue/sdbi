@@ -35,6 +35,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# .env.example hanya berisi placeholder, dan satu-satunya catatan env var apa
+# saja yang dibutuhkan app — dikecualikan agar ikut ke repo.
+!.env.example
+
 # scratch: nilai env var + kunci SSH deploy, untuk disalin ke cPanel/GitHub
 cpanel-*.txt
 cpanel-deploy-key
