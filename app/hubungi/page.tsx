@@ -7,6 +7,7 @@ import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/hubungi" },
   title: "Hubungi Kami | Sekolah Digital Bisnis Indonesia (SDBI)",
   description:
     "Hubungi Sekolah Digital Bisnis Indonesia (SDBI) melalui WhatsApp, email, atau kunjungi kantor kami di Jakarta Timur untuk konsultasi bisnis dan digital marketing.",

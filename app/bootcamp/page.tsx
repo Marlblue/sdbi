@@ -13,6 +13,7 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/bootcamp' },
   title: `${BOOTCAMP_EVENT.title} | Sekolah Digital Bisnis Indonesia`,
   description: BOOTCAMP_EVENT.tagline,
   openGraph: {

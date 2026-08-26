@@ -32,6 +32,7 @@ export async function generateMetadata({
   return {
     title: `${course.title} | E-Course SDBI`,
     description: course.description,
+    alternates: { canonical: `/e-course/${course.slug}` },
     openGraph: {
       title: course.title,
       description: course.description,

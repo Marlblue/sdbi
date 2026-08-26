@@ -5,6 +5,7 @@ import Footer from '../components/Footer';
 import HubungiServiceScroller from '../components/HubungiServiceScroller';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/contact-us' },
   title: 'Sekolah Digital Bisnis Indonesia | Hubungi',
   description:
     'Semua tautan penting SDBI dalam satu halaman: konsultasi WhatsApp, layanan, e-course & e-book, profil Coach Yoso, komunitas, dan sosial media.',

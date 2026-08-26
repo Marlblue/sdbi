@@ -53,6 +53,7 @@ export async function generateMetadata({
   return {
     title: `${metaTitle} | SDBI`,
     description: metaDescription,
+    alternates: { canonical: `/${article.slug}` },
     keywords: keywords.length > 0 ? keywords : undefined,
     openGraph: {
       title: ogTitle,

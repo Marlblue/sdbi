@@ -38,6 +38,16 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // The site answers on both www and the bare domain, so Google was free
+      // to index each page twice and split its ranking between the two. The
+      // bare domain is the one the sitemap, the canonicals and every internal
+      // link already point at, so www folds into it.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.sekolahdigitalbisnis.com" }],
+        destination: "https://sekolahdigitalbisnis.com/:path*",
+        permanent: true,
+      },
       // The contact page moved from /hubungi-kami to /hubungi, and the
       // link-in-bio hub that used to sit at /hubungi moved to /contact-us.
       // /hubungi-kami is the URL Google has indexed and the one the sitemap

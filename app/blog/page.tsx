@@ -7,11 +7,25 @@ import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 
-export const metadata: Metadata = {
-  title: "Artikel & Insights | SDBI - Sekolah Digital Bisnis Indonesia",
-  description:
-    "Kumpulan artikel, insight, dan strategi digital marketing, AI SEO, dan pertumbuhan bisnis dari Sekolah Digital Bisnis Indonesia.",
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ tag?: string; page?: string }>;
+}): Promise<Metadata> {
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(1, parseInt(pageParam ?? "1", 10) || 1);
+
+  return {
+    // Page two onward is a listing in its own right, so it points at itself
+    // rather than collapsing into page one. ?tag= is deliberately left out:
+    // a tag view is a filtered slice of articles that already have their own
+    // pages, so folding it into /blog keeps a thin duplicate out of the index.
+    alternates: { canonical: page > 1 ? `/blog?page=${page}` : "/blog" },
+    title: "Artikel & Insights | SDBI - Sekolah Digital Bisnis Indonesia",
+    description:
+      "Kumpulan artikel, insight, dan strategi digital marketing, AI SEO, dan pertumbuhan bisnis dari Sekolah Digital Bisnis Indonesia.",
+  };
+}
 
 export const revalidate = 3600;
 

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import StickyHeader from './components/StickyHeader';
 import Hero from './components/Hero';
 import TrustedBy from './components/TrustedBy';
@@ -14,6 +15,10 @@ import MediaCoverage from './components/MediaCoverage';
 import FAQ from './components/FAQ';
 import Articles from './components/Articles';
 import Footer from './components/Footer';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 export default function Home() {
   return (

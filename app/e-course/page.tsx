@@ -7,6 +7,7 @@ import CourseCatalog from "../components/CourseCatalog";
 import { getAllCourses } from "../lib/courses";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/e-course" },
   title: "Katalog E-Course | Sekolah Digital Bisnis Indonesia (SDBI)",
   description:
     "Materi digital praktis dari Sekolah Digital Bisnis Indonesia (SDBI) untuk membangun bisnis online dan meningkatkan penjualan, disusun langsung oleh praktisi.",

@@ -7,6 +7,7 @@ import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/layanan" },
   title: "Layanan | Sekolah Digital Bisnis Indonesia (SDBI)",
   description:
     "Layanan Digital Marketing Management, SEO & AI Search Optimization, Digital Ads, Corporate Training, Business Consulting, Website Development, Speaker, dan Program MPP dari SDBI.",
