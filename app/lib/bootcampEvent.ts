@@ -32,6 +32,15 @@ export const BOOTCAMP_EVENT = {
   bankAccountName: 'LAZ Rabbani Bandung Infak',
   // Nomor konfirmasi pembayaran: +62 811-8891-601
   whatsappAdmin: '628118891601',
+  /**
+   * Nomor yang menangani pertanyaan e-sertifikat: +62 812-9960-1987.
+   *
+   * Sengaja terpisah dari `whatsappAdmin`. Yang di atas itu nomor konfirmasi
+   * pembayaran — masih tercetak di invoice dan dipakai halaman konfirmasi — dan
+   * mengarahkan orang yang namanya salah eja di sertifikat ke sana berarti
+   * menaruh pertanyaan sertifikat di antrean pembayaran.
+   */
+  whatsappSertifikat: '6281299601987',
   // `short` carries the trimmed wording the mobile speaker cards use — those
   // cards are half-width and the full desktop strings wrap into a wall of text.
   speakers: [

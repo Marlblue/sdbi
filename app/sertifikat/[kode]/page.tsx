@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-const WHATSAPP_ADMIN_HREF = `https://wa.me/${BOOTCAMP_EVENT.whatsappAdmin}?text=${encodeURIComponent(
+const WHATSAPP_ADMIN_HREF = `https://wa.me/${BOOTCAMP_EVENT.whatsappSertifikat}?text=${encodeURIComponent(
   'Halo, saya butuh bantuan terkait e-sertifikat bootcamp saya.'
 )}`;
 
