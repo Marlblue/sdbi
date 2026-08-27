@@ -51,7 +51,7 @@ export default async function PratinjauSertifikatPage({
 
 
   return (
-    <main className={`${montserrat.className} bg-[#f8f9ff] print:bg-white text-[#0b1c30] min-h-screen`}>
+    <main className={`${montserrat.className} bg-[#f8f9ff] print:bg-white text-[#0b1c30] min-h-screen print:min-h-0`}>
       <div className="max-w-5xl mx-auto px-4 md:px-8 py-10 print:p-0 print:max-w-none">
         <header className="mb-6 print:hidden">
           <p className="text-[11px] leading-4 tracking-[0.18em] font-semibold text-[#46464e] uppercase">
@@ -72,7 +72,7 @@ export default async function PratinjauSertifikatPage({
           </p>
         </div>
 
-        <div className="overflow-x-auto print:overflow-visible -mx-4 px-4 md:mx-0 md:px-0">
+        <div className="overflow-x-auto print:overflow-visible -mx-4 px-4 md:mx-0 md:px-0 print:mx-0 print:px-0">
           <div className="min-w-[560px] print:min-w-0">
             <BootcampCertificate
               nama={namaPratinjau}

@@ -180,8 +180,45 @@ export default function BootcampCertificate({
              relatif terhadap lebar ini, mengunci 297mm sekaligus mengunci
              seluruh tata letaknya ke ukuran cetak yang benar. */
           @page { size: A4 landscape; margin: 0; }
-          body { background: #ffffff; }
           .sert-panggung { width: 297mm; }
+
+          /* Lebar html/body ikut dipaksa ke lebar kertas, dan ini yang membuat
+             sertifikat tercetak satu halaman di ponsel.
+             297mm itu 1123px, sementara body di ponsel cuma selebar layarnya
+             (393px di Pixel, 390px di iPhone). Tanpa aturan ini lembarnya
+             meluber 730px ke kanan, dan pencetak ponsel memindahkan luapan itu
+             ke halaman KEDUA — berisi potongan kanan sertifikat. Chrome desktop
+             kebetulan menormalkan sendiri, jadi bugnya cuma muncul di ponsel
+             dan gampang dikira beres setelah dites di laptop.
+             min-width ikut disetel karena width saja masih bisa disusutkan
+             oleh induk yang lebih sempit. */
+          html,
+          body {
+            width: 297mm;
+            min-width: 297mm;
+            margin: 0;
+            padding: 0;
+            background: #ffffff;
+          }
+
+          /* Layout global memberi body "min-h-full flex". min-height:100% itu
+             terbaca sebagai tinggi layar, jadi body berakhir lebih tinggi
+             daripada lembarannya — di ponsel 851px lawan 794px — dan sisa 57px
+             yang kosong itu tetap dihitung sebagai halaman kedua. Flex-nya juga
+             dilepas supaya tinggi anaknya tidak diregangkan. */
+          body {
+            min-height: 0;
+            height: auto;
+            display: block;
+          }
+
+          /* Safari dan Chrome di ponsel membesarkan teks sendiri saat mencetak.
+             Ukuran di lembar ini semuanya cqw, jadi pembesaran itu merusak
+             perbandingan yang sudah diukur dari lembar contoh. */
+          .sert-lembar {
+            -webkit-text-size-adjust: none;
+            text-size-adjust: none;
+          }
 
           /* Tanpa ini peramban membuang latar dan gambar saat mencetak, dan yang
              keluar cuma teks di atas kertas kosong. */

@@ -73,7 +73,7 @@ export default async function SertifikatPage({
       `}</style>
 
       <main
-        className={`${montserrat.className} bg-[#f8f9ff] print:bg-white text-[#0b1c30] min-h-screen`}
+        className={`${montserrat.className} bg-[#f8f9ff] print:bg-white text-[#0b1c30] min-h-screen print:min-h-0`}
       >
         <div className="max-w-5xl mx-auto px-4 md:px-8 pt-32 md:pt-40 pb-20 print:p-0 print:max-w-none">
           {valid && registrant ? (
@@ -81,7 +81,7 @@ export default async function SertifikatPage({
               {/* Di bawah ~560px, lembar A4 mendatar mengecil sampai teksnya
                   tidak terbaca. Digulir ke samping lebih jujur daripada
                   menampilkannya utuh tapi buram. */}
-              <div className="overflow-x-auto print:overflow-visible -mx-4 px-4 md:mx-0 md:px-0">
+              <div className="overflow-x-auto print:overflow-visible -mx-4 px-4 md:mx-0 md:px-0 print:mx-0 print:px-0">
                 <div className="min-w-[560px] print:min-w-0">
                   <BootcampCertificate
                     nama={registrant.nama}
