@@ -53,11 +53,11 @@ export default async function SertifikatPage({
   const hadiah = courses.filter((kelas) => kelas.bootcampGift);
   const qrSvg = valid
     ? await QRCode.toString(certificateUrl(code as string), {
-        type: 'svg',
-        margin: 0,
-        errorCorrectionLevel: 'M',
-        color: { dark: '#01072b', light: '#ffffff' },
-      })
+      type: 'svg',
+      margin: 0,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#01072b', light: '#ffffff' },
+    })
     : null;
 
   return (
@@ -110,7 +110,7 @@ export default async function SertifikatPage({
                     cuma memberi tahu di mana menggantinya. */}
                 <p className="text-xs leading-5 text-[#46464e] text-center md:hidden print:hidden">
                   Kalau di menu cetak HP kertasnya masih <strong>Letter</strong> atau tegak, ubah ke{' '}
-                  <strong>A4</strong> dan <strong>Landscape</strong> supaya sertifikatnya memenuhi
+                  <strong>ISO A4</strong> dan <strong>Landscape</strong> supaya sertifikatnya memenuhi
                   halaman.
                 </p>
                 <a
@@ -202,15 +202,15 @@ export default async function SertifikatPage({
 function FailureCard({ lookupFailed }: { lookupFailed: boolean }) {
   const { icon, title, body } = lookupFailed
     ? {
-        icon: 'cloud_off',
-        title: 'Sertifikat Belum Bisa Ditampilkan',
-        body: 'Kami sedang tidak bisa membaca data peserta. Sertifikat Anda tidak hilang — silakan muat ulang halaman ini beberapa saat lagi, atau hubungi panitia.',
-      }
+      icon: 'cloud_off',
+      title: 'Sertifikat Belum Bisa Ditampilkan',
+      body: 'Kami sedang tidak bisa membaca data peserta. Sertifikat Anda tidak hilang — silakan muat ulang halaman ini beberapa saat lagi, atau hubungi panitia.',
+    }
     : {
-        icon: 'workspace_premium',
-        title: 'Sertifikat Tidak Ditemukan',
-        body: 'Kode pada tautan ini tidak cocok dengan sertifikat mana pun. Pastikan Anda membuka tautan terbaru yang dikirim panitia lewat WhatsApp, atau hubungi kami untuk dibantu.',
-      };
+      icon: 'workspace_premium',
+      title: 'Sertifikat Tidak Ditemukan',
+      body: 'Kode pada tautan ini tidak cocok dengan sertifikat mana pun. Pastikan Anda membuka tautan terbaru yang dikirim panitia lewat WhatsApp, atau hubungi kami untuk dibantu.',
+    };
 
   return (
     <div className="bg-white rounded-2xl border border-[#01072b]/15 shadow-sm px-6 md:px-10 py-12 text-center max-w-xl mx-auto">

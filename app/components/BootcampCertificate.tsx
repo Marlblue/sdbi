@@ -150,6 +150,25 @@ export default function BootcampCertificate({
           width: 100%;
           height: 100%;
           display: block;
+          /* Gambar ini template KOSONG: nama, nomor, dan QR ditumpuk di atasnya
+             sebagai teks dan SVG, bukan bagian dari berkasnya. Tanpa baris ini,
+             "Simpan gambar" dan seret-lepas menyimpan template polos itu, dan
+             yang menyimpannya mengira sudah memegang sertifikatnya sendiri —
+             tanpa namanya di sana.
+             pointer-events:none membuat klik kanan tembus ke induknya, jadi
+             menu yang muncul adalah menu halaman biasa tanpa pilihan gambar.
+             Ini menutup jalur yang tidak sengaja, bukan mencegah orang yang
+             memang berniat mengambilnya; yang mau menyimpan sertifikatnya
+             punya tombol PDF, dan PDF itu memuat ketiga isian tadi. */
+          pointer-events: none;
+          -webkit-user-drag: none;
+          user-select: none;
+        }
+
+        /* Menahan menu "Simpan Gambar" dari tekan-tahan di iOS, yang tidak ikut
+           tertutup oleh pointer-events di atas. */
+        .sert-lembar {
+          -webkit-touch-callout: none;
         }
 
         .sert-baris {
