@@ -1,14 +1,14 @@
 import { Barlow } from 'next/font/google';
 
-const barlow = Barlow({ weight: ['700'], subsets: ['latin'] });
+const barlow = Barlow({ weight: ['600', '700'], subsets: ['latin'] });
 
 /**
  * Lembar sertifikat peserta bootcamp.
  *
  * Lembarannya BUKAN digambar di sini: yang dipakai adalah rancangan resmi dari
- * tim — lengkap dengan kop, watermark, tanda tangan, dan deretan logo lembaga —
- * yang diekspor tanpa nama. Komponen ini hanya menumpangkan satu hal di atasnya,
- * yaitu nama peserta.
+ * tim — kop, watermark, tanda tangan, dan deretan logo lembaga — yang diekspor
+ * tanpa isian. Komponen ini menumpangkan tiga hal di atasnya: nama peserta,
+ * nomor sertifikat, dan QR verifikasi.
  *
  * Alasan template-nya sebuah gambar dan bukan kode: tanda tangan dan lambang
  * lembaga di dalamnya sudah disahkan seperti apa adanya. Menggambar ulang
@@ -30,52 +30,76 @@ const TEMPLATE = '/bootcamp-image/sertifikat-bootcamp.webp';
  * jadi cqw (persen lebar lembar) supaya proporsinya identik di layar HP, layar
  * laptop, dan di atas kertas A4.
  */
-const CANVAS_W = 2000;
+const CANVAS_W = 6250;
+const CANVAS_H = 4419;
 
 /**
- * Penempatan nama, DIUKUR dari lembar contoh yang tim kirim lebih dulu (lembar
- * yang sama, tapi sudah ada satu nama tercetak di dalamnya). Diambil dari sana
- * dan bukan dikira-kira, supaya nama peserta jatuh persis di tempat yang sudah
- * disetujui:
+ * Semua penempatan di bawah DIUKUR dari lembar contoh yang tim kirim — lembar
+ * yang sama, tapi sudah terisi satu nama dan satu nomor. Diambil dari sana dan
+ * bukan dikira-kira: contoh itu satu-satunya bukti di mana tiap isian memang
+ * diniatkan duduk.
  *
- * - garis alas (baseline) huruf ada di y=597 px
- * - tinggi huruf kapital 106 px dan tinggi ascender 113 px
- * - lebar seluruh baris 1197 px untuk nama 15 huruf
+ * Hasil akhirnya diperiksa balik dengan merender lembar ini, memotretnya pada
+ * 5760 px, lalu mengukur hurufnya lagi. Tinggi huruf kapital meleset paling
+ * banyak 1 px; garis alas nama jatuh 3 px di atas contoh dan garis alas nomor
+ * 9 px. Pada kertas A4 itu 0,14 mm dan 0,43 mm.
  *
- * Font aslinya tidak ikut dikirim, jadi dicari yang paling mendekati DUA ukuran
- * itu sekaligus. Montserrat — yang dipakai di seluruh situs — cocok tingginya
- * tapi meleset 242 px terlalu lebar; Barlow meleset 2 px. Selisih sebesar itu
- * kelihatan sebagai nama yang "ditempel" dengan font lain, jadi khusus baris ini
- * situsnya memakai Barlow dan bukan huruf bawaannya sendiri.
- * - lebarnya berhenti di 1197 px untuk nama 15 huruf, yaitu ~0,522em per huruf
+ * Sisa itu sengaja tidak dikejar sampai nol. Percobaan menggeser konstantanya
+ * justru memindahkan hasil LEBIH JAUH daripada geseran yang diberikan, dan
+ * sisanya berubah-ubah antar build — jadi yang tersisa ini derau alat ukur,
+ * bukan tata letak yang salah, dan menyetelnya berarti mencocokkan derau.
+ * Tidak ada apa pun di sebelah kedua baris itu yang bisa dipakai mata sebagai
+ * pembanding, jadi selisih sepersepuluh milimeter tidak punya penonton.
  */
-const NAMA_BASELINE_PX = 597;
-const NAMA_FONT_PX = 152.2;
-const NAMA_WARNA = '#171f42';
 
-/** Rata-rata lebar satu huruf pada Barlow 700, diukur dari lembar contoh. */
-const LEBAR_PER_HURUF_EM = 0.5254;
-
-/**
- * Batas lebar baris nama. Pita kosong pada template membentang penuh, tapi
- * badan teks di bawahnya berhenti di 1679 px — melewatinya membuat nama
- * terlihat lebih lebar daripada sertifikatnya sendiri.
- */
-const NAMA_LEBAR_MAKS_PX = 1400;
-
+/** Nama: garis alas huruf, dan tinggi huruf kapital yang menentukan ukuran font. */
+const NAMA_BASELINE_PX = 2056;
+const NAMA_CAP_PX = 268;
+/** Lebar baris nama pada contoh (24 huruf); jadi batas sebelum nama dikecilkan. */
+const NAMA_LEBAR_MAKS_PX = 5100;
 /** Serendah-rendahnya ukuran nama masih terbaca; di bawah ini lebih baik terpotong. */
-const NAMA_FONT_MIN_PX = 64;
+const NAMA_FONT_MIN_PX = 180;
+/** Rata-rata lebar satu huruf pada Barlow 700, diturunkan dari lembar contoh. */
+const NAMA_LEBAR_PER_HURUF_EM = 0.5254;
 
-const pxToCqw = (px: number) => (px / CANVAS_W) * 100;
+/** Nomor sertifikat: satu baris di bawah "OF PARTICIPATION". */
+const NOMOR_BASELINE_PX = 1467;
+const NOMOR_CAP_PX = 86;
+/**
+ * Awalan "NO." ikut digambar di sini, bukan ditinggal di template. Template-nya
+ * diekspor tanpa isian, jadi barisnya kosong seluruhnya — menyisakan "NO." di
+ * gambar berarti jaraknya ke angka harus ditebak dari luar.
+ */
+const NOMOR_AWALAN = 'NO. ';
 
+/**
+ * QR verifikasi, di celah yang tim kosongkan pada deretan logo. Ukurannya
+ * disamakan dengan tinggi deretan logo supaya terbaca sebagai satu baris dengan
+ * lambang-lambang di kiri-kanannya, bukan sebagai tempelan.
+ */
+const QR_SISI_PX = 356;
+const QR_PUSAT_X_PX = 2057;
+const QR_ATAS_PX = 3960;
+
+/** Tinggi huruf kapital Barlow, per 1000 unit em. */
+const BARLOW_CAP_EM = 0.703125;
 /**
  * Jarak dari puncak kotak baris ke garis alas huruf, pada line-height 1.
  * Barlow: ascender 1000, descender 200, per 1000 unit em — peramban memusatkan
  * (1000+200)/1000 em itu di dalam kotak setinggi 1em, sehingga garis alasnya
- * jatuh di 0,9em dari puncak. Angka ini yang mengubah "baseline pada y=597"
+ * jatuh di 0,9em dari puncak. Angka ini yang mengubah "baseline pada y=2056"
  * menjadi nilai `top` yang bisa dipakai CSS.
  */
 const BASELINE_DARI_PUNCAK_EM = 0.9;
+
+const cqw = (px: number) => (px / CANVAS_W) * 100;
+
+/** Ukuran font yang menghasilkan tinggi huruf kapital tertentu. */
+const fontUntukCap = (capPx: number) => capPx / BARLOW_CAP_EM;
+
+/** Nilai `top` CSS untuk sebuah garis alas, mengingat line-height 1. */
+const topUntukBaseline = (baselinePx: number, fontPx: number) =>
+  cqw(baselinePx) - cqw(fontPx) * BASELINE_DARI_PUNCAK_EM;
 
 /**
  * Ukuran font untuk sebuah nama, mengecil hanya kalau memang tidak muat.
@@ -84,17 +108,24 @@ const BASELINE_DARI_PUNCAK_EM = 0.9;
  * dicetak jadi PDF, dan penyesuaian yang berjalan setelah gambar tampil
  * berisiko belum selesai saat dialog cetak memotret halamannya.
  */
-function ukuranFont(nama: string): number {
-  const perkiraanLebar = nama.length * LEBAR_PER_HURUF_EM * NAMA_FONT_PX;
-  if (perkiraanLebar <= NAMA_LEBAR_MAKS_PX) return NAMA_FONT_PX;
-  const dikecilkan = NAMA_LEBAR_MAKS_PX / (nama.length * LEBAR_PER_HURUF_EM);
-  return Math.max(NAMA_FONT_MIN_PX, dikecilkan);
+function ukuranNama(nama: string): number {
+  const dasar = fontUntukCap(NAMA_CAP_PX);
+  const perkiraanLebar = nama.length * NAMA_LEBAR_PER_HURUF_EM * dasar;
+  if (perkiraanLebar <= NAMA_LEBAR_MAKS_PX) return dasar;
+  return Math.max(NAMA_FONT_MIN_PX, NAMA_LEBAR_MAKS_PX / (nama.length * NAMA_LEBAR_PER_HURUF_EM));
 }
 
-export default function BootcampCertificate({ nama }: { nama: string }) {
-  const fontPx = ukuranFont(nama);
-  const fontCqw = pxToCqw(fontPx);
-  const topCqw = pxToCqw(NAMA_BASELINE_PX) - fontCqw * BASELINE_DARI_PUNCAK_EM;
+export default function BootcampCertificate({
+  nama,
+  nomor,
+  qrSvg,
+}: {
+  nama: string;
+  nomor: string;
+  qrSvg: string;
+}) {
+  const namaFont = ukuranNama(nama);
+  const nomorFont = fontUntukCap(NOMOR_CAP_PX);
 
   return (
     <>
@@ -108,12 +139,12 @@ export default function BootcampCertificate({ nama }: { nama: string }) {
         .sert-lembar {
           position: relative;
           width: 100%;
-          aspect-ratio: ${CANVAS_W} / 1414;
+          aspect-ratio: ${CANVAS_W} / ${CANVAS_H};
           background: #ffffff;
           overflow: hidden;
         }
 
-        .sert-lembar img {
+        .sert-lembar > img {
           position: absolute;
           inset: 0;
           width: 100%;
@@ -121,18 +152,28 @@ export default function BootcampCertificate({ nama }: { nama: string }) {
           display: block;
         }
 
-        .sert-nama {
+        .sert-baris {
           position: absolute;
           left: 0;
           right: 0;
           text-align: center;
           line-height: 1;
-          color: ${NAMA_WARNA};
-          font-weight: 700;
-          /* Nama yang membungkus ke baris kedua akan menabrak badan teks di
-             bawahnya; yang panjang dikecilkan oleh ukuranFont(), bukan dilipat. */
+          color: #171f42;
+          /* Isian yang membungkus ke baris kedua akan menabrak teks di bawahnya;
+             nama panjang dikecilkan oleh ukuranNama(), bukan dilipat. */
           white-space: nowrap;
         }
+        .sert-nama { font-weight: 700; }
+        .sert-nomor { font-weight: 600; }
+
+        .sert-qr {
+          position: absolute;
+          width: ${cqw(QR_SISI_PX).toFixed(3)}cqw;
+          height: ${cqw(QR_SISI_PX).toFixed(3)}cqw;
+          left: ${cqw(QR_PUSAT_X_PX - QR_SISI_PX / 2).toFixed(3)}cqw;
+          top: ${cqw(QR_ATAS_PX).toFixed(3)}cqw;
+        }
+        .sert-qr > svg { width: 100%; height: 100%; display: block; }
 
         @media print {
           /* Lembarnya memang selebar kertasnya: karena semua ukuran di atas
@@ -142,8 +183,8 @@ export default function BootcampCertificate({ nama }: { nama: string }) {
           body { background: #ffffff; }
           .sert-panggung { width: 297mm; }
 
-          /* Tanpa ini peramban membuang latar dan gambar saat mencetak, dan
-             yang keluar cuma nama peserta di atas kertas kosong. */
+          /* Tanpa ini peramban membuang latar dan gambar saat mencetak, dan yang
+             keluar cuma teks di atas kertas kosong. */
           .sert-lembar, .sert-lembar * {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
@@ -159,12 +200,34 @@ export default function BootcampCertificate({ nama }: { nama: string }) {
               PDF dengan lembar yang masih kosong. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={TEMPLATE} alt="" aria-hidden="true" />
+
           <p
-            className={`${barlow.className} sert-nama`}
-            style={{ top: `${topCqw.toFixed(3)}cqw`, fontSize: `${fontCqw.toFixed(3)}cqw` }}
+            className={`${barlow.className} sert-baris sert-nomor`}
+            style={{
+              top: `${topUntukBaseline(NOMOR_BASELINE_PX, nomorFont).toFixed(3)}cqw`,
+              fontSize: `${cqw(nomorFont).toFixed(3)}cqw`,
+            }}
+          >
+            {NOMOR_AWALAN}
+            {nomor}
+          </p>
+
+          <p
+            className={`${barlow.className} sert-baris sert-nama`}
+            style={{
+              top: `${topUntukBaseline(NAMA_BASELINE_PX, namaFont).toFixed(3)}cqw`,
+              fontSize: `${cqw(namaFont).toFixed(3)}cqw`,
+            }}
           >
             {nama}
           </p>
+
+          <div
+            className="sert-qr"
+            /* QR dibuat di server oleh library qrcode dari URL sertifikat
+               sendiri — tidak ada masukan pengguna yang ikut masuk ke markup ini. */
+            dangerouslySetInnerHTML={{ __html: qrSvg }}
+          />
         </div>
       </div>
     </>

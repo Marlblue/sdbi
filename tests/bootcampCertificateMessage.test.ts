@@ -4,7 +4,7 @@ import { BOOTCAMP_EVENT } from '../app/lib/bootcampEvent.ts';
 import { buildCertificateMessage } from '../app/lib/bootcampCertificateMessage.ts';
 
 const NAMA = 'Reza Ardiansyah Afandi';
-const NOMOR = '007/SDBI-BC/VIII/2026';
+const NOMOR = '007/CERT-AISEO/SDBI/VIII/2026';
 const KODE = 'SERT-A2B3C4D5';
 
 describe('buildCertificateMessage', () => {

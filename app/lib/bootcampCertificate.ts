@@ -13,7 +13,7 @@
  * - `kode` (SERT-XXXXXXXX): acak, dipakai di URL. Halaman sertifikat menyebut
  *   nama orang, jadi alamatnya tidak boleh bisa ditebak berurutan — kalau bisa,
  *   satu orang iseng bisa memanen seluruh daftar peserta.
- * - `nomor` (001/SDBI-BC/VIII/2026): berurutan, dicetak di kertas. Inilah yang
+ * - `nomor` (001/CERT-AISEO/SDBI/VIII/2026): berurutan, dicetak di kertas. Inilah
  *   dicari orang saat mengarsipkan atau memverifikasi sertifikatnya, dan yang
  *   bentuknya diharapkan formal oleh lembaga.
  */
@@ -30,7 +30,7 @@ const PREFIX = 'SERT';
  * jadi bulan/tahun cuma menambah satu tempat baru untuk salah. Kalau bootcamp
  * berikutnya digelar, baris ini yang diubah.
  */
-export const CERTIFICATE_SERIES = 'SDBI-BC/VIII/2026';
+export const CERTIFICATE_SERIES = 'CERT-AISEO/SDBI/VIII/2026';
 
 export const CERTIFICATE_CODE_PATTERN = new RegExp(
   `^${PREFIX}-[${ALPHABET}]{${CODE_LENGTH}}$`

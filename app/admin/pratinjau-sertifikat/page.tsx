@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { Montserrat } from 'next/font/google';
+import QRCode from 'qrcode';
 import BootcampCertificate from '../../components/BootcampCertificate';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
+import { certificateUrl, formatCertificateNumber } from '../../lib/bootcampCertificate';
 
 const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
 
@@ -28,6 +30,7 @@ export const dynamic = 'force-dynamic';
 
 /** Nama terpanjang yang pernah masuk sheet pendaftar, untuk menguji baris nama. */
 const NAMA_CONTOH = 'Reza Ardiansyah Afandi';
+const KODE_CONTOH = 'SERT-A2B3C4D5';
 
 export default async function PratinjauSertifikatPage({
   searchParams,
@@ -38,6 +41,13 @@ export default async function PratinjauSertifikatPage({
   // Nama panjang adalah cara termurah menemukan tata letak yang pecah, dan
   // pendaftar dengan gelar di depan dan belakang namanya bukan hal langka.
   const namaPratinjau = (nama ?? '').trim() || NAMA_CONTOH;
+
+  const qrSvg = await QRCode.toString(certificateUrl(KODE_CONTOH), {
+    type: 'svg',
+    margin: 0,
+    errorCorrectionLevel: 'M',
+    color: { dark: '#01072b', light: '#ffffff' },
+  });
 
 
   return (
@@ -64,7 +74,11 @@ export default async function PratinjauSertifikatPage({
 
         <div className="overflow-x-auto print:overflow-visible -mx-4 px-4 md:mx-0 md:px-0">
           <div className="min-w-[560px] print:min-w-0">
-            <BootcampCertificate nama={namaPratinjau} />
+            <BootcampCertificate
+              nama={namaPratinjau}
+              nomor={formatCertificateNumber(350)}
+              qrSvg={qrSvg}
+            />
           </div>
         </div>
 

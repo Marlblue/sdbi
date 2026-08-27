@@ -59,9 +59,9 @@ describe('normalizeCertificateCode', () => {
 
 describe('nomor sertifikat', () => {
   it('pads the sequence so the numbers sort and read alike', () => {
-    assert.equal(formatCertificateNumber(1), '001/SDBI-BC/VIII/2026');
-    assert.equal(formatCertificateNumber(42), '042/SDBI-BC/VIII/2026');
-    assert.equal(formatCertificateNumber(137), '137/SDBI-BC/VIII/2026');
+    assert.equal(formatCertificateNumber(1), '001/CERT-AISEO/SDBI/VIII/2026');
+    assert.equal(formatCertificateNumber(42), '042/CERT-AISEO/SDBI/VIII/2026');
+    assert.equal(formatCertificateNumber(137), '137/CERT-AISEO/SDBI/VIII/2026');
   });
 
   /**
