@@ -9,6 +9,7 @@ import BootcampCertificate from '../../components/BootcampCertificate';
 import { BOOTCAMP_EVENT } from '../../lib/bootcampEvent';
 import { certificateUrl, normalizeCertificateCode } from '../../lib/bootcampCertificate';
 import { getRegistrantByCertificateCode, type Registrant } from '../../lib/bootcampSheet';
+import { courses } from '../../lib/courses';
 
 const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
 
@@ -49,6 +50,7 @@ export default async function SertifikatPage({
   }
 
   const valid = Boolean(code && registrant?.nomorSertifikat);
+  const hadiah = courses.filter((kelas) => kelas.bootcampGift);
   const qrSvg = valid
     ? await QRCode.toString(certificateUrl(code as string), {
         type: 'svg',
@@ -106,6 +108,64 @@ export default async function SertifikatPage({
                   Ada kendala dengan sertifikat ini? Hubungi panitia
                 </a>
               </div>
+
+              {/* Daftarnya dibaca dari katalog, bukan diketik ulang di sini.
+                  Kalau nanti ada materi yang ditambahkan atau dicabut dari
+                  hadiah bootcamp, halaman ini ikut tanpa disentuh — dan tidak
+                  bisa menjanjikan sesuatu yang sudah tidak ditandai sebagai
+                  hadiah di katalog. */}
+              {hadiah.length > 0 && (
+                <section className="mt-14 max-w-3xl mx-auto print:hidden">
+                  <div className="bg-white rounded-2xl border border-emerald-200 shadow-sm px-6 md:px-8 py-8">
+                    <span className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">
+                      Hadiah Bootcamp
+                    </span>
+                    <h2 className="text-xl md:text-2xl leading-8 font-bold text-[#01072b] mt-2 mb-3">
+                      Anda juga berhak atas {hadiah.length} materi ini
+                    </h2>
+                    <p className="text-base leading-6 text-[#46464e] mb-6">
+                      Selain sertifikat, {hadiah.length} materi berikut bisa Anda tukarkan tanpa
+                      biaya. Setiap tautan di bawah sudah membawa nomor sertifikat Anda, jadi di
+                      halamannya tinggal mengisi email Google — materinya dibuka lewat akun itu.
+                    </p>
+
+                    <ul className="flex flex-col gap-3">
+                      {hadiah.map((kelas) => (
+                        <li key={kelas.slug}>
+                          <Link
+                            href={`/e-course/${kelas.slug}?klaim=${encodeURIComponent(code as string)}`}
+                            className="flex items-center gap-4 rounded-xl border border-[#01072b]/10 px-5 py-4 hover:border-emerald-300 hover:bg-emerald-50/50 transition-colors group"
+                          >
+                            <span className="flex-grow">
+                              <span className="block font-bold text-[#01072b] leading-snug">
+                                {kelas.title}
+                              </span>
+                              <span className="block text-sm text-[#46464e] mt-0.5">
+                                {kelas.isEbook
+                                  ? `${kelas.modules.length} Ebook PDF`
+                                  : `${kelas.modules.length} Video · ${kelas.durationHours} Jam`}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-sm font-bold text-emerald-700 group-hover:translate-x-0.5 transition-transform">
+                              Tukarkan →
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {/* Kodenya tetap ditulis apa adanya: sebagian orang membuka
+                        halaman kelasnya sendiri lewat menu, bukan lewat tautan
+                        di atas, dan di situ formulirnya kosong. */}
+                    <p className="text-sm leading-5 text-[#46464e] mt-6">
+                      Nomor sertifikat Anda:{' '}
+                      <strong className="text-[#01072b] font-mono tracking-wide select-all">
+                        {code}
+                      </strong>
+                    </p>
+                  </div>
+                </section>
+              )}
             </>
           ) : (
             <FailureCard lookupFailed={lookupFailed} />

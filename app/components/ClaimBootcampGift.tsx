@@ -25,9 +25,24 @@ type Keadaan =
   | { tahap: 'berhasil'; nama: string; sudahPernah: boolean }
   | { tahap: 'gagal'; pesan: string };
 
-export default function ClaimBootcampGift({ slug }: { slug: string }) {
-  const [terbuka, setTerbuka] = useState(false);
-  const [kode, setKode] = useState('');
+export default function ClaimBootcampGift({
+  slug,
+  kodeAwal = null,
+}: {
+  slug: string;
+  /**
+   * Nomor sertifikat dari `?klaim=` — halaman sertifikat menautkan ke sini
+   * dengan kodenya sudah menempel.
+   *
+   * Datangnya lewat tautan, jadi formulirnya langsung terbuka dan terisi:
+   * peserta membuka tautan itu dari WhatsApp di ponsel, dan menyalin kode
+   * delapan huruf antar-aplikasi di layar kecil adalah langkah yang paling
+   * mungkin membuat orang berhenti di tengah jalan.
+   */
+  kodeAwal?: string | null;
+}) {
+  const [terbuka, setTerbuka] = useState(Boolean(kodeAwal));
+  const [kode, setKode] = useState(kodeAwal ?? '');
   const [email, setEmail] = useState('');
   const [keadaan, setKeadaan] = useState<Keadaan>({ tahap: 'diam' });
 

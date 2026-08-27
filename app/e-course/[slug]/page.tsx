@@ -54,10 +54,10 @@ export default async function CourseDetailPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ status?: string; isi?: string }>;
+  searchParams: Promise<{ status?: string; isi?: string; klaim?: string }>;
 }) {
   const { slug } = await params;
-  const { status, isi } = await searchParams;
+  const { status, isi, klaim } = await searchParams;
   const course = getCourseBySlug(slug);
 
   if (!course) {
@@ -306,7 +306,9 @@ export default async function CourseDetailPage({
                   </div>
                 </div>
 
-                {course.bootcampGift && <ClaimBootcampGift slug={course.slug} />}
+                {course.bootcampGift && (
+                  <ClaimBootcampGift slug={course.slug} kodeAwal={klaim ?? null} />
+                )}
 
                 <div className="pt-6 border-t border-gray-100">
                   <p className="text-center text-xs font-bold text-[#6B7280] uppercase tracking-wider">
