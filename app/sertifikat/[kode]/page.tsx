@@ -80,25 +80,39 @@ export default async function SertifikatPage({
         <div className="max-w-5xl mx-auto px-4 md:px-8 pt-32 md:pt-40 pb-20 print:p-0 print:max-w-none">
           {valid && registrant ? (
             <>
-              {/* Di bawah ~560px, lembar A4 mendatar mengecil sampai teksnya
-                  tidak terbaca. Digulir ke samping lebih jujur daripada
-                  menampilkannya utuh tapi buram. */}
-              <div className="overflow-x-auto print:overflow-visible -mx-4 px-4 md:mx-0 md:px-0 print:mx-0 print:px-0">
-                <div className="min-w-[560px] print:min-w-0">
-                  <BootcampCertificate
-                    nama={registrant.nama}
-                    nomor={registrant.nomorSertifikat}
-                    qrSvg={qrSvg as string}
-                  />
-                </div>
+              {/* Lembarnya dimuat utuh selebar layar, tidak lagi dipaksa 560px
+                  dan digulir ke samping.
+                  Menggulir memang membuat teksnya lebih besar, tapi yang
+                  pertama terlihat peserta adalah sertifikat yang terpotong di
+                  tepi kanan tanpa tanda apa pun bahwa ada sisanya — dan yang
+                  mereka cari di layar cuma memastikan namanya benar. Teks
+                  selengkapnya ada di PDF, yang memang untuk itu. */}
+              <div className="print:overflow-visible">
+                <BootcampCertificate
+                  nama={registrant.nama}
+                  nomor={registrant.nomorSertifikat}
+                  qrSvg={qrSvg as string}
+                />
               </div>
 
               <p className="mt-4 text-sm leading-5 text-[#46464e] text-center md:hidden print:hidden">
-                Geser ke samping untuk melihat sertifikat utuh, atau unduh PDF-nya di bawah.
+                Unduh PDF-nya di bawah untuk melihat sertifikat dalam ukuran penuh.
               </p>
 
               <div className="mt-6 max-w-md mx-auto flex flex-col gap-3 print:hidden">
                 <PrintInvoiceButton label="Simpan / Cetak Sertifikat (PDF)" />
+                {/* Aturan @page di lembarnya sudah meminta A4 mendatar, dan
+                    Chrome desktop menurutinya. Dialog cetak Android tidak: dia
+                    memakai setelan sistem — biasanya Letter tegak — sehingga
+                    sertifikatnya diciutkan ke lebar kertas dan menyisakan
+                    setengah halaman kosong di bawah. CSS tidak bisa memaksa
+                    pemilih kertas itu, jadi yang bisa dilakukan halaman ini
+                    cuma memberi tahu di mana menggantinya. */}
+                <p className="text-xs leading-5 text-[#46464e] text-center md:hidden print:hidden">
+                  Kalau di menu cetak HP kertasnya masih <strong>Letter</strong> atau tegak, ubah ke{' '}
+                  <strong>A4</strong> dan <strong>Landscape</strong> supaya sertifikatnya memenuhi
+                  halaman.
+                </p>
                 <a
                   href={WHATSAPP_ADMIN_HREF}
                   target="_blank"
@@ -132,11 +146,16 @@ export default async function SertifikatPage({
                     <ul className="flex flex-col gap-3">
                       {hadiah.map((kelas) => (
                         <li key={kelas.slug}>
+                          {/* Di ponsel judul ditumpuk di atas "Tukarkan", bukan
+                              disandingkan: berdampingan, judul sepanjang "3 Ebook
+                              Praktis untuk Membangun Bisnis & Meningkatkan
+                              Penjualan" cuma kebagian setengah lebar layar dan
+                              pecah jadi enam baris. */}
                           <Link
                             href={`/e-course/${kelas.slug}?klaim=${encodeURIComponent(code as string)}`}
-                            className="flex items-center gap-4 rounded-xl border border-[#01072b]/10 px-5 py-4 hover:border-emerald-300 hover:bg-emerald-50/50 transition-colors group"
+                            className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 rounded-xl border border-[#01072b]/10 px-5 py-4 hover:border-emerald-300 hover:bg-emerald-50/50 transition-colors group"
                           >
-                            <span className="flex-grow">
+                            <span className="sm:flex-grow">
                               <span className="block font-bold text-[#01072b] leading-snug">
                                 {kelas.title}
                               </span>
@@ -146,7 +165,7 @@ export default async function SertifikatPage({
                                   : `${kelas.modules.length} Video · ${kelas.durationHours} Jam`}
                               </span>
                             </span>
-                            <span className="shrink-0 text-sm font-bold text-emerald-700 group-hover:translate-x-0.5 transition-transform">
+                            <span className="shrink-0 text-sm font-bold text-emerald-700 sm:group-hover:translate-x-0.5 transition-transform">
                               Tukarkan →
                             </span>
                           </Link>
