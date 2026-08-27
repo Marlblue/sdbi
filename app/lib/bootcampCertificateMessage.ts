@@ -18,24 +18,24 @@ export function buildCertificateMessage(
   code: string
 ): string {
   return (
-    `Assalamu'alaikum warahmatullahi wabarakatuh, Bapak/Ibu *${nama}*.\n\n` +
-    `Alhamdulillah, rangkaian *${BOOTCAMP_EVENT.title}* telah selesai ` +
-    `dilaksanakan. *Jazakumullahu khairan* atas kehadiran dan partisipasi ` +
-    `Bapak/Ibu sepanjang kegiatan.\n\n` +
-    `Sebagai bentuk apresiasi, berikut kami sampaikan *e-sertifikat* Bapak/Ibu.\n\n` +
-    `*E-SERTIFIKAT PESERTA*\n\n` +
-    `*Nomor Sertifikat:* ${nomor}\n` +
-    `*Tautan E-Sertifikat:*\n` +
+    `_Assalamu'alaikum warahmatullahi wabarakatuh._\n\n` +
+    `Bapak/Ibu *${nama}*,\n\n` +
+    `Alhamdulillah, rangkaian *${BOOTCAMP_EVENT.title}* yang dilaksanakan pada ` +
+    `${BOOTCAMP_EVENT.dayName}, ${BOOTCAMP_EVENT.date} di *${BOOTCAMP_EVENT.location}* ` +
+    `telah selesai dengan lancar.\n\n` +
+    `Jazakumullahu khairan atas kehadiran dan partisipasi Bapak/Ibu.\n` +
+    `Berikut kami sampaikan E-Sertifikat Peserta:\n\n` +
+    `Nomor Sertifikat: ${nomor}\n` +
+    `E-Sertifikat:\n` +
     `${certificateUrl(code)}\n\n` +
-    `Sertifikat dapat *diunduh dalam bentuk PDF* melalui tombol yang tersedia ` +
-    `di halaman tersebut, dan tautannya tetap dapat dibuka kapan saja untuk ` +
-    `keperluan verifikasi.\n\n` +
-    `*Detail Kegiatan*\n` +
-    `*Hari/Tanggal*: ${BOOTCAMP_EVENT.dayName}, ${BOOTCAMP_EVENT.date}\n` +
-    `*Tempat*: ${BOOTCAMP_EVENT.location}\n\n` +
-    `Semoga ilmu yang didapatkan selama bootcamp menjadi *ilmu yang bermanfaat ` +
-    `dan membawa keberkahan* dalam usaha Bapak/Ibu.\n\n` +
-    `Kami menantikan kesempatan untuk kembali belajar bersama di program ` +
-    `berikutnya. Jazakumullahu khairan.`
+    `Sertifikat dapat diunduh dalam format PDF dan tautan tersebut dapat ` +
+    `digunakan kembali untuk keperluan verifikasi.\n\n` +
+    `*Hadiah Bootcamp* juga dapat diklaim melalui tautan E-Sertifikat di atas. ` +
+    `Silakan ikuti petunjuk klaim yang tersedia pada halaman tersebut untuk ` +
+    `mendapatkan akses materi hadiah.\n\n` +
+    `Semoga ilmu dan materi yang diperoleh dapat diimplementasikan serta ` +
+    `membawa manfaat dan keberkahan.\n\n` +
+    `Sampai bertemu di program berikutnya.\n\n\n` +
+    `_Jazakumullahu khairan._`
   );
 }

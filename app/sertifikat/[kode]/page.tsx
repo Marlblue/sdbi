@@ -138,9 +138,11 @@ export default async function SertifikatPage({
                       Anda juga berhak atas {hadiah.length} materi ini
                     </h2>
                     <p className="text-base leading-6 text-[#46464e] mb-6">
-                      Selain sertifikat, {hadiah.length} materi berikut bisa Anda tukarkan tanpa
-                      biaya. Setiap tautan di bawah sudah membawa nomor sertifikat Anda, jadi di
-                      halamannya tinggal mengisi email Google — materinya dibuka lewat akun itu.
+                      Selain mendapatkan <strong>Sertifikat Exclusive Bootcamp AI SEO &amp; Digital Marketing</strong>, Anda juga berkesempatan mendapatkan <strong>hadiah eksklusif senilai Rp1.250.000</strong>.
+                      <br /><br />
+                      Cukup <strong>masukkan email Anda</strong> untuk mendapatkan akses ke seluruh hadiah dan materi eksklusif yang telah kami siapkan.
+                      <br /><br />
+                      <strong>Masukkan email Anda sekarang dan klaim hadiah GRATIS!</strong>
                     </p>
 
                     <ul className="flex flex-col gap-3">
