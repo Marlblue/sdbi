@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Montserrat } from 'next/font/google';
-import QRCode from 'qrcode';
 import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
 import BootcampCertificate from '../../components/BootcampCertificate';
 import { BOOTCAMP_EVENT } from '../../lib/bootcampEvent';
-import { certificateUrl, normalizeCertificateCode } from '../../lib/bootcampCertificate';
+import { normalizeCertificateCode } from '../../lib/bootcampCertificate';
 import { getRegistrantByCertificateCode, type Registrant } from '../../lib/bootcampSheet';
 
 const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
@@ -49,14 +48,6 @@ export default async function SertifikatPage({
   }
 
   const valid = Boolean(code && registrant?.nomorSertifikat);
-  const qrSvg = valid
-    ? await QRCode.toString(certificateUrl(code as string), {
-        type: 'svg',
-        margin: 0,
-        errorCorrectionLevel: 'M',
-        color: { dark: '#01072b', light: '#ffffff' },
-      })
-    : null;
 
   return (
     <>
@@ -83,12 +74,7 @@ export default async function SertifikatPage({
                   menampilkannya utuh tapi buram. */}
               <div className="overflow-x-auto print:overflow-visible -mx-4 px-4 md:mx-0 md:px-0">
                 <div className="min-w-[560px] print:min-w-0">
-                  <BootcampCertificate
-                    nama={registrant.nama}
-                    nomor={registrant.nomorSertifikat}
-                    code={code as string}
-                    qrSvg={qrSvg as string}
-                  />
+                  <BootcampCertificate nama={registrant.nama} />
                 </div>
               </div>
 

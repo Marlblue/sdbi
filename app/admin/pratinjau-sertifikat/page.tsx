@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
 import { Montserrat } from 'next/font/google';
-import QRCode from 'qrcode';
 import BootcampCertificate from '../../components/BootcampCertificate';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
-import { certificateUrl, formatCertificateNumber } from '../../lib/bootcampCertificate';
 
 const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
 
@@ -30,7 +28,6 @@ export const dynamic = 'force-dynamic';
 
 /** Nama terpanjang yang pernah masuk sheet pendaftar, untuk menguji baris nama. */
 const NAMA_CONTOH = 'Reza Ardiansyah Afandi';
-const KODE_CONTOH = 'SERT-A2B3C4D5';
 
 export default async function PratinjauSertifikatPage({
   searchParams,
@@ -42,12 +39,6 @@ export default async function PratinjauSertifikatPage({
   // pendaftar dengan gelar di depan dan belakang namanya bukan hal langka.
   const namaPratinjau = (nama ?? '').trim() || NAMA_CONTOH;
 
-  const qrSvg = await QRCode.toString(certificateUrl(KODE_CONTOH), {
-    type: 'svg',
-    margin: 0,
-    errorCorrectionLevel: 'M',
-    color: { dark: '#01072b', light: '#ffffff' },
-  });
 
   return (
     <main className={`${montserrat.className} bg-[#f8f9ff] print:bg-white text-[#0b1c30] min-h-screen`}>
@@ -64,7 +55,7 @@ export default async function PratinjauSertifikatPage({
 
         <div className="mb-6 bg-[#ffdeae]/30 border border-[#feba42]/40 rounded-lg px-4 py-3 print:hidden">
           <p className="text-sm leading-5 text-[#604100]">
-            <strong>Ini bukan sertifikat siapa pun.</strong> Nama, nomor, dan kodenya karangan,
+            <strong>Ini bukan sertifikat siapa pun.</strong> Namanya karangan,
             dan halaman ini tidak membaca spreadsheet. Untuk mencoba nama lain, tambahkan{' '}
             <code className="bg-white/70 px-1 rounded">?nama=Nama%20Panjang%20Sekali</code> di
             alamatnya.
@@ -73,12 +64,7 @@ export default async function PratinjauSertifikatPage({
 
         <div className="overflow-x-auto print:overflow-visible -mx-4 px-4 md:mx-0 md:px-0">
           <div className="min-w-[560px] print:min-w-0">
-            <BootcampCertificate
-              nama={namaPratinjau}
-              nomor={formatCertificateNumber(7)}
-              code={KODE_CONTOH}
-              qrSvg={qrSvg}
-            />
+            <BootcampCertificate nama={namaPratinjau} />
           </div>
         </div>
 

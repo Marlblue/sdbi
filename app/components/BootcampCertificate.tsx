@@ -1,203 +1,138 @@
-import Image from 'next/image';
-import { Playfair_Display } from 'next/font/google';
-import { BOOTCAMP_EVENT } from '../lib/bootcampEvent';
+import { Barlow } from 'next/font/google';
 
-const playfair = Playfair_Display({ weight: ['600', '700'], subsets: ['latin'] });
+const barlow = Barlow({ weight: ['700'], subsets: ['latin'] });
 
 /**
- * Lembar sertifikatnya sendiri — desain, gaya cetak, dan isinya.
+ * Lembar sertifikat peserta bootcamp.
+ *
+ * Lembarannya BUKAN digambar di sini: yang dipakai adalah rancangan resmi dari
+ * tim — lengkap dengan kop, watermark, tanda tangan, dan deretan logo lembaga —
+ * yang diekspor tanpa nama. Komponen ini hanya menumpangkan satu hal di atasnya,
+ * yaitu nama peserta.
+ *
+ * Alasan template-nya sebuah gambar dan bukan kode: tanda tangan dan lambang
+ * lembaga di dalamnya sudah disahkan seperti apa adanya. Menggambar ulang
+ * susunan itu dengan CSS berarti setiap penyesuaian kecil di kemudian hari
+ * diam-diam mengubah dokumen yang sudah disetujui, dan tidak ada yang meninjau
+ * ulang tiap kali.
  *
  * Berdiri sebagai komponen sendiri supaya halaman peserta (/sertifikat/<kode>)
  * dan halaman pratinjau panitia (/admin/pratinjau-sertifikat) menggambar
- * lembaran yang BENAR-BENAR sama. Kalau desainnya dijahit langsung di halaman
- * peserta, pratinjau harus menyalinnya — dan salinan itu mulai berbeda pada
- * penyuntingan pertama, sehingga yang ditinjau panitia bukan lagi yang diterima
- * peserta.
- *
- * Gaya cetaknya ikut di sini, bukan di halaman: aturan @page dan bingkai
- * berwarna adalah bagian dari sertifikat, bukan bagian dari halaman yang
- * kebetulan memuatnya.
+ * lembaran yang BENAR-BENAR sama — pratinjau yang menyalin desainnya akan mulai
+ * berbeda pada penyuntingan pertama.
  */
+
+const TEMPLATE = '/bootcamp-image/sertifikat-bootcamp.webp';
 
 /**
- * Yang bertanda tangan di kertas.
- *
- * `ttd` diisi path PNG tanda tangan (latar transparan) begitu asetnya ada;
- * selama masih kosong, yang tercetak cuma garis tanda tangan kosong — bukan
- * gambar rusak, dan panitia masih bisa membubuhkan tanda tangan basah di atas
- * kertas.
- *
- * Nama penanda tangan kedua sengaja ditinggal sebagai penanda [ ... ] yang
- * mencolok: sertifikat ini dicetak puluhan lembar sekaligus, dan nama yang
- * SALAH jauh lebih mahal daripada nama yang jelas-jelas belum diisi.
+ * Ukuran asli template, dipakai sebagai sistem koordinat seluruh berkas ini.
+ * Semua angka penempatan di bawah adalah piksel pada kanvas ini, lalu diubah
+ * jadi cqw (persen lebar lembar) supaya proporsinya identik di layar HP, layar
+ * laptop, dan di atas kertas A4.
  */
-const PENANDATANGAN: Array<{ nama: string; jabatan: string; ttd?: string }> = [
-  {
-    nama: 'Yoso Lukito',
-    jabatan: 'Founder Sekolah Digital Bisnis Indonesia',
-    ttd: undefined,
-  },
-  {
-    nama: '[Nama Penanda Tangan]',
-    jabatan: 'LAZ Rabbani Bandung',
-    ttd: undefined,
-  },
-];
+const CANVAS_W = 2000;
 
-export default function BootcampCertificate({
-  nama,
-  nomor,
-  code,
-  qrSvg,
-}: {
-  nama: string;
-  nomor: string;
-  code: string;
-  qrSvg: string;
-}) {
+/**
+ * Penempatan nama, DIUKUR dari lembar contoh yang tim kirim lebih dulu (lembar
+ * yang sama, tapi sudah ada satu nama tercetak di dalamnya). Diambil dari sana
+ * dan bukan dikira-kira, supaya nama peserta jatuh persis di tempat yang sudah
+ * disetujui:
+ *
+ * - garis alas (baseline) huruf ada di y=597 px
+ * - tinggi huruf kapital 106 px dan tinggi ascender 113 px
+ * - lebar seluruh baris 1197 px untuk nama 15 huruf
+ *
+ * Font aslinya tidak ikut dikirim, jadi dicari yang paling mendekati DUA ukuran
+ * itu sekaligus. Montserrat — yang dipakai di seluruh situs — cocok tingginya
+ * tapi meleset 242 px terlalu lebar; Barlow meleset 2 px. Selisih sebesar itu
+ * kelihatan sebagai nama yang "ditempel" dengan font lain, jadi khusus baris ini
+ * situsnya memakai Barlow dan bukan huruf bawaannya sendiri.
+ * - lebarnya berhenti di 1197 px untuk nama 15 huruf, yaitu ~0,522em per huruf
+ */
+const NAMA_BASELINE_PX = 597;
+const NAMA_FONT_PX = 152.2;
+const NAMA_WARNA = '#171f42';
+
+/** Rata-rata lebar satu huruf pada Barlow 700, diukur dari lembar contoh. */
+const LEBAR_PER_HURUF_EM = 0.5254;
+
+/**
+ * Batas lebar baris nama. Pita kosong pada template membentang penuh, tapi
+ * badan teks di bawahnya berhenti di 1679 px — melewatinya membuat nama
+ * terlihat lebih lebar daripada sertifikatnya sendiri.
+ */
+const NAMA_LEBAR_MAKS_PX = 1400;
+
+/** Serendah-rendahnya ukuran nama masih terbaca; di bawah ini lebih baik terpotong. */
+const NAMA_FONT_MIN_PX = 64;
+
+const pxToCqw = (px: number) => (px / CANVAS_W) * 100;
+
+/**
+ * Jarak dari puncak kotak baris ke garis alas huruf, pada line-height 1.
+ * Barlow: ascender 1000, descender 200, per 1000 unit em — peramban memusatkan
+ * (1000+200)/1000 em itu di dalam kotak setinggi 1em, sehingga garis alasnya
+ * jatuh di 0,9em dari puncak. Angka ini yang mengubah "baseline pada y=597"
+ * menjadi nilai `top` yang bisa dipakai CSS.
+ */
+const BASELINE_DARI_PUNCAK_EM = 0.9;
+
+/**
+ * Ukuran font untuk sebuah nama, mengecil hanya kalau memang tidak muat.
+ *
+ * Dihitung di server dan bukan diserahkan ke skrip di peramban: halaman ini
+ * dicetak jadi PDF, dan penyesuaian yang berjalan setelah gambar tampil
+ * berisiko belum selesai saat dialog cetak memotret halamannya.
+ */
+function ukuranFont(nama: string): number {
+  const perkiraanLebar = nama.length * LEBAR_PER_HURUF_EM * NAMA_FONT_PX;
+  if (perkiraanLebar <= NAMA_LEBAR_MAKS_PX) return NAMA_FONT_PX;
+  const dikecilkan = NAMA_LEBAR_MAKS_PX / (nama.length * LEBAR_PER_HURUF_EM);
+  return Math.max(NAMA_FONT_MIN_PX, dikecilkan);
+}
+
+export default function BootcampCertificate({ nama }: { nama: string }) {
+  const fontPx = ukuranFont(nama);
+  const fontCqw = pxToCqw(fontPx);
+  const topCqw = pxToCqw(NAMA_BASELINE_PX) - fontCqw * BASELINE_DARI_PUNCAK_EM;
+
   return (
     <>
       <style>{`
-        /* Seluruh isi sertifikat diukur dalam cqw — persen dari lebar lembarnya
-           sendiri, bukan dari layar. Satu set ukuran ini yang dipakai di layar
-           HP, di layar laptop, dan di atas kertas A4: proporsinya identik di
-           ketiganya, jadi yang terlihat sebelum menekan "Unduh" memang persis
-           yang keluar dari printer. Mengukurnya dalam px berarti memelihara dua
-           tata letak yang harus ditebak-tebak kesamaannya. */
+        /* Semua ukuran di bawah relatif terhadap lebar lembar itu sendiri
+           (cqw), bukan terhadap layar. Satu set angka ini yang dipakai di layar
+           dan di atas kertas, jadi yang terlihat sebelum menekan "Simpan"
+           memang persis yang keluar dari printer. */
         .sert-panggung { container-type: inline-size; width: 100%; }
 
         .sert-lembar {
+          position: relative;
           width: 100%;
-          aspect-ratio: 297 / 210;
+          aspect-ratio: ${CANVAS_W} / 1414;
           background: #ffffff;
-          position: relative;
           overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          /* Bingkai luar navy, dengan garis emas tipis di dalamnya. */
-          border: 0.9cqw solid #01072b;
         }
-        .sert-bingkai-dalam {
+
+        .sert-lembar img {
           position: absolute;
-          inset: 0.7cqw;
-          border: 0.12cqw solid #feba42;
-          pointer-events: none;
-        }
-        /* Sudut emas: penanda visual murah yang membuat lembaran ini terbaca
-           sebagai sertifikat, bukan selebaran. */
-        .sert-sudut {
-          position: absolute;
-          width: 4.2cqw;
-          height: 4.2cqw;
-          border: 0.35cqw solid #feba42;
-        }
-        .sert-sudut-kiri-atas { top: 1.6cqw; left: 1.6cqw; border-right: 0; border-bottom: 0; }
-        .sert-sudut-kanan-atas { top: 1.6cqw; right: 1.6cqw; border-left: 0; border-bottom: 0; }
-        .sert-sudut-kiri-bawah { bottom: 1.6cqw; left: 1.6cqw; border-right: 0; border-top: 0; }
-        .sert-sudut-kanan-bawah { bottom: 1.6cqw; right: 1.6cqw; border-left: 0; border-top: 0; }
-
-        .sert-isi {
-          position: relative;
-          flex-grow: 1;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          text-align: center;
-          padding: 3.4cqw 6cqw 2.6cqw;
-        }
-
-        .sert-logo-baris {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 3.4cqw;
-          margin-bottom: 2.4cqw;
-        }
-        .sert-logo { height: 3.1cqw; width: auto; object-fit: contain; }
-
-        .sert-judul {
-          font-size: 4.6cqw;
-          line-height: 1.1;
-          letter-spacing: 0.34cqw;
-          color: #01072b;
-          font-weight: 700;
-        }
-        .sert-nomor {
-          font-size: 1.15cqw;
-          line-height: 1.4;
-          letter-spacing: 0.12cqw;
-          color: #46464e;
-          text-transform: uppercase;
-          font-weight: 600;
-          margin-top: 0.7cqw;
-        }
-        .sert-garis-judul {
-          width: 14cqw;
-          height: 0.22cqw;
-          background: #feba42;
-          margin: 1.5cqw 0 2cqw;
-        }
-
-        .sert-pengantar {
-          font-size: 1.35cqw;
-          line-height: 1.5;
-          color: #46464e;
-          letter-spacing: 0.04cqw;
-        }
-        .sert-nama {
-          font-size: 4.2cqw;
-          line-height: 1.25;
-          color: #01072b;
-          font-weight: 700;
-          margin: 1cqw 0 0.9cqw;
-          padding: 0 2cqw;
-          max-width: 100%;
-          overflow-wrap: break-word;
-        }
-        .sert-garis-nama {
-          width: 46cqw;
-          max-width: 100%;
-          height: 0.1cqw;
-          background: #cbd5e1;
-          margin-bottom: 1.6cqw;
-        }
-
-        .sert-uraian {
-          font-size: 1.35cqw;
-          line-height: 1.75;
-          color: #46464e;
-          max-width: 66cqw;
-        }
-        .sert-uraian strong { color: #01072b; font-weight: 600; }
-
-        .sert-kaki {
-          position: relative;
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          gap: 3cqw;
+          inset: 0;
           width: 100%;
-          margin-top: auto;
-          padding-top: 2.4cqw;
+          height: 100%;
+          display: block;
         }
 
-        .sert-verifikasi { display: flex; align-items: center; gap: 0.9cqw; text-align: left; }
-        .sert-qr { width: 6.4cqw; height: 6.4cqw; flex-shrink: 0; }
-        .sert-qr > svg { width: 100%; height: 100%; display: block; }
-        .sert-verifikasi p {
-          font-size: 0.85cqw;
-          line-height: 1.5;
-          color: #46464e;
-          max-width: 15cqw;
+        .sert-nama {
+          position: absolute;
+          left: 0;
+          right: 0;
+          text-align: center;
+          line-height: 1;
+          color: ${NAMA_WARNA};
+          font-weight: 700;
+          /* Nama yang membungkus ke baris kedua akan menabrak badan teks di
+             bawahnya; yang panjang dikecilkan oleh ukuranFont(), bukan dilipat. */
+          white-space: nowrap;
         }
-
-        .sert-ttd-grup { display: flex; align-items: flex-end; gap: 4cqw; }
-        .sert-ttd { width: 20cqw; text-align: center; }
-        .sert-ttd-ruang { height: 4.4cqw; display: flex; align-items: flex-end; justify-content: center; }
-        .sert-ttd-ruang img { max-height: 4.4cqw; width: auto; object-fit: contain; }
-        .sert-ttd-garis { height: 0.1cqw; background: #01072b; margin: 0.5cqw 0 0.6cqw; }
-        .sert-ttd-nama { font-size: 1.2cqw; line-height: 1.35; font-weight: 700; color: #01072b; }
-        .sert-ttd-jabatan { font-size: 0.9cqw; line-height: 1.4; color: #46464e; margin-top: 0.2cqw; }
 
         @media print {
           /* Lembarnya memang selebar kertasnya: karena semua ukuran di atas
@@ -207,9 +142,8 @@ export default function BootcampCertificate({
           body { background: #ffffff; }
           .sert-panggung { width: 297mm; }
 
-          /* Browser membuang warna latar saat mencetak kecuali diminta tegas.
-             Tanpa ini bingkai navy dan aksen emasnya hilang sama sekali, dan
-             yang tercetak cuma teks di atas kertas kosong. */
+          /* Tanpa ini peramban membuang latar dan gambar saat mencetak, dan
+             yang keluar cuma nama peserta di atas kertas kosong. */
           .sert-lembar, .sert-lembar * {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
@@ -220,78 +154,17 @@ export default function BootcampCertificate({
 
       <div className="sert-panggung">
         <div className="sert-lembar">
-          <div className="sert-bingkai-dalam" />
-          <span className="sert-sudut sert-sudut-kiri-atas" />
-          <span className="sert-sudut sert-sudut-kanan-atas" />
-          <span className="sert-sudut sert-sudut-kiri-bawah" />
-          <span className="sert-sudut sert-sudut-kanan-bawah" />
-
-          <div className="sert-isi">
-            <div className="sert-logo-baris">
-              {BOOTCAMP_EVENT.partners.map((partner) => (
-                <Image
-                  key={partner.name}
-                  src={partner.logo}
-                  alt={partner.name}
-                  width={220}
-                  height={60}
-                  priority
-                  className="sert-logo"
-                />
-              ))}
-            </div>
-
-            <h1 className={`${playfair.className} sert-judul`}>SERTIFIKAT</h1>
-            <p className="sert-nomor">Nomor: {nomor}</p>
-            <div className="sert-garis-judul" />
-
-            <p className="sert-pengantar">Diberikan kepada</p>
-            <p className={`${playfair.className} sert-nama`}>{nama}</p>
-            <div className="sert-garis-nama" />
-
-            <p className="sert-uraian">
-              atas partisipasinya sebagai <strong>Peserta</strong> dalam kegiatan{' '}
-              <strong>{BOOTCAMP_EVENT.title}</strong> yang diselenggarakan pada{' '}
-              <strong>
-                {BOOTCAMP_EVENT.dayName}, {BOOTCAMP_EVENT.date}
-              </strong>{' '}
-              bertempat di <strong>{BOOTCAMP_EVENT.location}</strong>.
-              <br />
-              {BOOTCAMP_EVENT.collaboration}.
-            </p>
-
-            <div className="sert-kaki">
-              <div className="sert-verifikasi">
-                <div
-                  className="sert-qr"
-                  /* QR dibuat di server oleh library qrcode dari URL sertifikat
-                     sendiri — tidak ada masukan pengguna yang ikut masuk ke markup ini. */
-                  dangerouslySetInnerHTML={{ __html: qrSvg }}
-                />
-                <p>
-                  Pindai untuk memverifikasi keaslian sertifikat ini.
-                  <br />
-                  {code}
-                </p>
-              </div>
-
-              <div className="sert-ttd-grup">
-                {PENANDATANGAN.map((orang) => (
-                  <div key={orang.jabatan} className="sert-ttd">
-                    <div className="sert-ttd-ruang">
-                      {orang.ttd && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={orang.ttd} alt={`Tanda tangan ${orang.nama}`} />
-                      )}
-                    </div>
-                    <div className="sert-ttd-garis" />
-                    <p className="sert-ttd-nama">{orang.nama}</p>
-                    <p className="sert-ttd-jabatan">{orang.jabatan}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          {/* Sengaja <img> polos, bukan next/image: berkas ini harus tampil utuh
+              saat dicetak, dan pemuatan bertahap next/image pernah menghasilkan
+              PDF dengan lembar yang masih kosong. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={TEMPLATE} alt="" aria-hidden="true" />
+          <p
+            className={`${barlow.className} sert-nama`}
+            style={{ top: `${topCqw.toFixed(3)}cqw`, fontSize: `${fontCqw.toFixed(3)}cqw` }}
+          >
+            {nama}
+          </p>
         </div>
       </div>
     </>
