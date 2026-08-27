@@ -121,6 +121,100 @@ export const courses: Course[] = [
     ],
   },
   {
+    slug: "paket-pembuka-strategi-bisnis-yoso-lukito",
+    title: "Paket Pembuka: 10 Video Strategi Bisnis Digital",
+    category: "Digital Marketing",
+    mentor: "Coach Yoso Lukito",
+    mentorTitle: "Mentor Bisnis & Digital Marketing | Founder Sekolah Digital Business Indonesia",
+    level: "Pemula",
+    durationHours: 2,
+    gradient: "from-emerald-600 to-teal-800",
+    icon: "▶️",
+    price: 199000,
+    originalPrice: 499000,
+    // Isi folder Drive paket ini seluruhnya juga ada di dalam "50 Video
+    // Strategi Bisnis" — dicek per checksum, 10 dari 10 berkas identik. Karena
+    // itu hubungan keduanya disebut terang-terangan di deskripsi, judul, dan
+    // daftar fitur. Pembeli yang belakangan menemukan kelas lengkapnya tidak
+    // boleh merasa baru diberi tahu saat itu.
+    description:
+      "Paket ini berisi 10 video pembuka dari kelas 50 Video Strategi Bisnis — total 2 jam 10 menit yang mencakup fondasi paling awal: kenapa bisnis perlu hadir online, cara menyusun konten media sosial yang mendapat like dan view, mengoptimalkan WhatsApp sebagai jalur closing, menyiapkan Instagram bisnis agar mudah ditemukan calon customer, sampai intisari dua buku bisnis rujukan. Cocok kalau kamu ingin mencoba gaya pengajaran dan materinya lebih dulu sebelum mengambil kelas lengkapnya yang berisi 54 video. Seluruh video di paket ini sudah termasuk di dalam kelas lengkap, jadi kalau nanti ingin melanjutkan, ambil kelas lengkapnya dan tidak perlu membeli paket ini lagi.",
+    learnPoints: [
+      "Memahami kenapa kehadiran online jadi penentu pertumbuhan bisnis hari ini.",
+      "Membangun mindset digital leadership sebelum mengeksekusi strategi.",
+      "Menyusun konten media sosial yang lebih mudah mendapat like dan view.",
+      "Mengoptimalkan WhatsApp sebagai jalur closing lewat call to action yang tepat.",
+      "Menyiapkan akun Instagram bisnis agar mudah ditemukan calon customer.",
+      "Menyerap intisari dua buku rujukan bisnis: Philip Kotler & Hermawan Kartajaya, dan The Four.",
+    ],
+    // Judul & durasi diambil dari berkas yang benar-benar ada di folder Drive,
+    // dirapikan dari nama uploadnya ("5. WA , Call To Action.mp4").
+    modules: [
+      { title: "Perkenalan E-Course", videoCount: 1, duration: "5 menit" },
+      { title: "Kenapa Online Penting untuk Bisnis Kita", videoCount: 1, duration: "10 menit" },
+      { title: "Agar Media Sosial Kita Banyak Like & View (Part 1)", videoCount: 1, duration: "23 menit" },
+      { title: "Agar Media Sosial Kita Banyak Like & View (Part 2)", videoCount: 1, duration: "18 menit" },
+      { title: "Mindset Digital Leadership", videoCount: 1, duration: "11 menit" },
+      { title: "WhatsApp & Call To Action", videoCount: 1, duration: "16 menit" },
+      { title: "Bikin Akun IG Mudah Dicari Calon Customer", videoCount: 1, duration: "20 menit" },
+      { title: "Cara Mengubah IG Pribadi ke Profesional", videoCount: 1, duration: "3 menit" },
+      { title: "Bedah Buku Philip Kotler & Hermawan Kartajaya", videoCount: 1, duration: "10 menit" },
+      { title: "Bedah Buku The Four", videoCount: 1, duration: "15 menit" },
+    ],
+    testimonials: [],
+    updated: "Agustus 2026",
+    // Folder Drive "10 E-course".
+    driveFileId: "1EeyIumfFtqnhjXMNiCeyDVAOA9KDYwgS",
+    mentorImage: "/bootcamp-image/coach-yoso.webp",
+    features: [
+      "10 Video Pembelajaran",
+      "Total 2 Jam 10 Menit",
+      "Bagian pembuka dari kelas 54 video",
+      "Akses Digital",
+      "Mentor: Coach Yoso Lukito",
+    ],
+  },
+  {
+    slug: "materi-ai-seo-yoso-lukito",
+    title: "Materi AI SEO: Agar Brand Ditemukan & Direkomendasikan AI",
+    badge: "Terbaru",
+    category: "Ebook",
+    mentor: "Coach Yoso Lukito",
+    mentorTitle: "Mentor Bisnis & Digital Marketing | Founder Sekolah Digital Business Indonesia",
+    level: "Menengah",
+    durationHours: 0,
+    gradient: "from-violet-600 to-fuchsia-800",
+    icon: "🤖",
+    price: 179000,
+    originalPrice: 449000,
+    description:
+      "Materi yang dipakai di Exclusive Bootcamp AI SEO Digital Marketing Bandung, dirangkum jadi satu ebook 19 halaman. Pembahasannya berangkat dari satu pergeseran: orang tidak lagi hanya mencari lewat mesin pencari, tapi juga bertanya ke AI — dan yang direkomendasikan AI adalah brand yang datanya terbaca sebagai entitas jelas. Dari situ materinya masuk ke cara membangun identitas digital brand, menyiapkan struktur data website, menulis konten dengan bahasa pertanyaan yang benar-benar ditanyakan orang, sampai memeriksa apakah AI sudah mengenal brand kamu. Ditutup dengan peta enam tahap yang bisa dijalankan berurutan.",
+    learnPoints: [
+      "Membangun identitas digital brand lewat Wikipedia, Wikidata, Google Knowledge Panel, dan Business Profile.",
+      "Memasang structured data di website agar isinya terbaca sebagai sumber tepercaya oleh AI.",
+      "Menulis konten dengan bahasa pertanyaan yang sering muncul, bukan menumpuk keyword.",
+      "Menyiapkan FAQ schema untuk Answer Engine Optimization.",
+      "Memeriksa apakah AI sudah mengenal brand kamu, lalu memperbesar authority-nya.",
+      "Menjalankan enam tahap AI SEO: riset, fondasi, on page, off page, analytics, sampai scale up.",
+    ],
+    modules: [
+      { title: "Materi AI SEO Bandung (19 halaman)", videoCount: 1, duration: "Ebook PDF" },
+    ],
+    testimonials: [],
+    updated: "Agustus 2026",
+    // Folder Drive "Materi AI SEO Bandung".
+    driveFileId: "1Ofl9Tyxf4tWFZlTkAzxnbN2B_-1X3Qu3",
+    mentorImage: "/bootcamp-image/coach-yoso.webp",
+    isEbook: true,
+    features: [
+      "Ebook PDF 19 Halaman",
+      "Materi Eksklusif Bootcamp Bandung",
+      "Peta 6 Tahap AI SEO",
+      "Akses Digital",
+      "Mentor: Coach Yoso Lukito",
+    ],
+  },
+  {
     slug: "3-ebook-praktis-bisnis-yoso-lukito",
     title: "3 Ebook Praktis untuk Membangun Bisnis & Meningkatkan Penjualan",
     category: "Ebook",
@@ -130,8 +224,8 @@ export const courses: Course[] = [
     durationHours: 0,
     gradient: "from-amber-500 to-orange-700",
     icon: "📚",
-    price: 5000,
-    originalPrice: 149000,
+    price: 119000,
+    originalPrice: 299000,
     description:
       "Tiga ebook ini dikhususkan untuk membantu kamu lebih memahami langkah penting dalam membangun dan mengembangkan bisnis di dunia digital. Ketiga ebook ini membahas membangun fondasi bisnis online, membuat hook yang mampu menarik perhatian calon pelanggan, hingga menyusun langkah yang lebih terarah untuk meningkatkan peluang penjualan. Materinya disampaikan dengan bahasa yang mudah dipahami, dilengkapi insight dan langkah praktis yang bisa langsung kamu sesuaikan dengan bisnis yang sedang dijalankan.",
     learnPoints: [
@@ -174,8 +268,8 @@ export const courses: Course[] = [
     durationHours: 0,
     gradient: "from-sky-600 to-blue-900",
     icon: "✍️",
-    price: 35000,
-    originalPrice: 250000,
+    price: 149000,
+    originalPrice: 375000,
     description:
       "Ebook ini berisi 50 formula copywriting yang dapat digunakan untuk berbagai kebutuhan pemasaran dan penjualan. Setiap formula dilengkapi dengan contoh, hook, CTA, serta AI prompt yang bisa membantu kamu menyusun copy dengan lebih cepat dan terarah. Materinya dapat diterapkan untuk berbagai kebutuhan, mulai dari konten media sosial, iklan, promosi produk, hingga landing page. Pembahasannya disusun secara praktis agar lebih mudah dipahami, dipilih sesuai kebutuhan, dan langsung dicoba untuk bisnis yang sedang dijalankan.",
     learnPoints: [
