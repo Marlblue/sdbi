@@ -388,7 +388,7 @@ export default async function CourseDetailPage({
                       track the summary's padding + circle + gap at each breakpoint. */}
                   <div className="px-4 sm:px-6 pb-4 sm:pb-6 pl-16 sm:pl-20 text-sm text-[#6B7280]">
                     {course.isEbook
-                      ? 'Dibaca online di Google Drive memakai akun Google yang Anda daftarkan, dari HP maupun laptop. Filenya tidak bisa diunduh atau dicetak, tapi bisa dibuka kapan saja lewat tautan akses Anda selama masa akses berjalan.'
+                      ? 'Dibaca online di Google Drive memakai akun Google yang Anda daftarkan, dari HP maupun laptop, dan bisa dibuka kapan saja lewat tautan akses Anda selama masa akses berjalan.'
                       : `Materi disampaikan dalam ${module.videoCount} video terstruktur dengan studi kasus praktis yang bisa langsung diterapkan pada bisnis Anda.`}
                   </div>
                 </details>
