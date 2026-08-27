@@ -40,6 +40,11 @@ export interface Course {
    * satu grant ke folder ini otomatis mencakup semua video di dalamnya.
    */
   driveFileId: string;
+  /**
+   * Termasuk hadiah bootcamp: bisa ditukar gratis oleh peserta memakai nomor
+   * sertifikatnya, lewat formulir di halaman detail kelas ini.
+   */
+  bootcampGift?: boolean;
   /** Cover image path (public/). Kalau diisi, dipakai menggantikan gradient+icon di catalog & detail page. */
   image?: string;
   /** Foto mentor (public/). Kalau diisi, dipakai menggantikan avatar inisial di bagian mentor detail page. */
@@ -122,6 +127,7 @@ export const courses: Course[] = [
   },
   {
     slug: "paket-pembuka-strategi-bisnis-yoso-lukito",
+    bootcampGift: true,
     title: "Paket Pembuka: 10 Video Strategi Bisnis Digital",
     category: "Digital Marketing",
     mentor: "Coach Yoso Lukito",
@@ -129,6 +135,7 @@ export const courses: Course[] = [
     level: "Pemula",
     durationHours: 2,
     gradient: "from-emerald-600 to-teal-800",
+    image: "/ecourse/10-video.png",
     icon: "▶️",
     price: 199000,
     originalPrice: 499000,
@@ -176,6 +183,7 @@ export const courses: Course[] = [
   },
   {
     slug: "materi-ai-seo-yoso-lukito",
+    bootcampGift: true,
     title: "Materi AI SEO: Agar Brand Ditemukan & Direkomendasikan AI",
     badge: "Terbaru",
     category: "Ebook",
@@ -184,6 +192,7 @@ export const courses: Course[] = [
     level: "Menengah",
     durationHours: 0,
     gradient: "from-violet-600 to-fuchsia-800",
+    image: "/ecourse/materi-ai.png",
     icon: "🤖",
     price: 179000,
     originalPrice: 449000,
@@ -216,6 +225,7 @@ export const courses: Course[] = [
   },
   {
     slug: "3-ebook-praktis-bisnis-yoso-lukito",
+    bootcampGift: true,
     title: "3 Ebook Praktis untuk Membangun Bisnis & Meningkatkan Penjualan",
     category: "Ebook",
     mentor: "Coach Yoso Lukito",

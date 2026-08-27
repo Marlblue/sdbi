@@ -7,6 +7,7 @@ import Footer from "../../components/Footer";
 import AnimateOnScroll from "../../components/AnimateOnScroll";
 import BuyCourseButton from "../../components/BuyCourseButton";
 import PaymentSuccessDialog from "../../components/PaymentSuccessDialog";
+import ClaimBootcampGift from "../../components/ClaimBootcampGift";
 import {
   getAllCourses,
   getCourseBySlug,
@@ -75,10 +76,13 @@ export default async function CourseDetailPage({
   // into the bonus they actually are.
   const ebookSummary =
     bonusCount > 0 ? `${mainCount} Ebook + ${bonusCount} Bonus` : `${mainCount} Ebook Eksklusif`;
+  // "Anda terima" keliru dua kali: pembeli tidak menerima berkas apa pun, dan
+  // folder Drive-nya disetel tanpa izin unduh lewat disableViewerDownloads().
+  // Yang dibeli adalah akses baca, jadi itu yang disebut.
   const ebookListSubtitle =
     bonusCount > 0
-      ? `${course.modules.length} file PDF yang akan Anda terima setelah pembayaran dikonfirmasi, termasuk ${bonusCount} ebook bonus.`
-      : "File PDF yang akan Anda terima setelah pembayaran dikonfirmasi.";
+      ? `${course.modules.length} file PDF yang bisa Anda baca begitu pembayaran dikonfirmasi, termasuk ${bonusCount} ebook bonus.`
+      : "File PDF yang bisa Anda baca begitu pembayaran dikonfirmasi.";
   const discount = discountPercent(course.price, course.originalPrice);
   const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
   const whatsappHref = `https://wa.me/6285211436032?text=${encodeURIComponent(
@@ -295,6 +299,8 @@ export default async function CourseDetailPage({
                   </div>
                 </div>
 
+                {course.bootcampGift && <ClaimBootcampGift slug={course.slug} />}
+
                 <div className="pt-6 border-t border-gray-100">
                   <p className="text-center text-xs font-bold text-[#6B7280] uppercase tracking-wider">
                     Pembayaran aman via transfer bank &amp; e-wallet
@@ -382,7 +388,7 @@ export default async function CourseDetailPage({
                       track the summary's padding + circle + gap at each breakpoint. */}
                   <div className="px-4 sm:px-6 pb-4 sm:pb-6 pl-16 sm:pl-20 text-sm text-[#6B7280]">
                     {course.isEbook
-                      ? 'File PDF siap unduh, bisa dibaca langsung dari HP maupun laptop.'
+                      ? 'Dibaca online di Google Drive memakai akun Google yang Anda daftarkan, dari HP maupun laptop. Filenya tidak bisa diunduh atau dicetak, tapi bisa dibuka kapan saja lewat tautan akses Anda selama masa akses berjalan.'
                       : `Materi disampaikan dalam ${module.videoCount} video terstruktur dengan studi kasus praktis yang bisa langsung diterapkan pada bisnis Anda.`}
                   </div>
                 </details>

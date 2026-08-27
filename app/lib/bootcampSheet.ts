@@ -39,6 +39,21 @@ export const HEADER_KODE_SERTIFIKAT = 'Kode Sertifikat';
 export const HEADER_NOMOR_SERTIFIKAT = 'Nomor Sertifikat';
 export const HEADER_SERTIFIKAT_TERKIRIM = 'Sertifikat Terkirim';
 
+/**
+ * Kolom klaim hadiah bootcamp. Dibuat hanya saat ada peserta yang benar-benar
+ * menukarkan kode sertifikatnya, dengan alasan yang sama seperti kolom
+ * sertifikat: sheet panitia tidak boleh melebar cuma karena ada yang membuka
+ * halaman e-course.
+ *
+ * `Email Klaim` mengikat satu kode ke satu email pada penukaran pertama. Kode
+ * dikirim lewat WhatsApp ke satu orang, jadi kalau kode yang sama datang
+ * dengan email berbeda, yang lebih mungkin terjadi adalah kodenya diteruskan
+ * — bukan peserta yang sama berganti alamat.
+ */
+export const HEADER_EMAIL_KLAIM = 'Email Klaim';
+export const HEADER_HADIAH_DIKLAIM = 'Hadiah Diklaim';
+export const HEADER_WAKTU_KLAIM = 'Waktu Klaim';
+
 export interface Registrant {
   /** Nomor baris di sheet (1-based, sudah termasuk baris header). */
   rowNumber: number;
@@ -53,6 +68,10 @@ export interface Registrant {
   kodeSertifikat: string;
   nomorSertifikat: string;
   sertifikatTerkirim: string;
+  /** Kosong selama kolom klaim hadiah belum ada di sheet. */
+  emailKlaim: string;
+  /** Slug e-course yang sudah ditukarkan, dipisah koma. */
+  hadiahDiklaim: string;
 }
 
 interface SheetContext {
@@ -279,6 +298,30 @@ function findCertificateColumns(context: SheetContext): CertificateColumns | nul
   return { kode, nomor, terkirim };
 }
 
+interface ClaimColumns {
+  email: number;
+  hadiah: number;
+  waktu: number;
+}
+
+/** Kolom klaim kalau ketiganya SUDAH ada, tanpa pernah membuatnya. */
+function findClaimColumns(context: SheetContext): ClaimColumns | null {
+  const email = findColumn(context, normalizeHeader(HEADER_EMAIL_KLAIM));
+  const hadiah = findColumn(context, normalizeHeader(HEADER_HADIAH_DIKLAIM));
+  const waktu = findColumn(context, normalizeHeader(HEADER_WAKTU_KLAIM));
+  if (email === null || hadiah === null || waktu === null) return null;
+  return { email, hadiah, waktu };
+}
+
+async function ensureClaimColumns(context: SheetContext): Promise<ClaimColumns> {
+  const [email, hadiah, waktu] = await ensureColumns(context, [
+    HEADER_EMAIL_KLAIM,
+    HEADER_HADIAH_DIKLAIM,
+    HEADER_WAKTU_KLAIM,
+  ]);
+  return { email, hadiah, waktu };
+}
+
 function cell(row: string[], index: number): string {
   return String(row[index] ?? '').trim();
 }
@@ -295,6 +338,7 @@ async function readAll(): Promise<{
   const statusCol = requireColumn(context, HEADER_STATUS_PREFIX, 'Status Pembayaran');
   const ticketColumns = await ensureTicketColumns(context);
   const certColumns = findCertificateColumns(context);
+  const claimColumns = findClaimColumns(context);
 
   const registrants: Registrant[] = [];
   context.rows.forEach((row, offset) => {
@@ -318,6 +362,8 @@ async function readAll(): Promise<{
       kodeSertifikat: certColumns ? cell(row, certColumns.kode) : '',
       nomorSertifikat: certColumns ? cell(row, certColumns.nomor) : '',
       sertifikatTerkirim: certColumns ? cell(row, certColumns.terkirim) : '',
+      emailKlaim: claimColumns ? cell(row, claimColumns.email) : '',
+      hadiahDiklaim: claimColumns ? cell(row, claimColumns.hadiah) : '',
     });
   });
 
@@ -556,6 +602,45 @@ export async function markCertificateSent(rowNumber: number, at: Date = new Date
     range: `${context.tab}!${columnLetter(certColumns.terkirim)}${rowNumber}`,
     valueInputOption: 'RAW',
     requestBody: { values: [[formatJakarta(at)]] },
+  });
+  invalidateRegistrantSnapshot();
+}
+
+/**
+ * Mencatat satu penukaran hadiah: mengikat email ke kode (sekali, pada
+ * penukaran pertama) dan menambahkan slug ke daftar yang sudah ditukarkan.
+ *
+ * Daftar slug ditulis utuh setiap kali, bukan ditambahkan di ujung sel, supaya
+ * satu penukaran yang gagal separuh jalan tidak meninggalkan sel berisi koma
+ * menggantung yang harus dibersihkan tangan.
+ */
+export async function saveGiftClaim(
+  rowNumber: number,
+  email: string,
+  slugs: string[],
+  at: Date = new Date()
+): Promise<void> {
+  const context = await loadContext();
+  const claim = await ensureClaimColumns(context);
+  await context.sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId: context.spreadsheetId,
+    requestBody: {
+      valueInputOption: 'RAW',
+      data: [
+        {
+          range: `${context.tab}!${columnLetter(claim.email)}${rowNumber}`,
+          values: [[email]],
+        },
+        {
+          range: `${context.tab}!${columnLetter(claim.hadiah)}${rowNumber}`,
+          values: [[slugs.join(', ')]],
+        },
+        {
+          range: `${context.tab}!${columnLetter(claim.waktu)}${rowNumber}`,
+          values: [[formatJakarta(at)]],
+        },
+      ],
+    },
   });
   invalidateRegistrantSnapshot();
 }

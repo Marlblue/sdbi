@@ -117,6 +117,18 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                 ) : (
                   <span className="text-6xl">{course.icon}</span>
                 )}
+                {/* Sudut kanan, karena sudut kiri sudah dipakai badge produk.
+                    Warnanya sengaja beda dari navy dan oranye di kartu ini: ini
+                    bukan label promosi, tapi penanda bahwa peserta bootcamp tidak
+                    perlu membayarnya — dan itu harus terbaca sekilas dari daftar,
+                    bukan setelah membuka halamannya satu per satu. */}
+                {course.bootcampGift && (
+                  <div className="absolute top-4 right-4">
+                    <span className="px-3 py-1 rounded-full font-semibold text-xs uppercase tracking-wider shadow-sm bg-emerald-600 text-white">
+                      Hadiah Bootcamp
+                    </span>
+                  </div>
+                )}
                 {course.badge && (
                   <div className="absolute top-4 left-4">
                     <span
