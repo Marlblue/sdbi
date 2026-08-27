@@ -35,7 +35,7 @@ export function buildCertificateMessage(
     `mendapatkan akses materi hadiah.\n\n` +
     `Semoga ilmu dan materi yang diperoleh dapat diimplementasikan serta ` +
     `membawa manfaat dan keberkahan.\n\n` +
-    `Sampai bertemu di program berikutnya.\n\n\n` +
+    `Kami menantikan kesempatan untuk kembali belajar bersama di program berikutnya.\n\n\n` +
     `_Jazakumullahu khairan._`
   );
 }
