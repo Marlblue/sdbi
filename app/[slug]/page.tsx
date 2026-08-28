@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { PortableText, type PortableTextComponents } from "@portabletext/react";
-import { getAllArticles, getArticleBySlug, formatTanggal, getLatestArticles, type ArticleFaq } from "../lib/articles";
+import { getAllArticles, getArticleBySlug, formatTanggal, formatWaktuRelatif, getLatestArticles, type ArticleFaq } from "../lib/articles";
 import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
+import TanggalArtikel from "../components/TanggalArtikel";
 
 export const revalidate = 3600;
 
@@ -117,8 +118,9 @@ export default async function ArticlePage({
             <h1 className="text-2xl md:text-4xl font-bold text-white leading-snug">
               {article.title}
             </h1>
-            <p className="text-xs text-gray-300 uppercase tracking-wider mt-5">
-              {formatTanggal(article.date)} &middot; {article.readTime}
+            <p className="text-xs text-gray-300 mt-5">
+              <TanggalArtikel date={article.date} relatifAwal={formatWaktuRelatif(article.date)} />
+              {" "}&middot; <span className="uppercase tracking-wider">{article.readTime}</span>
             </p>
           </div>
         </div>

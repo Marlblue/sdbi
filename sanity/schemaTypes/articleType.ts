@@ -1,4 +1,5 @@
 import { defineField, defineType } from 'sanity'
+import { KATEGORI_ARTIKEL } from '../../app/lib/kategoriArtikel'
 
 export const articleType = defineType({
   name: 'article',
@@ -47,7 +48,14 @@ export const articleType = defineType({
       name: 'category',
       title: 'Kategori',
       type: 'string',
-      initialValue: 'Uncategorized',
+      // Daftar tertutup supaya chip filter di /blog selalu punya isi. Artikel
+      // lama yang masih 'Uncategorized' tetap tersimpan dan tampil di "Semua",
+      // tinggal dipilih ulang kategorinya lewat dropdown ini.
+      options: {
+        list: KATEGORI_ARTIKEL.map((kategori) => ({ title: kategori, value: kategori })),
+      },
+      description: 'Menentukan artikel ini muncul di filter kategori mana pada halaman /blog.',
+      initialValue: 'Digital Marketing',
     }),
     defineField({
       name: 'tags',

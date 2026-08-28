@@ -1,5 +1,8 @@
 import type { PortableTextBlock } from "@portabletext/react";
 import { sanityFetch } from "@/sanity/lib/fetch";
+import { KATEGORI_DEFAULT } from "./kategoriArtikel";
+
+export { formatTanggal, formatTanggalPanjang, formatWaktuRelatif } from "./tanggal";
 
 export type ArticleFaq = {
   question: string;
@@ -41,9 +44,20 @@ const LIST_FIELDS = /* groq */ `
   date,
   excerpt,
   "image": image.asset->url,
-  "category": coalesce(category, "Uncategorized"),
+  "category": coalesce(category, "${KATEGORI_DEFAULT}"),
   "tags": coalesce(tags, []),
   "readTime": coalesce(readTime, "5 MENIT BACA"),
+`;
+
+// Setiap filter mati sendiri saat parameternya null, jadi satu query ini
+// melayani daftar polos, hasil pencarian, filter kategori, dan filter tag.
+// Perbandingan di-lower() supaya data lama ("news" vs "News") tetap kena.
+const ARTICLE_FILTER = /* groq */ `
+  _type == "article"
+  && defined(slug.current)
+  && (!defined($kategori) || lower(coalesce(category, "")) == lower($kategori))
+  && (!defined($tag) || count(tags[lower(@) == lower($tag)]) > 0)
+  && (!defined($q) || title match $q || excerpt match $q || category match $q || count(tags[@ match $q]) > 0)
 `;
 
 const ALL_ARTICLES_QUERY = /* groq */ `
@@ -54,10 +68,10 @@ const ALL_ARTICLES_QUERY = /* groq */ `
 
 const PAGINATED_ARTICLES_QUERY = /* groq */ `
   {
-    "items": *[_type == "article" && defined(slug.current)] | order(date desc) [$start...$end] {
+    "items": *[${ARTICLE_FILTER}] | order(date desc) [$start...$end] {
       ${LIST_FIELDS}
     },
-    "total": count(*[_type == "article" && defined(slug.current)])
+    "total": count(*[${ARTICLE_FILTER}])
   }
 `;
 
@@ -77,7 +91,28 @@ export type PaginatedArticles = {
   total: number;
 };
 
+export type ArticleFilter = {
+  q?: string;
+  kategori?: string;
+  tag?: string;
+};
+
 export const ARTICLES_PER_PAGE = 9;
+
+/**
+ * `match` memperlakukan spasi sebagai "semua kata harus ada" dan `*` sebagai
+ * wildcard, jadi tiap kata diberi akhiran `*` agar "digital mark" sudah
+ * menemukan "Digital Marketing". Karakter kutip dan wildcard milik pengguna
+ * dibuang supaya tidak merusak pola.
+ */
+export function buildMatchPattern(q: string): string | null {
+  const kata = q
+    .replace(/["*]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (kata.length === 0) return null;
+  return kata.map((k) => `${k}*`).join(" ");
+}
 
 export async function getAllArticles(): Promise<ArticleListItem[]> {
   return sanityFetch<ArticleListItem[]>(ALL_ARTICLES_QUERY);
@@ -85,11 +120,17 @@ export async function getAllArticles(): Promise<ArticleListItem[]> {
 
 export async function getPaginatedArticles(
   page: number,
+  filter: ArticleFilter = {},
   pageSize: number = ARTICLES_PER_PAGE
 ): Promise<PaginatedArticles> {
   const start = (page - 1) * pageSize;
-  const end = start + pageSize;
-  return sanityFetch<PaginatedArticles>(PAGINATED_ARTICLES_QUERY, { start, end });
+  return sanityFetch<PaginatedArticles>(PAGINATED_ARTICLES_QUERY, {
+    start,
+    end: start + pageSize,
+    kategori: filter.kategori ?? null,
+    tag: filter.tag ?? null,
+    q: filter.q ? buildMatchPattern(filter.q) : null,
+  });
 }
 
 export async function getArticleBySlug(slug: string): Promise<Article | undefined> {
@@ -100,33 +141,4 @@ export async function getArticleBySlug(slug: string): Promise<Article | undefine
 export async function getLatestArticles(count: number): Promise<ArticleListItem[]> {
   const articles = await getAllArticles();
   return articles.slice(0, count);
-}
-
-export async function getArticlesByTag(tag: string): Promise<ArticleListItem[]> {
-  const normalized = tag.trim().toLowerCase();
-  const articles = await getAllArticles();
-  return articles.filter((a) => a.tags.some((t) => t.trim().toLowerCase() === normalized));
-}
-
-export async function getPaginatedArticlesByTag(
-  tag: string,
-  page: number,
-  pageSize: number = ARTICLES_PER_PAGE
-): Promise<PaginatedArticles> {
-  const articles = await getArticlesByTag(tag);
-  const start = (page - 1) * pageSize;
-  return {
-    items: articles.slice(start, start + pageSize),
-    total: articles.length,
-  };
-}
-
-export function formatTanggal(dateStr: string): string {
-  const bulanMap: Record<string, string> = {
-    "01": "JAN", "02": "FEB", "03": "MAR", "04": "APR",
-    "05": "MEI", "06": "JUN", "07": "JUL", "08": "AGU",
-    "09": "SEP", "10": "OKT", "11": "NOV", "12": "DES",
-  };
-  const [y, m, d] = dateStr.split("-");
-  return `${parseInt(d, 10)} ${bulanMap[m]} ${y}`;
 }
