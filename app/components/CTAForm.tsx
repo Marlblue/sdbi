@@ -231,11 +231,19 @@ export default function CTAForm() {
                         {/* Plain <img> on purpose. next/image would need
                             flagcdn.com in remotePatterns, and would route a
                             20x14 SVG through /_next/image — a request per flag
-                            for something already smaller than the round trip. */}
+                            for something already smaller than the round trip.
+                            loading="lazy" is what keeps it off the critical
+                            path: without it React emits a <link rel="preload">
+                            for this flag into <head>, so the very first page
+                            load paid a DNS + TCP + TLS handshake to a third
+                            party for a 700-byte image sitting far below the
+                            fold. */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={`https://flagcdn.com/${selectedCountry.iso2.toLowerCase()}.svg`}
                           alt={selectedCountry.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-5 h-3.5 object-cover rounded-sm shrink-0"
                         />
                         <span>+{selectedCountry.dial}</span>
@@ -268,6 +276,8 @@ export default function CTAForm() {
                               <img
                                 src={`https://flagcdn.com/${c.iso2.toLowerCase()}.svg`}
                                 alt={c.name}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-5 h-3.5 object-cover rounded-sm shrink-0"
                               />
                               <span className="flex-1 truncate text-gray-700">{c.name}</span>
