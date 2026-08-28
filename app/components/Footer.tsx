@@ -141,11 +141,14 @@ export default function Footer() {
               ©2026 Sekolah Digital Bisnis Indonesia (SDBI). Hak cipta dilindungi.
             </p>
             <div className="flex gap-6">
-              <Link href="#" className="text-gray-400 hover:text-white transition-colors text-xs">
+              <Link href="/kebijakan-privasi" className="text-gray-400 hover:text-white transition-colors text-xs">
                 Kebijakan Privasi
               </Link>
-              <Link href="#" className="text-gray-400 hover:text-white transition-colors text-xs">
+              <Link href="/syarat-ketentuan" className="text-gray-400 hover:text-white transition-colors text-xs">
                 Syarat & Ketentuan
+              </Link>
+              <Link href="/kebijakan-pengembalian" className="text-gray-400 hover:text-white transition-colors text-xs">
+                Kebijakan Pengembalian
               </Link>
             </div>
           </div>
