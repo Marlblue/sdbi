@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
  * Formulir penukaran hadiah bootcamp, dipasang di kartu pembelian halaman
@@ -13,6 +13,13 @@ import { useState } from 'react';
  *
  * Tertutup secara bawaan: pengunjung biasa hanya melihat satu baris teks, bukan
  * dua kolom isian yang tidak bisa dia isi.
+ *
+ * Formulirnya sendiri tampil sebagai popup, bukan mekar di dalam kartu beli —
+ * dulu ia mekar tepat di bawah tombol "Beli Sekarang", dan itu pernah membuat
+ * pembeli mengira penukaran ini bagian dari alur beli lalu benar-benar
+ * membayar untuk sesuatu yang seharusnya gratis (satu order sampai harus
+ * di-refund). Popup + kalimat "bukan bagian dari pembelian" di dalamnya
+ * memisahkan dua alur ini dengan jelas.
  */
 
 const WHATSAPP_PANITIA =
@@ -45,6 +52,31 @@ export default function ClaimBootcampGift({
   const [kode, setKode] = useState(kodeAwal ?? '');
   const [email, setEmail] = useState('');
   const [keadaan, setKeadaan] = useState<Keadaan>({ tahap: 'diam' });
+  const kodeInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!terbuka) return;
+
+    kodeInputRef.current?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTerbuka(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+
+    // Sama seperti PaymentSuccessDialog: kunci scroll halaman di belakang dan
+    // sembunyikan tombol WhatsApp mengambang, supaya popup ini tidak berebut
+    // sentuhan dengan elemen lain di layar sempit.
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('modal-open');
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      document.body.classList.remove('modal-open');
+    };
+  }, [terbuka]);
 
   async function kirim(e: React.FormEvent) {
     e.preventDefault();
@@ -94,80 +126,120 @@ export default function ClaimBootcampGift({
 
   return (
     <div className="mt-6 pt-6 border-t border-gray-100">
-      {!terbuka ? (
-        <button
-          type="button"
-          onClick={() => setTerbuka(true)}
-          className="w-full rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-left transition-colors hover:bg-emerald-100/70"
+      <button
+        type="button"
+        onClick={() => setTerbuka(true)}
+        className="w-full rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-left transition-colors hover:bg-emerald-100/70"
+      >
+        <span className="block text-xs font-semibold uppercase tracking-wider text-emerald-700 mb-1">
+          Hadiah Bootcamp
+        </span>
+        <span className="block text-sm font-bold text-emerald-900">
+          Peserta bootcamp? Tukarkan gratis
+        </span>
+        <span className="block text-xs text-emerald-800/80 mt-1 leading-relaxed">
+          Pakai nomor sertifikat dari pesan WhatsApp panitia.
+        </span>
+        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 mt-2">
+          Klik di sini untuk menukarkan
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </span>
+      </button>
+
+      {terbuka && (
+        <div
+          className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center bg-[#0A1E3F]/60 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="klaim-hadiah-title"
+          onClick={() => setTerbuka(false)}
         >
-          <span className="block text-xs font-semibold uppercase tracking-wider text-emerald-700 mb-1">
-            Hadiah Bootcamp
-          </span>
-          <span className="block text-sm font-bold text-emerald-900">
-            Peserta bootcamp? Tukarkan gratis
-          </span>
-          <span className="block text-xs text-emerald-800/80 mt-1 leading-relaxed">
-            Pakai nomor sertifikat dari pesan WhatsApp panitia.
-          </span>
-        </button>
-      ) : (
-        <form onSubmit={kirim}>
-          <p className="text-sm font-bold text-[#0A1E3F] mb-1">Tukarkan Hadiah Bootcamp</p>
-          <p className="text-xs text-[#6B7280] leading-relaxed mb-4">
-            Masukkan nomor sertifikat dari pesan WhatsApp panitia. Materinya dibuka lewat akun
-            Google, jadi isi email Google yang Anda pakai.
-          </p>
-
-          <label className="block text-xs font-medium text-[#6B7280] mb-1" htmlFor="kode-sertifikat">
-            Nomor sertifikat
-          </label>
-          <input
-            id="kode-sertifikat"
-            value={kode}
-            onChange={(e) => setKode(e.target.value)}
-            required
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="SERT-XXXXXXXX"
-            className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-[#F5821F]/40 focus:border-[#F5821F]"
-          />
-
-          <label className="block text-xs font-medium text-[#6B7280] mb-1" htmlFor="email-klaim">
-            Email Google
-          </label>
-          <input
-            id="email-klaim"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            autoComplete="email"
-            placeholder="nama@gmail.com"
-            className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-[#F5821F]/40 focus:border-[#F5821F]"
-          />
-
-          {keadaan.tahap === 'gagal' && (
-            <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 mb-4">
-              <p className="text-sm text-red-800 leading-relaxed">{keadaan.pesan}</p>
-              <a
-                href={WHATSAPP_PANITIA}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-red-900 underline underline-offset-2 font-medium"
-              >
-                Hubungi panitia
-              </a>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={keadaan.tahap === 'kirim'}
-            className="w-full bg-[#0A1E3F] text-white py-3.5 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          <div
+            className="w-full max-w-sm bg-white rounded-3xl p-6 sm:p-8 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
           >
-            {keadaan.tahap === 'kirim' ? 'Memproses…' : 'Tukarkan Sekarang'}
-          </button>
-        </form>
+            <div className="flex items-start justify-between gap-3 mb-1">
+              <p id="klaim-hadiah-title" className="text-sm font-bold text-[#0A1E3F]">
+                Tukarkan Hadiah Bootcamp
+              </p>
+              <button
+                type="button"
+                onClick={() => setTerbuka(false)}
+                aria-label="Tutup"
+                className="shrink-0 -mt-1 -mr-1 p-1.5 rounded-lg text-[#6B7280] hover:bg-gray-100 hover:text-[#0A1E3F] transition-colors"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            {/* Baris ini yang membedakan popup ini dari alur beli — jelas
+                tertulis supaya tidak lagi ada yang membayar untuk sesuatu
+                yang seharusnya gratis. */}
+            <p className="text-xs font-semibold text-emerald-700 mb-3">
+              Gratis untuk peserta bootcamp, bukan bagian dari pembelian kelas ini.
+            </p>
+            <p className="text-xs text-[#6B7280] leading-relaxed mb-4">
+              Masukkan nomor sertifikat dari pesan WhatsApp panitia. Materinya dibuka lewat akun
+              Google, jadi isi email Google yang Anda pakai.
+            </p>
+
+            <form onSubmit={kirim}>
+              <label className="block text-xs font-medium text-[#6B7280] mb-1" htmlFor="kode-sertifikat">
+                Nomor sertifikat
+              </label>
+              <input
+                id="kode-sertifikat"
+                ref={kodeInputRef}
+                value={kode}
+                onChange={(e) => setKode(e.target.value)}
+                required
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="SERT-XXXXXXXX"
+                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-[#F5821F]/40 focus:border-[#F5821F]"
+              />
+
+              <label className="block text-xs font-medium text-[#6B7280] mb-1" htmlFor="email-klaim">
+                Email Google
+              </label>
+              <input
+                id="email-klaim"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+                placeholder="nama@gmail.com"
+                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-[#F5821F]/40 focus:border-[#F5821F]"
+              />
+
+              {keadaan.tahap === 'gagal' && (
+                <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 mb-4">
+                  <p className="text-sm text-red-800 leading-relaxed">{keadaan.pesan}</p>
+                  <a
+                    href={WHATSAPP_PANITIA}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-red-900 underline underline-offset-2 font-medium"
+                  >
+                    Hubungi panitia
+                  </a>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={keadaan.tahap === 'kirim'}
+                className="w-full bg-[#0A1E3F] text-white py-3.5 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {keadaan.tahap === 'kirim' ? 'Memproses…' : 'Tukarkan Sekarang'}
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

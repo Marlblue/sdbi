@@ -239,6 +239,19 @@ export default async function CourseDetailPage({
                   </div>
                 </div>
 
+                {/* Above the buy button on purpose: bootcamp participants who
+                    land here to redeem their free gift were never scrolling
+                    past the whole feature list to find it — the banner used
+                    to sit right before the payment note, at the very bottom
+                    of the card. Now it's the first thing in the card besides
+                    the price, so it can't be missed without needing to make
+                    it visually louder than "Beli Sekarang". */}
+                {course.bootcampGift && (
+                  <div className="mb-6">
+                    <ClaimBootcampGift slug={course.slug} kodeAwal={klaim ?? null} />
+                  </div>
+                )}
+
                 {checkoutEnabled ? (
                   <div className="mb-6">
                     {/* Only the order page's reorder links carry ?isi=ulang, so
@@ -305,10 +318,6 @@ export default async function CourseDetailPage({
                     Update Terbaru: {course.updated}
                   </div>
                 </div>
-
-                {course.bootcampGift && (
-                  <ClaimBootcampGift slug={course.slug} kodeAwal={klaim ?? null} />
-                )}
 
                 <div className="pt-6 border-t border-gray-100">
                   <p className="text-center text-xs font-bold text-[#6B7280] uppercase tracking-wider">
