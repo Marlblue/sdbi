@@ -65,15 +65,22 @@ const ARTICLE_FILTER = /* groq */ `
   && (!defined($q) || title match $q || excerpt match $q || category match $q || count(tags[@ match $q]) > 0)
 `;
 
+// `date` hanya menyimpan tanggal, tanpa jam, jadi dua artikel yang terbit di
+// hari yang sama seri dan Sanity mengurutkan sisanya sesuka hati: unggahan
+// paling baru bisa mendarat di bawah yang lebih lama. `_createdAt` memecah
+// seri itu memakai urutan unggah sungguhan. Bukan `_updatedAt`, karena
+// menyunting artikel lama akan melemparnya ke atas.
+const ARTICLE_ORDER = /* groq */ `order(date desc, _createdAt desc)`;
+
 const ALL_ARTICLES_QUERY = /* groq */ `
-  *[_type == "article" && defined(slug.current)] | order(date desc) {
+  *[_type == "article" && defined(slug.current)] | ${ARTICLE_ORDER} {
     ${LIST_FIELDS}
   }
 `;
 
 const PAGINATED_ARTICLES_QUERY = /* groq */ `
   {
-    "items": *[${ARTICLE_FILTER}] | order(date desc) [$start...$end] {
+    "items": *[${ARTICLE_FILTER}] | ${ARTICLE_ORDER} [$start...$end] {
       ${LIST_FIELDS}
     },
     "total": count(*[${ARTICLE_FILTER}])
