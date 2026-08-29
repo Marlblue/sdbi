@@ -11,19 +11,21 @@ import { formatTanggalPanjang, formatWaktuRelatif } from "../lib/tanggal";
  */
 export default function TanggalArtikel({
   date,
+  publishedAt,
   relatifAwal,
 }: {
   date: string;
+  publishedAt?: string;
   relatifAwal: string;
 }) {
   const [relatif, setRelatif] = useState(relatifAwal);
 
   useEffect(() => {
-    const perbarui = () => setRelatif(formatWaktuRelatif(date));
+    const perbarui = () => setRelatif(formatWaktuRelatif(date, publishedAt));
     perbarui();
     const id = setInterval(perbarui, 60_000);
     return () => clearInterval(id);
-  }, [date]);
+  }, [date, publishedAt]);
 
   return (
     <>

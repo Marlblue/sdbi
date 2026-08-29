@@ -39,17 +39,44 @@ export function formatTanggalPanjang(dateStr: string): string {
   return `${hari} ${BULAN_PANJANG[bulan - 1]} ${tahun}`;
 }
 
-/** Instant tengah malam WIB dari sebuah tanggal, dalam epoch ms. */
-export function waktuTerbit(dateStr: string): number | null {
+/** Tanggal WIB (YYYY-MM-DD) dari sebuah instant epoch ms. */
+function tanggalWib(instant: number): string {
+  return new Date(instant + OFFSET_WIB).toISOString().slice(0, 10);
+}
+
+/**
+ * Instant terbit sebuah artikel, dalam epoch ms.
+ *
+ * Dasarnya tengah malam WIB dari field Tanggal. `publishedAt` (diisi dari
+ * `_updatedAt` Sanity) menyimpan jam sungguhan, jadi artikel yang baru diunggah
+ * siang hari tidak langsung terbaca "12 jam lalu". Timestamp itu ikut berubah
+ * tiap kali dokumennya disunting, jadi cuma dipakai kalau masih jatuh di hari
+ * yang sama dengan field Tanggal: menyunting artikel lama karenanya tidak
+ * membuatnya muncul sebagai "baru saja".
+ */
+export function waktuTerbit(dateStr: string, publishedAt?: string | null): number | null {
   const bagian = pecahTanggal(dateStr);
   if (!bagian) return null;
   const [tahun, bulan, hari] = bagian;
-  return Date.UTC(tahun, bulan - 1, hari) - OFFSET_WIB;
+  const tengahMalam = Date.UTC(tahun, bulan - 1, hari) - OFFSET_WIB;
+
+  if (publishedAt) {
+    const instant = Date.parse(publishedAt);
+    if (!Number.isNaN(instant) && tanggalWib(instant) === tanggalWib(tengahMalam)) {
+      return instant;
+    }
+  }
+
+  return tengahMalam;
 }
 
 /** "2026-08-28" pada 28 Agustus 2026 pukul 12.00 WIB -> "12 jam lalu" */
-export function formatWaktuRelatif(dateStr: string, sekarang: Date = new Date()): string {
-  const terbit = waktuTerbit(dateStr);
+export function formatWaktuRelatif(
+  dateStr: string,
+  publishedAt?: string | null,
+  sekarang: Date = new Date(),
+): string {
+  const terbit = waktuTerbit(dateStr, publishedAt);
   if (terbit === null) return "";
 
   const selisih = sekarang.getTime() - terbit;

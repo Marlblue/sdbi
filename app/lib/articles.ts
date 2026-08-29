@@ -26,6 +26,10 @@ export type ArticleListItem = {
   slug: string;
   title: string;
   date: string;
+  // Waktu publish sungguhan, dipakai hanya untuk label "x jam lalu". Field
+  // `date` tidak menyimpan jam, jadi tanpa ini artikel yang terbit siang hari
+  // langsung terbaca sekian jam lalu. Lihat waktuTerbit() di ./tanggal.
+  publishedAt?: string;
   excerpt: string;
   image: string;
   category: string;
@@ -42,6 +46,7 @@ const LIST_FIELDS = /* groq */ `
   "slug": slug.current,
   title,
   date,
+  "publishedAt": _updatedAt,
   excerpt,
   "image": image.asset->url,
   "category": coalesce(category, "${KATEGORI_DEFAULT}"),

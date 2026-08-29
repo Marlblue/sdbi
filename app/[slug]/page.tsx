@@ -119,7 +119,11 @@ export default async function ArticlePage({
               {article.title}
             </h1>
             <p className="text-xs text-gray-300 mt-5">
-              <TanggalArtikel date={article.date} relatifAwal={formatWaktuRelatif(article.date)} />
+              <TanggalArtikel
+                date={article.date}
+                publishedAt={article.publishedAt}
+                relatifAwal={formatWaktuRelatif(article.date, article.publishedAt)}
+              />
               {" "}&middot; <span className="uppercase tracking-wider">{article.readTime}</span>
             </p>
           </div>

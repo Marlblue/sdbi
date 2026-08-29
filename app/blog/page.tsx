@@ -208,7 +208,11 @@ export default async function BlogPage({
                       </span>
                     </div>
                     <p className="text-xs text-[#6B7280] mb-2">
-                      <TanggalArtikel date={article.date} relatifAwal={formatWaktuRelatif(article.date)} />
+                      <TanggalArtikel
+                        date={article.date}
+                        publishedAt={article.publishedAt}
+                        relatifAwal={formatWaktuRelatif(article.date, article.publishedAt)}
+                      />
                     </p>
                     <h2 className="font-bold text-base text-[#0A1E3F] mb-2 leading-snug line-clamp-2 min-h-[2lh] group-hover:text-[#F5821F] transition-colors">
                       {article.title}
