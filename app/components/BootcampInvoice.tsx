@@ -91,7 +91,7 @@ export default function BootcampInvoice({ namaPeserta }: { namaPeserta: string }
         <div className="border border-[#E2E8F0] rounded p-4 flex flex-col items-center text-center">
           <p className="text-[10px] uppercase tracking-widest text-[#46464e] mb-2 self-start">QRIS</p>
           <Image
-            src="/bootcamp-konfirmasi/QRIS Infak Bandung.png"
+            src="/bootcamp-konfirmasi/QRIS Infak Bandung.webp"
             alt="QRIS Infak LAZ Rabbani Bandung"
             width={200}
             height={200}

@@ -49,7 +49,7 @@ export const BOOTCAMP_EVENT = {
       name: 'Ustadz Muhammad Ihsan, Lc.',
       role: 'Dewan Pengawas Syariah LAZ Rabbani',
       topic: 'Keutamaan Usaha bagi Seorang Muslim',
-      image: '/bootcamp-image/ustadz-baru.png' as string | undefined,
+      image: '/bootcamp-image/ustadz-baru.webp' as string | undefined,
       badge: undefined as string | undefined,
       short: {
         role: 'Dewan Pengawas Syariah LAZ Rabbani',

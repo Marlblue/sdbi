@@ -162,13 +162,13 @@ export default async function BootcampKonfirmasiPage({
                   </div>
                   <div className="flex-grow flex items-center justify-center">
                     <a
-                      href="/bootcamp-konfirmasi/QRIS Infak Bandung.png"
+                      href="/bootcamp-konfirmasi/QRIS Infak Bandung.webp"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="relative w-full aspect-square max-w-[380px] bg-white rounded-md overflow-hidden border border-[#E2E8F0] block cursor-zoom-in hover:border-[#01072b]/30 transition-colors"
                     >
                       <Image
-                        src="/bootcamp-konfirmasi/QRIS Infak Bandung.png"
+                        src="/bootcamp-konfirmasi/QRIS Infak Bandung.webp"
                         alt="QRIS Infak LAZ Rabbani Bandung"
                         fill
                         sizes="(min-width: 768px) 340px, 80vw"
