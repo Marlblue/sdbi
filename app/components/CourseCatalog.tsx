@@ -56,9 +56,11 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-gray-100 border border-gray-300 text-[#0A1E3F] placeholder:text-[#6B7280] focus:bg-white focus:ring-2 focus:ring-[#0A1E3F] focus:border-[#0A1E3F] outline-none transition-all text-sm"
+            // Tombol silang bawaan WebKit disembunyikan supaya tidak dobel
+            // dengan tombol hapus milik kita sendiri di sebelah kanan.
+            className="w-full pl-11 pr-11 py-2.5 rounded-xl bg-gray-100 border border-gray-300 text-[#0A1E3F] placeholder:text-[#6B7280] focus:bg-white focus:ring-2 focus:ring-[#0A1E3F] focus:border-[#0A1E3F] outline-none transition-all text-sm [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:hidden"
             placeholder="Cari materi belajar..."
-            type="text"
+            type="search"
           />
           <svg
             className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6B7280]"
@@ -73,6 +75,17 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
               d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"
             />
           </svg>
+
+          {search ? (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Hapus pencarian"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-[#6B7280] hover:text-[#F5821F] hover:bg-black/5 transition-colors"
+            >
+              ×
+            </button>
+          ) : null}
         </div>
       </div>
 
