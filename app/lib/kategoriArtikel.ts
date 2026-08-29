@@ -10,6 +10,7 @@ export const KATEGORI_ARTIKEL = [
   "SEO & AI",
   "Meta Ads & Google Ads",
   "Bisnis & Corporate",
+  "Insight Yoso Lukito",
   "News",
 ] as const;
 
