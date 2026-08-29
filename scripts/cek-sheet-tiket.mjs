@@ -9,7 +9,7 @@
  * muncul sebagai satu halaman "Tiket Belum Bisa Ditampilkan". Skrip ini
  * memisahkan keempatnya dan menyebut persis mana yang harus dibetulkan.
  *
- * Hanya membaca — tidak menerbitkan kode, tidak mengirim WhatsApp, tidak menulis
+ * Hanya membaca: tidak menerbitkan kode, tidak mengirim WhatsApp, tidak menulis
  * satu sel pun.
  */
 
@@ -38,8 +38,8 @@ function loadEnv(file) {
 loadEnv('.env.local');
 loadEnv('.env.production.local');
 
-const ok = (msg) => console.log(`  ✓ ${msg}`);
-const bad = (msg) => console.log(`  ✕ ${msg}`);
+const ok = (msg) => console.log(`  OK    ${msg}`);
+const bad = (msg) => console.log(`  GAGAL ${msg}`);
 const info = (msg) => console.log(`    ${msg}`);
 
 function fail(judul, ...saran) {
@@ -55,7 +55,7 @@ console.log('\n=== Preflight E-Tiket Bootcamp ===\n');
 // --- 1. Variabel env ---
 console.log('1. Konfigurasi');
 
-/** Sama seperti parseSheetId() di app/lib/bootcampSheet.ts — lihat catatan di sana. */
+/** Sama seperti parseSheetId() di app/lib/bootcampSheet.ts, lihat catatan di sana. */
 function parseSheetId(raw) {
   const value = raw.trim();
   const fromUrl = value.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
@@ -85,13 +85,13 @@ let creds;
 try {
   creds = JSON.parse(Buffer.from(rawKey, 'base64').toString('utf-8'));
 } catch {
-  fail('GOOGLE_SERVICE_ACCOUNT_KEY tidak bisa di-decode — kemungkinan tersalin terpotong.');
+  fail('GOOGLE_SERVICE_ACCOUNT_KEY tidak bisa di-decode, kemungkinan tersalin terpotong.');
 }
 ok(`Service account: ${creds.client_email}`);
 
 for (const name of ['BOOTCAMP_CHECKIN_KEY', 'BOOTCAMP_ADMIN_KEY']) {
   if (process.env[name]) ok(`${name} terisi`);
-  else bad(`${name} belum diisi — halaman terkait akan menolak semua kunci`);
+  else bad(`${name} belum diisi: halaman terkait akan menolak semua kunci`);
 }
 
 // --- 2. Akses spreadsheet ---
@@ -117,14 +117,14 @@ try {
       'Spreadsheet ditemukan, tapi service account belum diberi akses.',
       'Buka spreadsheet > tombol Bagikan > undang alamat ini sebagai EDITOR:',
       `  ${creds.client_email}`,
-      'Harus Editor, bukan Viewer — sistem perlu menulis kode tiket & check-in.'
+      'Harus Editor, bukan Viewer: sistem perlu menulis kode tiket & check-in.'
     );
   }
   if (status === 404) {
     fail(
       'Spreadsheet dengan ID itu tidak ada.',
       'BOOTCAMP_SHEET_ID kemungkinan salah salin. Ambil ulang dari URL di browser,',
-      'bagian antara /d/ dan /edit — bukan angka gid di belakang.'
+      'bagian antara /d/ dan /edit, bukan angka gid di belakang.'
     );
   }
   fail(`Gagal menghubungi Google Sheets: ${err?.message ?? String(err)}`);
@@ -183,7 +183,7 @@ for (const [prefix, label] of required) {
     );
   }
   index[prefix] = at;
-  ok(`${label} → kolom ${columnLetter(at)}`);
+  ok(`${label} -> kolom ${columnLetter(at)}`);
 }
 
 for (const [prefix, label] of [
@@ -193,8 +193,8 @@ for (const [prefix, label] of [
 ]) {
   const at = find(prefix);
   index[prefix] = at;
-  if (at === -1) info(`· ${label} belum ada — akan dibuat otomatis di ujung kanan sheet`);
-  else ok(`${label} → kolom ${columnLetter(at)}`);
+  if (at === -1) info(`· ${label} belum ada, akan dibuat otomatis di ujung kanan sheet`);
+  else ok(`${label} -> kolom ${columnLetter(at)}`);
 }
 
 // --- 4. Isi ---

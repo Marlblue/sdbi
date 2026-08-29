@@ -34,8 +34,8 @@ describe('generateTicketCode', () => {
 describe('normalizeTicketCode', () => {
   const code = 'SDBI-A2B3C4D5';
 
-  // Ketiga bentuk ini datang dari tiga jalur berbeda — hasil scan QR, tautan
-  // yang disalin peserta, dan ketikan panitia — dan harus mendarat di satu kode
+  // Ketiga bentuk ini datang dari tiga jalur berbeda: hasil scan QR, tautan
+  // yang disalin peserta, dan ketikan panitia, dan harus mendarat di satu kode
   // yang sama, bukan tiga hasil "tidak ditemukan".
   it('accepts a scanned URL, a bare code, and a hand-typed one alike', () => {
     const inputs = [

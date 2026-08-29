@@ -6,7 +6,7 @@ import { certificateUrl } from './bootcampCertificate.ts';
  *
  * Dipisah dari route-nya dengan alasan yang sama seperti pesan e-tiket: pesan
  * ini berangkat ke puluhan peserta sekaligus dalam sekali tekan tombol, dan
- * tidak ada tombol untuk menariknya kembali — jadi harus bisa diuji tanpa
+ * tidak ada tombol untuk menariknya kembali, jadi harus bisa diuji tanpa
  * menyentuh Fonnte maupun spreadsheet.
  *
  * Seluruh detail acara diambil dari BOOTCAMP_EVENT, tidak diketik ulang di sini.

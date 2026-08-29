@@ -27,7 +27,7 @@ export default async function BootcampKonfirmasiPage({
   searchParams: Promise<{ nama?: string }>;
 }) {
   // Only reachable right after a successful /api/bootcamp-registration submit
-  // (that route sets this cookie) — keeps people from landing here, and on
+  // (that route sets this cookie), which keeps people from landing here, and on
   // its payment instructions, by guessing the URL instead of registering.
   const cookieStore = await cookies();
   if (!cookieStore.get(BOOTCAMP_REGISTERED_COOKIE)) {
@@ -45,7 +45,7 @@ export default async function BootcampKonfirmasiPage({
       <div className="print:hidden">
         <StickyHeader />
       </div>
-      {/* Scoped here for the same reason as /bootcamp — see the note there.
+      {/* Scoped here for the same reason as /bootcamp: see the note there.
           display=block stops the literal ligature text flashing before the
           glyphs load. */}
       {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display */}
@@ -134,7 +134,7 @@ export default async function BootcampKonfirmasiPage({
               dijalankan LAZ Rabbani.
             </p>
 
-            {/* Bank Transfer & QRIS — dua kanal pembayaran berdampingan */}
+            {/* Bank Transfer & QRIS: dua kanal pembayaran berdampingan */}
             <div className="max-w-3xl mx-auto text-left">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="border border-[#E2E8F0] rounded-lg p-5 bg-[#F8FAFC] hover:border-[#01072b]/30 transition-colors">
@@ -182,7 +182,7 @@ export default async function BootcampKonfirmasiPage({
                 </div>
               </div>
 
-              {/* Nama pendaftar sudah kita ketahui — tunjukkan langsung apa yang harus ditulis di berita transfer, bukan cuma instruksi umum. */}
+              {/* Nama pendaftar sudah kita ketahui, jadi tunjukkan langsung apa yang harus ditulis di berita transfer, bukan cuma instruksi umum. */}
               <div className="mt-4 flex items-start gap-3 bg-[#ffdeae]/30 border border-[#feba42]/40 rounded-lg p-4">
                 <span className="material-symbols-outlined text-[#7f5600] shrink-0">info</span>
                 <p className="text-sm leading-5 text-[#604100]">

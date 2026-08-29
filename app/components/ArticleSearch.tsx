@@ -22,7 +22,7 @@ export default function ArticleSearch({ query, kategori, tag }: ArticleSearchPro
   // Kata kunci hidup di URL, bukan di state, supaya hasilnya bisa di-bookmark
   // dan pagination tetap bekerja. Input tetap dikendalikan lokal agar tidak
   // tersendat menunggu server. Pola "menyesuaikan state saat prop berubah" ini
-  // yang menyamakan isi kotak ketika URL berpindah dari luar — tombol back atau
+  // yang menyamakan isi kotak ketika URL berpindah dari luar: tombol back atau
   // "Hapus filter". Chip kategori dan pagination selalu membawa ?q= yang sama,
   // jadi tidak pernah menimpa ketikan yang sedang berjalan.
   const [queryTerpasang, setQueryTerpasang] = useState(query);
@@ -94,7 +94,7 @@ export default function ArticleSearch({ query, kategori, tag }: ArticleSearchPro
           aria-label="Hapus pencarian"
           className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-gray-400 hover:text-[#F5821F] hover:bg-black/5 transition-colors"
         >
-          ✕
+          ×
         </button>
       ) : null}
     </form>

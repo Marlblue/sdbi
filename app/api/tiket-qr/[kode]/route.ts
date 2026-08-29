@@ -4,12 +4,12 @@ import { normalizeTicketCode, ticketUrl } from '../../../lib/bootcampTicket';
 
 /**
  * QR tiket sebagai PNG berdiri sendiri, supaya bisa dikirim sebagai GAMBAR di
- * WhatsApp — bukan cuma tautan. Peserta yang sinyalnya mati di lobi hotel masih
+ * WhatsApp, bukan cuma tautan. Peserta yang sinyalnya mati di lobi hotel masih
  * punya QR-nya tersimpan di galeri chat.
  *
  * Sengaja tidak menyentuh spreadsheet: isinya hanya URL tiket yang sudah ada di
  * tangan peminta, jadi satu pembacaan sheet per permintaan gambar tidak
- * membeli keamanan apa pun — hanya kuota API dan waktu tunggu Fonnte.
+ * membeli keamanan apa pun, hanya kuota API dan waktu tunggu Fonnte.
  * Keabsahan tiket diputuskan saat QR-nya dipindai, bukan saat digambar.
  */
 export async function GET(

@@ -23,7 +23,7 @@ export function normalizeWhatsappNumber(raw: string): string | null {
 
 /**
  * Kirim satu pesan WhatsApp lewat Fonnte. `mediaUrl` diisi kalau pesannya perlu
- * membawa gambar (mis. QR e-tiket) — Fonnte mengunduh sendiri URL itu, jadi URL-nya
+ * membawa gambar (mis. QR e-tiket): Fonnte mengunduh sendiri URL itu, jadi URL-nya
  * harus bisa diakses publik tanpa login.
  */
 export async function sendFonnteTo(
@@ -33,7 +33,7 @@ export async function sendFonnteTo(
 ): Promise<void> {
   const token = process.env.FONNTE_TOKEN;
   if (!token) {
-    console.error('FONNTE_TOKEN belum diset — notifikasi WhatsApp tidak terkirim.');
+    console.error('FONNTE_TOKEN belum diset: notifikasi WhatsApp tidak terkirim.');
     return;
   }
 
@@ -63,7 +63,7 @@ export async function sendFonnteTo(
   }
 }
 
-/** Notifikasi ke nomor admin — dipakai form pendaftaran & chat lead. */
+/** Notifikasi ke nomor admin, dipakai form pendaftaran & chat lead. */
 export async function sendFonnteMessage(message: string): Promise<void> {
   return sendFonnteTo(FONNTE_TARGET, message);
 }

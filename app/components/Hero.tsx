@@ -66,7 +66,7 @@ export default function Hero() {
     >
       {/* The section's own background image is what Lighthouse measures as the
           LCP element, and a CSS background is only discovered once the style
-          resolves — that alone was 52% of a 3.8s LCP. React hoists this into
+          resolves: that alone was 52% of a 3.8s LCP. React hoists this into
           <head>, so the browser starts the fetch while it is still parsing. */}
       <link
         rel="preload"
@@ -181,7 +181,7 @@ export default function Hero() {
                 // side by side when the row fits two of them, one per line
                 // (each full width) when it doesn't. The transparent border
                 // matches the outlined button's border-2 below, so the two are
-                // also the same height — without it this one renders 4px
+                // also the same height, because without it this one renders 4px
                 // shorter, which showed up as soon as they wrapped.
                 className="cta-btn flex-1 basis-[180px] bg-[#0A1E3F] border-2 border-transparent text-white px-3 md:px-5 py-3 rounded-lg font-bold text-center hover:bg-[#0A1E3F]/90 shadow-md text-[11px] md:text-[12px]"
               >
@@ -200,7 +200,7 @@ export default function Hero() {
           <div className="md:col-span-7 space-y-10 lg:pl-8">
             {/* max-w-[95%] + mx-auto used to inset this by ~10px on mobile,
                 where the image sits directly under the text column instead of
-                beside it — so the left edge stepped inward from the headline
+                beside it, so the left edge stepped inward from the headline
                 for no reason. Full width below md; the 90% inset still applies
                 from md up, where the column is its own side of the grid. */}
             <div className="relative max-w-full md:max-w-[90%] mx-auto md:ml-auto md:mr-0">

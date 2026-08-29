@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import type { NextRequest } from 'next/server';
 import { isAuthorizedCronRequest } from '../app/lib/cronAuth.ts';
 
-// A throwaway value — never the real CRON_SECRET, since tests are committed.
+// A throwaway value, never the real CRON_SECRET, since tests are committed.
 const SECRET = 'test-cron-secret-0123456789abcdef';
 
 // The helper only ever reads one header, so a minimal stand-in keeps the test

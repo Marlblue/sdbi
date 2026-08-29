@@ -181,7 +181,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
 
         {/* Mobile full-screen menu.
             No `mounted` guard needed: mobileOpen only ever becomes true from a
-            click, so this never runs during SSR or the hydration pass — which
+            click, so this never runs during SSR or the hydration pass, which
             is the only thing createPortal needs protecting from. */}
         {mobileOpen && createPortal(
           <div className="lg:hidden fixed inset-0 z-[9999] bg-white">

@@ -364,7 +364,7 @@ export default function Transformation() {
         {/* Pagination Dots */}
         <div className="flex justify-center items-center gap-2 mt-8">
           {Array.from({ length: totalPages }).map((_, i) => (
-            // The dot stays 10px, but the button around it is 24px — the
+            // The dot stays 10px, but the button around it is 24px, so the
             // minimum tap target. Same shape Gallery's dots already use.
             <button
               key={i}

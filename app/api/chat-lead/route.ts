@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
   const page = typeof body.page === 'string' ? body.page : '';
 
   // Sheet dulu, notifikasi belakangan, supaya pesan WhatsApp-nya bisa membawa
-  // kabar kalau baris sheet-nya gagal ditulis — kalau tidak, lead yang hilang
+  // kabar kalau baris sheet-nya gagal ditulis. Kalau tidak, lead yang hilang
   // dari spreadsheet tidak meninggalkan jejak apa pun.
   const sheetError = await postToSheetWebhook(webhookUrl, {
     nama: nama || '-',

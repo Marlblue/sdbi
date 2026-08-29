@@ -80,8 +80,8 @@ export default async function CourseDetailPage({
   // adalah akses baca ke folder Drive.
   //
   // Kalimat "tidak bisa diunduh" di daftar bawah boleh berdiri karena sudah
-  // diperiksa lewat Drive API: pada ketiga produk ber-isEbook — dan cuma di
-  // sanalah kalimat itu tampil — seluruh berkasnya bernilai
+  // diperiksa lewat Drive API: pada ketiga produk ber-isEbook, dan cuma di
+  // sanalah kalimat itu tampil, seluruh berkasnya bernilai
   // copyRequiresWriterPermission true. Kuncinya dipasang tangan per-berkas dari
   // UI Drive, BUKAN oleh disableViewerDownloads() di googleDrive.ts yang tidak
   // dipanggil dari mana pun. Berkas baru yang ditambahkan ke folder itu tidak
@@ -143,23 +143,15 @@ export default async function CourseDetailPage({
             {/* Left Column */}
             <div className="lg:col-span-7">
               {/* Preview */}
-              <div
-                className={`relative aspect-video rounded-2xl overflow-hidden shadow-xl mb-10 flex items-center justify-center ${
-                  course.image ? 'bg-gray-100' : `bg-gradient-to-br ${course.gradient}`
-                }`}
-              >
-                {course.image ? (
-                  <Image
-                    src={course.image}
-                    alt={course.title}
-                    fill
-                    className="object-cover"
-                    sizes="(min-width: 1024px) 672px, 100vw"
-                    priority
-                  />
-                ) : (
-                  <span className="text-8xl opacity-90">{course.icon}</span>
-                )}
+              <div className="relative aspect-video rounded-2xl overflow-hidden shadow-xl mb-10 flex items-center justify-center bg-gray-100">
+                <Image
+                  src={course.image}
+                  alt={course.title}
+                  fill
+                  className="object-cover"
+                  sizes="(min-width: 1024px) 672px, 100vw"
+                  priority
+                />
               </div>
 
               {/* Mentor */}
@@ -241,7 +233,7 @@ export default async function CourseDetailPage({
 
                 {/* Above the buy button on purpose: bootcamp participants who
                     land here to redeem their free gift were never scrolling
-                    past the whole feature list to find it — the banner used
+                    past the whole feature list to find it: the banner used
                     to sit right before the payment note, at the very bottom
                     of the card. Now it's the first thing in the card besides
                     the price, so it can't be missed without needing to make
@@ -500,7 +492,7 @@ export default async function CourseDetailPage({
                 Kelas <span className="text-[#F5821F]">Terkait</span>
               </h2>
               {/* Only two products exist today, so "related" is usually a single
-                  card — in a 3-column grid it would sit alone against two empty
+                  card: in a 3-column grid it would sit alone against two empty
                   columns. Same widths the catalog grid uses. */}
               <div
                 className={`grid gap-6 ${
@@ -517,25 +509,17 @@ export default async function CourseDetailPage({
                     href={`/e-course/${relatedCourse.slug}`}
                     className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300"
                   >
-                    {/* Covers are 16:9, so the box has to be too — a fixed height
+                    {/* Covers are 16:9, so the box has to be too: a fixed height
                         left them letterboxed with empty strips down both sides.
                         Kept identical to the catalog card on /e-course. */}
-                    <div
-                      className={`relative w-full flex items-center justify-center overflow-hidden ${
-                        relatedCourse.image ? 'aspect-video bg-gray-100' : `h-44 bg-gradient-to-br ${relatedCourse.gradient}`
-                      }`}
-                    >
-                      {relatedCourse.image ? (
-                        <Image
-                          src={relatedCourse.image}
-                          alt={relatedCourse.title}
-                          fill
-                          sizes="(min-width: 768px) 33vw, 100vw"
-                          className="object-contain"
-                        />
-                      ) : (
-                        <span className="text-5xl">{relatedCourse.icon}</span>
-                      )}
+                    <div className="relative w-full aspect-video flex items-center justify-center overflow-hidden bg-gray-100">
+                      <Image
+                        src={relatedCourse.image}
+                        alt={relatedCourse.title}
+                        fill
+                        sizes="(min-width: 768px) 33vw, 100vw"
+                        className="object-contain"
+                      />
                     </div>
                     <div className="p-5 flex-grow flex flex-col">
                       <p className="text-xs text-[#6B7280] uppercase tracking-wider mb-1">

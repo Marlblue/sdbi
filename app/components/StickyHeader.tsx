@@ -66,7 +66,7 @@ export default function StickyHeader() {
       // Target section isn't on this page (e.g. clicking "Beranda" from
       // /blog). Next's Link mangles the URL into a double hash ("/#beranda#beranda")
       // when a hash-only href also crosses routes, so force a plain
-      // navigation instead — the destination page's own mount effect
+      // navigation instead: the destination page's own mount effect
       // below picks up the clean hash and applies the header offset.
       if (window.location.pathname !== '/') {
         e.preventDefault();
@@ -94,7 +94,7 @@ export default function StickyHeader() {
       </div>
       {/* The spacer's height is only known after the effect above measures the
           header, and starting at 0 pushed the whole page up on first paint and
-          back down on hydration — a 0.12 layout shift, the site's entire CLS.
+          back down on hydration: a 0.12 layout shift, the site's entire CLS.
           These classes are the header's real height per breakpoint (marquee 46px
           + navbar 54/74/86px), so the reserved space is right from the server
           render; the measured value takes over once it exists, in case the

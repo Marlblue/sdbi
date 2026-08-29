@@ -7,7 +7,7 @@
 -- the VA stays payable for 24 hours.
 --
 -- `snap_redirect_url` is Midtrans' own hosted page for the same transaction, so
--- reopening it shows whatever the buyer already selected — no need to store or
+-- reopening it shows whatever the buyer already selected, so no need to store or
 -- re-render per-channel payment details ourselves.
 
 alter table orders add column if not exists snap_redirect_url text;

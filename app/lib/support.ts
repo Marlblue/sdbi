@@ -2,7 +2,7 @@
  * Details of the human a stuck buyer needs to reach, in one place.
  *
  * The number used to be typed out at ~25 call sites, so changing it meant
- * finding every one of them — and any that got missed would quietly send
+ * finding every one of them, and any that got missed would quietly send
  * buyers to a dead line.
  */
 export const SUPPORT_WHATSAPP_NUMBER = '6285211436032';
@@ -27,7 +27,7 @@ export function maskEmail(email: string): string {
  * Escapes text before it goes into an HTML email or a <script> block.
  *
  * `</script>` inside a JSON string ends the block as far as the HTML parser is
- * concerned, whatever JSON.stringify thinks — so escaping `<` is what actually
+ * concerned, whatever JSON.stringify thinks, so escaping `<` is what actually
  * closes that hole.
  */
 export function escapeHtml(value: string): string {

@@ -41,7 +41,7 @@ describe('buildCertificateMessage', () => {
 
   /**
    * Sertifikat dikirim SETELAH acara. Pesan yang masih berbunyi seperti
-   * undangan — mengajak datang, menyebut QR untuk check-in — adalah pesan yang
+   * undangan (mengajak datang, menyebut QR untuk check-in) adalah pesan yang
    * salah waktu, dan itu tidak akan ketahuan dari test yang cuma memeriksa
    * bahwa nama peserta muncul.
    */

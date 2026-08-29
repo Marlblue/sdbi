@@ -20,7 +20,7 @@ export const TICKET_CODE_PATTERN = new RegExp(
   `^${PREFIX}-[${ALPHABET}]{${CODE_LENGTH}}$`
 );
 
-/** Kode baru yang belum tentu unik — pemanggil wajib cek bentrok ke sheet. */
+/** Kode baru yang belum tentu unik: pemanggil wajib cek bentrok ke sheet. */
 export function generateTicketCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH));
   let code = '';
@@ -35,7 +35,7 @@ export function generateTicketCode(): string {
 
 /**
  * Menormalkan apa pun yang masuk dari URL, input manual panitia, atau hasil
- * scan QR menjadi satu kode baku — atau null kalau bukan kode tiket.
+ * scan QR menjadi satu kode baku, atau null kalau bukan kode tiket.
  *
  * Scanner mengembalikan URL utuh (`https://.../tiket/SDBI-XXXX`), panitia
  * mengetik tanpa tanda hubung, dan HP kadang menyisipkan spasi. Ketiganya

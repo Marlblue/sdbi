@@ -53,13 +53,9 @@ export default async function AksesPage({
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-40 pb-24 text-center">
           {course ? (
             <>
-              {course.image ? (
-                <div className="relative w-full max-w-xs aspect-video mx-auto mb-6 rounded-2xl overflow-hidden shadow-md bg-gray-100">
-                  <Image src={course.image} alt={course.title} fill className="object-contain" />
-                </div>
-              ) : (
-                <span className="text-6xl mb-6 block">{course.icon}</span>
-              )}
+              <div className="relative w-full max-w-xs aspect-video mx-auto mb-6 rounded-2xl overflow-hidden shadow-md bg-gray-100">
+                <Image src={course.image} alt={course.title} fill className="object-contain" />
+              </div>
               <h1 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">{course.title}</h1>
               <p className="text-[#6B7280] mb-4">
                 {course.isEbook

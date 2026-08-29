@@ -4,7 +4,7 @@ import { ORDER_ID_MAX_LENGTH, ORDER_ID_PREFIX, buildOrderId } from '../app/lib/o
 
 describe('buildOrderId', () => {
   // Midtrans rejects order_id over 50 chars with a 400 that surfaces to the
-  // buyer as a dead checkout button — the bug fixed in 5567cfe.
+  // buyer as a dead checkout button: the bug fixed in 5567cfe.
   it('never exceeds the Midtrans limit, even for an absurdly long slug', () => {
     const id = buildOrderId('a'.repeat(500));
     assert.ok(

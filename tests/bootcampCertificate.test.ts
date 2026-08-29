@@ -38,7 +38,7 @@ describe('normalizeCertificateCode', () => {
 
   /**
    * Kode tiket dan kode sertifikat sama panjang dan sama alfabetnya. Yang
-   * memisahkan keduanya cuma awalannya — kalau pemisah itu bocor, tautan tiket
+   * memisahkan keduanya cuma awalannya, jadi kalau pemisah itu bocor, tautan tiket
    * seseorang berubah jadi pintu masuk ke halaman sertifikat, dan sebaliknya.
    */
   it('refuses anything that is not a certificate code', () => {

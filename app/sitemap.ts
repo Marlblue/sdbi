@@ -71,7 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // One entry per product detail page — the deepest point of the funnel.
+  // One entry per product detail page: the deepest point of the funnel.
   const courseRoutes: MetadataRoute.Sitemap = courses.map((course) => ({
     url: `${baseUrl}/e-course/${course.slug}`,
     lastModified: new Date(),

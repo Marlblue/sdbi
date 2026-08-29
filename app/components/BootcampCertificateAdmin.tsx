@@ -51,7 +51,7 @@ interface ApiResponse {
 type Dasar = 'hadir' | 'lunas';
 
 /**
- * Kunci yang sama dengan panel tiket — di server memang satu rahasia yang sama
+ * Kunci yang sama dengan panel tiket: di server memang satu rahasia yang sama
  * (BOOTCAMP_ADMIN_KEY), jadi menyimpannya dua kali cuma memaksa panitia
  * mengetik ulang kunci yang sudah dia masukkan sepuluh menit lalu.
  */
@@ -274,7 +274,7 @@ export default function BootcampCertificateAdmin() {
         <Step
           number={2}
           title="Terbitkan nomor sertifikat"
-          desc={`Memberi nomor sertifikat ke ${belumBernomor.length} peserta yang berhak dan belum punya. Aman diulang — nomor yang sudah terbit tidak pernah diacak ulang.`}
+          desc={`Memberi nomor sertifikat ke ${belumBernomor.length} peserta yang berhak dan belum punya. Aman diulang: nomor yang sudah terbit tidak pernah diacak ulang.`}
         >
           <button
             type="button"
@@ -347,7 +347,7 @@ export default function BootcampCertificateAdmin() {
             {outcomes.map((item) => (
               <li key={`${item.rowNumber}-${item.target}`} className="py-2">
                 <span className={item.ok ? 'text-[#047857]' : 'text-[#B91C1C]'}>
-                  {item.ok ? '✓' : '✕'} {item.nama} · {item.target}
+                  {item.ok ? 'OK' : 'GAGAL'} {item.nama} · {item.target}
                 </span>
                 {item.error && <span className="block text-xs text-[#B91C1C]">{item.error}</span>}
                 {item.catatan && <span className="block text-xs text-[#7f5600]">{item.catatan}</span>}
@@ -503,7 +503,7 @@ function PilihanDasar({
 }
 
 /**
- * Penanda bahwa angka di layar masih hidup — begitu panel menyegarkan diri
+ * Penanda bahwa angka di layar masih hidup: begitu panel menyegarkan diri
  * sendiri, tidak ada lagi tindakan memuat ulang yang membuktikan datanya baru.
  */
 function StatusSegar({ gagal, jam }: { gagal: boolean; jam: string | null }) {
@@ -511,7 +511,7 @@ function StatusSegar({ gagal, jam }: { gagal: boolean; jam: string | null }) {
     return (
       <span className="flex items-center gap-1.5 text-xs leading-4 text-[#B91C1C] min-w-0">
         <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444] shrink-0" />
-        <span className="truncate">Tidak tersambung{jam ? ` — angka per ${jam}` : ''}</span>
+        <span className="truncate">Tidak tersambung{jam ? ` (angka per ${jam})` : ''}</span>
       </span>
     );
   }

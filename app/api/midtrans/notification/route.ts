@@ -22,7 +22,7 @@ import {
   type MidtransNotification,
 } from '../../../lib/midtransWebhook';
 
-// Midtrans server-to-server webhook. No cookies/session involved — trust is
+// Midtrans server-to-server webhook. No cookies/session involved: trust is
 // established purely via the signature check below.
 export async function POST(request: NextRequest) {
   const serverKey = process.env.MIDTRANS_SERVER_KEY;
@@ -64,12 +64,12 @@ export async function POST(request: NextRequest) {
     if (outcome === 'paid') {
       // Last gate before the material leaves our hands: the notification has to
       // be for the amount this order actually charges. Deliberately left
-      // 'pending' rather than 'failed' — a mismatch is an anomaly for a human to
+      // 'pending' rather than 'failed': a mismatch is an anomaly for a human to
       // look at, not a buyer to be told their payment was cancelled.
       if (!isExpectedAmount(payload.gross_amount, order.amount)) {
         console.error(
-          `Midtrans webhook: nominal tidak cocok untuk order ${orderId} — ` +
-            `notifikasi ${String(payload.gross_amount)}, seharusnya ${order.amount}. ` +
+          `Midtrans webhook: nominal tidak cocok untuk order ${orderId}. ` +
+            `Notifikasi ${String(payload.gross_amount)}, seharusnya ${order.amount}. ` +
             `Akses TIDAK diberikan, order dibiarkan pending untuk diperiksa manual.`
         );
         return NextResponse.json({ received: true }, { status: 200 });
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
       const didTransition = await markOrderPaid(orderId, accessToken);
       if (!didTransition) {
         // Another concurrent notification already flipped this order to paid
-        // (Midtrans retries the same event) — side effects already ran once.
+        // (Midtrans retries the same event), so side effects already ran once.
         return NextResponse.json({ received: true }, { status: 200 });
       }
       const course = getCourseBySlug(order.slug);
@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
     } else {
       // Pending (or capture+challenge): status stays "pending". Midtrans sends
       // this once the buyer has picked a channel and the VA exists, which is the
-      // first moment a resume link is worth anything — so mail it now, exactly
+      // first moment a resume link is worth anything, so mail it now, exactly
       // once, and never let a mail failure become a non-200 (that would just
       // make Midtrans retry the whole notification).
       const shouldNotify = await claimPendingNotification(orderId).catch((err) => {

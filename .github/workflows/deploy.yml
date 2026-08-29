@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 # Never let two deploys rsync into the same directory at once, and never
-# cancel one midway — a half-synced app root is a broken site.
+# cancel one midway: a half-synced app root is a broken site.
 concurrency:
   group: deploy-cpanel
   cancel-in-progress: false
@@ -33,7 +33,7 @@ jobs:
       # so the CI pnpm and the local pnpm can never drift apart.
       - uses: pnpm/action-setup@v6
 
-      # Must stay after action-setup — `cache: pnpm` shells out to pnpm to find
+      # Must stay after action-setup, because `cache: pnpm` shells out to pnpm to find
       # the store path, so pnpm has to be on PATH by the time this runs.
       - uses: actions/setup-node@v7
         with:
@@ -43,8 +43,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # A cheap gate in front of the slow build. These cover the code that
-      # decides whether money was actually received — the Midtrans signature
-      # check and the transaction-status mapping — so a break there has to stop
+      # decides whether money was actually received (the Midtrans signature
+      # check and the transaction-status mapping), so a break there has to stop
       # the deploy rather than reach buyers. Runs on Node's built-in test
       # runner, so it adds no dependency and about a second.
       - run: pnpm test
@@ -55,7 +55,7 @@ jobs:
       - run: pnpm lint
 
       # NEXT_PUBLIC_* values are frozen into the output at build time, so they
-      # have to be present *here* — setting them on the server does nothing.
+      # have to be present *here*: setting them on the server does nothing.
       # They are read from either Variables or Secrets, because "which of the
       # two did I use?" is not a question worth failing a deploy over. Empty
       # values fail the build deep inside `next build` with a confusing error
@@ -66,7 +66,7 @@ jobs:
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID || secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
           NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET || secrets.NEXT_PUBLIC_SANITY_DATASET }}
           # Checkout Midtrans. Ikut dibekukan saat build, jadi mengisinya di
-          # server tidak berpengaruh — harus lewat Actions seperti yang lain.
+          # server tidak berpengaruh, harus lewat Actions seperti yang lain.
           NEXT_PUBLIC_CHECKOUT_ENABLED: ${{ vars.NEXT_PUBLIC_CHECKOUT_ENABLED || secrets.NEXT_PUBLIC_CHECKOUT_ENABLED }}
           NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: ${{ vars.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || secrets.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY }}
           NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION: ${{ vars.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION || secrets.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION }}
@@ -85,7 +85,7 @@ jobs:
             exit 1
           fi
 
-          # Checkout sengaja tidak diwajibkan — deploy tanpa itu tetap sah,
+          # Checkout sengaja tidak diwajibkan: deploy tanpa itu tetap sah,
           # tombol beli jatuh ke WhatsApp. Yang berbahaya adalah setengah jadi:
           # form checkout dirender tapi Snap tidak punya client key, jadi
           # pembeli menekan "Beli Sekarang" dan tidak terjadi apa-apa.
@@ -114,7 +114,7 @@ jobs:
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID || secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
           NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET || secrets.NEXT_PUBLIC_SANITY_DATASET }}
           # Checkout Midtrans. Ikut dibekukan saat build, jadi mengisinya di
-          # server tidak berpengaruh — harus lewat Actions seperti yang lain.
+          # server tidak berpengaruh, harus lewat Actions seperti yang lain.
           NEXT_PUBLIC_CHECKOUT_ENABLED: ${{ vars.NEXT_PUBLIC_CHECKOUT_ENABLED || secrets.NEXT_PUBLIC_CHECKOUT_ENABLED }}
           NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: ${{ vars.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || secrets.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY }}
           NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION: ${{ vars.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION || secrets.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION }}
@@ -149,7 +149,7 @@ jobs:
         # new markup, which is what proved it was the cache and not the upload.
         #
         # Runs before the restart so the app comes back with nothing stale to
-        # serve. Safe to delete outright — Next rebuilds it on first request.
+        # serve. Safe to delete outright: Next rebuilds it on first request.
         run: |
           ssh -p ${{ secrets.CPANEL_SSH_PORT }} \
             "${{ secrets.CPANEL_SSH_USER }}@${{ secrets.CPANEL_SSH_HOST }}" \
@@ -165,7 +165,7 @@ jobs:
         # Passenger boots lazily, and not once for the whole app: the first
         # request to a route that fetches Sanity or Supabase can still time out
         # after the homepage is already answering. Retrying only the homepage
-        # failed a deploy that was fine — /blog was checked a second after boot
+        # failed a deploy that was fine: /blog was checked a second after boot
         # and 500'd, then served 200 on the next try. So every path gets the
         # same patience.
         run: |

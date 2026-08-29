@@ -18,7 +18,7 @@ export async function sendCourseAccessEmail({
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.error('RESEND_API_KEY belum diset — email akses tidak terkirim.');
+    console.error('RESEND_API_KEY belum diset: email akses tidak terkirim.');
     return;
   }
 
@@ -55,7 +55,7 @@ export async function sendCourseAccessEmail({
 /**
  * Best-effort admin alert when a Drive grant/revoke call fails. The
  * authoritative record is always the `failed_grants` table (see
- * app/lib/orders.ts) — this email is just a faster heads-up and is silently
+ * app/lib/orders.ts): this email is just a faster heads-up and is silently
  * skipped if ADMIN_NOTIFICATION_EMAIL isn't configured.
  */
 export async function sendDriveGrantFailureAlert({
@@ -79,7 +79,7 @@ export async function sendDriveGrantFailureAlert({
   const { error } = await resend.emails.send({
     from: FROM_EMAIL,
     to: adminEmail,
-    subject: `[Aksi Manual Diperlukan] Gagal ${action === 'grant' ? 'memberi' : 'mencabut'} akses Drive — ${orderId}`,
+    subject: `[Aksi Manual Diperlukan] Gagal ${action === 'grant' ? 'memberi' : 'mencabut'} akses Drive: ${orderId}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; color: #1f2937;">
         <h2 style="color:#0A1E3F;">Gagal ${action === 'grant' ? 'Memberi' : 'Mencabut'} Akses Google Drive</h2>
@@ -105,7 +105,7 @@ export async function sendDriveGrantFailureAlert({
  * Sent once, when Midtrans confirms the buyer picked a channel but hasn't paid
  * yet. This is the durable copy of the resume link: the Snap popup is gone the
  * moment it's closed, and a buyer who checks out from the WhatsApp browser then
- * switches to Chrome has no local state left — the inbox is the only thing that
+ * switches to Chrome has no local state left: the inbox is the only thing that
  * survives that. Skipped silently if Resend isn't configured.
  */
 export async function sendPendingPaymentEmail({
@@ -123,7 +123,7 @@ export async function sendPendingPaymentEmail({
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.error('RESEND_API_KEY belum diset — email pembayaran tertunda tidak terkirim.');
+    console.error('RESEND_API_KEY belum diset: email pembayaran tertunda tidak terkirim.');
     return;
   }
 
@@ -157,7 +157,7 @@ export async function sendPendingPaymentEmail({
           </a>
         </p>
         <p style="font-size:12px; color:#6B7280;">Jika tombol tidak berfungsi, salin tautan berikut ke browser Anda:<br />${orderUrl}</p>
-        <p style="font-size:12px; color:#6B7280;">Sudah membayar? Abaikan email ini — akses materi akan dikirim otomatis setelah pembayaran terkonfirmasi.</p>
+        <p style="font-size:12px; color:#6B7280;">Sudah membayar? Abaikan email ini, karena akses materi akan dikirim otomatis setelah pembayaran terkonfirmasi.</p>
         <hr style="border:none; border-top:1px solid #eee; margin:24px 0;" />
         <p style="font-size:13px; color:#6B7280;">Butuh bantuan? Hubungi kami via WhatsApp: <a href="${WHATSAPP_SUPPORT_URL}">${WHATSAPP_SUPPORT_URL}</a></p>
       </div>

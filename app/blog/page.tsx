@@ -175,7 +175,7 @@ export default async function BlogPage({
                 href="/blog"
                 className="text-xs bg-gray-100 text-[#6B7280] px-3 py-1.5 rounded-full hover:bg-[#F5821F] hover:text-white transition-colors"
               >
-                Hapus filter ✕
+                Hapus filter
               </Link>
             )}
           </div>

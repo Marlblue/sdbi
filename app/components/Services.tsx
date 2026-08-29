@@ -7,7 +7,7 @@ interface ServicesProps {
   showMoreButton?: boolean;
   /**
    * Preload the first card's image. Set this only on pages where the grid sits
-   * above the fold (e.g. /layanan, whose hero is text-only) — there the first
+   * above the fold (e.g. /layanan, whose hero is text-only): there the first
    * card is the LCP element. On pages where the grid renders below a hero
    * image, leaving this off keeps the preload budget on that hero instead.
    */
@@ -24,7 +24,6 @@ export default function Services({
       title: 'Digital Marketing Management',
       image: '/images-layanan/digital-marketing.webp',
       gradient: 'from-blue-600 to-blue-800',
-      icon: '📊',
       tags: ['Strategy & Execution', 'Lead Generation'],
       description:
         'Mengelola strategi, konten, iklan, dan optimasi digital marketing & SEO untuk membantu meningkatkan awareness, leads, dan penjualan bisnis.',
@@ -33,7 +32,6 @@ export default function Services({
       title: 'SEO & AI Search Optimization',
       image: '/images-layanan/seo-ai.webp',
       gradient: 'from-cyan-500 to-blue-600',
-      icon: '🔍',
       tags: ['Search Engine Optimization', 'AI Search'],
       description:
         'Meningkatkan visibilitas bisnis di Google dan AI Search untuk menghasilkan traffic organik yang berkelanjutan.',
@@ -42,7 +40,6 @@ export default function Services({
       title: 'Digital Ads Management',
       image: '/images-layanan/digital-ads.webp',
       gradient: 'from-red-500 to-orange-600',
-      icon: '📢',
       tags: ['Meta Ads', 'TikTok Ads', 'Google Ads'],
       description:
         'Mengelola iklan digital untuk membantu meningkatkan leads, penjualan, dan pertumbuhan bisnis.',
@@ -51,7 +48,6 @@ export default function Services({
       title: 'Corporate Training & Workshop (MSA)',
       image: '/images-layanan/training-corporate.webp',
       gradient: 'from-indigo-500 to-purple-600',
-      icon: '🎓',
       tags: ['In-House Training', 'Online | Offline', 'Sertifikasi'],
       description:
         'Program pelatihan sesuai kebutuhan perusahaan untuk meningkatkan kompetensi tim di bidang digital marketing, public speaking, leadership, & business development.',
@@ -60,7 +56,6 @@ export default function Services({
       title: 'Business & Digital Consulting',
       image: '/images-layanan/business-digital.webp',
       gradient: 'from-emerald-500 to-teal-600',
-      icon: '💼',
       tags: ['Private Consulting', 'Project Based'],
       description:
         'Pendampingan bisnis untuk membantu perusahaan meningkatkan revenue, memperkuat strategi pemasaran, dan mengoptimalkan proses bisnis secara terukur.',
@@ -69,7 +64,6 @@ export default function Services({
       title: 'Website Development',
       image: '/images-layanan/website-development.webp',
       gradient: 'from-violet-500 to-indigo-600',
-      icon: '💻',
       tags: ['Custom Development', 'Mobile Friendly'],
       description:
         'Pembuatan website company profile, corporate website, landing page, dan portal institusi yang profesional serta berorientasi pada konversi.',
@@ -78,7 +72,6 @@ export default function Services({
       title: 'Speaker & Corporate Event',
       image: '/images-layanan/speaker.webp',
       gradient: 'from-amber-500 to-orange-600',
-      icon: '🎤',
       tags: ['Corporate Event', 'Online & Offline'],
       description:
         'Program seminar, workshop, webinar, dan keynote session bersama Coach Yoso Lukito dengan materi yang aplikatif dan relevan untuk kebutuhan bisnis modern.',
@@ -87,7 +80,6 @@ export default function Services({
       title: 'Program Masa Persiapan Pensiun (MPP)',
       image: '/images-layanan/program-masa.webp',
       gradient: 'from-rose-500 to-pink-600',
-      icon: '🏖️',
       tags: ['Business Learning Journey', 'Business Visit'],
       description:
         'Program pembekalan masa pensiun melalui pengembangan mindset, keterampilan usaha, sharing bersama pengusaha, serta kunjungan langsung ke berbagai model bisnis yang telah berhasil berkembang.',

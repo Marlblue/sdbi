@@ -16,7 +16,7 @@ import { matchesSecret } from '../../lib/secretCompare';
  * Pembayaran bootcamp diverifikasi manusia di spreadsheet, jadi tidak ada
  * webhook yang bisa memicu penerbitan tiket seperti pada e-course. Endpoint ini
  * yang menggantikannya: admin menandai lunas di sheet, lalu menekan tombol di
- * sini. Semua aksinya idempoten — kode yang sudah terbit tidak diacak ulang,
+ * sini. Semua aksinya idempoten: kode yang sudah terbit tidak diacak ulang,
  * dan tiket yang sudah terkirim tidak dikirim dua kali.
  */
 
@@ -38,7 +38,7 @@ function qrImageUrl(code: string): string {
  * Apakah NEXT_PUBLIC_SITE_URL bisa dijangkau server Fonnte.
  *
  * Fonnte mengunduh sendiri URL gambar dari servernya, jadi alamat yang cuma
- * hidup di jaringan kita — localhost saat `pnpm dev`, atau IP LAN — ditolak
+ * hidup di jaringan kita (localhost saat `pnpm dev`, atau IP LAN) ditolak
  * dengan "url must public url", dan penolakan itu MEMBATALKAN SELURUH PESAN,
  * bukan hanya lampirannya. Lebih baik gambarnya sengaja tidak dikirim daripada
  * tiketnya tidak sampai sama sekali.
@@ -61,7 +61,7 @@ interface SendOutcome {
   target: string;
   ok: boolean;
   error?: string;
-  /** Terkirim, tapi tidak persis seperti yang dimaksud — mis. tanpa gambar QR. */
+  /** Terkirim, tapi tidak persis seperti yang dimaksud, mis. tanpa gambar QR. */
   catatan?: string;
 }
 
@@ -77,7 +77,7 @@ async function sendTicket(entry: Registrant): Promise<SendOutcome> {
   const media = isPublicBase(siteBase()) ? qrImageUrl(entry.kodeTiket) : undefined;
   const catatanLokal = media
     ? undefined
-    : 'Terkirim tanpa gambar QR — NEXT_PUBLIC_SITE_URL masih alamat lokal, jadi tautan tiket di pesan ini juga belum bisa dibuka dari HP.';
+    : 'Terkirim tanpa gambar QR: NEXT_PUBLIC_SITE_URL masih alamat lokal, jadi tautan tiket di pesan ini juga belum bisa dibuka dari HP.';
 
   try {
     await sendFonnteTo(target, message, media);
@@ -87,7 +87,7 @@ async function sendTicket(entry: Registrant): Promise<SendOutcome> {
 
     // Gambarnya yang bermasalah (URL belum publik, endpoint QR sedang error),
     // bukan nomornya: kirim ulang tanpa lampiran supaya peserta tetap menerima
-    // tautan tiketnya — halaman tiket sudah memuat QR yang sama.
+    // tautan tiketnya, karena halaman tiket sudah memuat QR yang sama.
     if (media) {
       try {
         await sendFonnteTo(target, message);
@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
         const antrean = registrants.filter((entry) => {
           if (!entry.paid || !entry.kodeTiket) return false;
           // Tanpa daftar baris eksplisit, yang dikirim hanya yang belum pernah
-          // menerima tiketnya — menekan tombol dua kali tidak membanjiri peserta.
+          // menerima tiketnya, sehingga menekan tombol dua kali tidak membanjiri peserta.
           return rows ? rows.includes(entry.rowNumber) : !entry.tiketTerkirim;
         });
 

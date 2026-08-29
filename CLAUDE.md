@@ -36,8 +36,9 @@ teks yang dilihat pengguna, dan jawaban di terminal.
   - tanda kurung, kalau isinya keterangan sampingan
   - titik, kalau sebenarnya itu memang dua kalimat
 
-Kode dan komentar lama masih banyak memakai em dash. Biarkan saja, kecuali kamu memang
-sedang menyunting baris itu untuk alasan lain.
+Em dash sudah dibersihkan dari seluruh repo. Yang tersisa dan memang dibiarkan: en
+dash pada rentang angka (`1–4 Orang`, `Rp10–50 juta`) dan `—` sebagai penanda sel
+tabel kosong di panel admin. Keduanya konvensi tipografi, bukan tanda pisah.
 
 ## Sebelum menyatakan selesai
 

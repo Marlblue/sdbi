@@ -5,7 +5,7 @@
  * Previously the route sent `expiry` with no `start_time` and then re-derived
  * the deadline from `Date.now()` *after* the Snap call returned. Midtrans had
  * already started its own clock at transaction time, so the deadline we stored
- * and displayed always sat a round-trip later than the real one — the page
+ * and displayed always sat a round-trip later than the real one: the page
  * promised time the buyer did not have.
  */
 
@@ -21,7 +21,7 @@ const CLOCK_SKEW_MARGIN_MS = 60 * 1000;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** `yyyy-MM-dd HH:mm:ss +0700` — the only shape Midtrans accepts here. */
+/** `yyyy-MM-dd HH:mm:ss +0700`: the only shape Midtrans accepts here. */
 export function formatMidtransTime(date: Date): string {
   const wib = new Date(date.getTime() + WIB_OFFSET_MS);
   return (

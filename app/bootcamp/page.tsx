@@ -51,7 +51,7 @@ const mobileBenefits = [
 /**
  * Partner logo lockup. The three logos have very different aspect ratios (LAZ
  * Rabbani is near-square, SDBI is ~4:1), so each one is fitted inside a fixed
- * box rather than locked to a single height — otherwise the wide marks swamp
+ * box rather than locked to a single height: otherwise the wide marks swamp
  * the square one.
  */
 function PartnerLockup({ boxClass, gapClass }: { boxClass: string; gapClass: string }) {
@@ -119,7 +119,7 @@ export default function BootcampPage() {
             <div className="absolute inset-0 bg-gradient-to-t from-[#01072b] to-transparent opacity-90" />
             <div className="absolute bottom-0 left-0 w-full p-[20px] flex flex-col gap-3">
               <div className="flex gap-2 mb-1">
-                {/* Badge urgensi berubah jadi pengumuman setelah ditutup —
+                {/* Badge urgensi berubah jadi pengumuman setelah ditutup.
                     "Hanya 50 Peserta" di atas formulir yang sudah tidak ada
                     hanya membuat orang mencari tombol daftar yang tidak akan
                     mereka temukan. */}
@@ -166,7 +166,7 @@ export default function BootcampPage() {
             </div>
           </div>
 
-          {/* Speakers — stacked horizontal cards, photo only where we have one */}
+          {/* Speakers: stacked horizontal cards, photo only where we have one */}
           <h3 className="text-[22px] font-bold text-[#01072b] text-center pt-4 mb-2">Pembicara Utama</h3>
           <div className="flex flex-col gap-4 pb-4">
             {BOOTCAMP_EVENT.speakers.map((speaker) => (
@@ -296,7 +296,7 @@ export default function BootcampPage() {
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
-              {/* Speaker 1 — tausiyah singkat */}
+              {/* Speaker 1: tausiyah singkat */}
               <div className="bg-white rounded-2xl p-8 shadow-sm border border-[#E2E8F0] flex flex-col h-full">
                 <div className="mb-6 flex justify-center">
                   <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#01072b]/10 bg-[#eff4ff] flex items-center justify-center text-[#01072b]">
@@ -323,7 +323,7 @@ export default function BootcampPage() {
                 </div>
               </div>
 
-              {/* Speaker 2 — main session */}
+              {/* Speaker 2: main session */}
               <div className="bg-white rounded-2xl p-8 shadow-sm border border-[#E2E8F0] flex flex-col h-full">
                 <div className="mb-6 flex justify-center">
                   <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#01072b]/10 bg-[#eff4ff]">

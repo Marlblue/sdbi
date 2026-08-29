@@ -13,7 +13,7 @@ import {
  * arah untuk menulis pendaftar baru, sedangkan status pembayaran justru diisi
  * manusia di sheet setelahnya. Penerbitan tiket, halaman tiket, dan check-in
  * semuanya perlu MEMBACA kondisi terkini sheet itu, jadi sheet-nya diperlakukan
- * sebagai sumber kebenaran dan dibaca apa adanya — bukan disalin ke database
+ * sebagai sumber kebenaran dan dibaca apa adanya, bukan disalin ke database
  * kedua yang langsung basi begitu admin mengedit satu sel.
  *
  * Syarat pakai: spreadsheet di-share sebagai Editor ke `client_email` milik
@@ -47,8 +47,8 @@ export const HEADER_SERTIFIKAT_TERKIRIM = 'Sertifikat Terkirim';
  *
  * `Email Klaim` mengikat satu kode ke satu email pada penukaran pertama. Kode
  * dikirim lewat WhatsApp ke satu orang, jadi kalau kode yang sama datang
- * dengan email berbeda, yang lebih mungkin terjadi adalah kodenya diteruskan
- * — bukan peserta yang sama berganti alamat.
+ * dengan email berbeda, yang lebih mungkin terjadi adalah kodenya diteruskan,
+ * bukan peserta yang sama berganti alamat.
  */
 export const HEADER_EMAIL_KLAIM = 'Email Klaim';
 export const HEADER_HADIAH_DIKLAIM = 'Hadiah Diklaim';
@@ -119,7 +119,7 @@ function normalizeHeader(value: string): string {
   return value.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-/** Yang dianggap lunas. Sengaja longgar — sel ini diisi tangan. */
+/** Yang dianggap lunas. Sengaja longgar: sel ini diisi tangan. */
 function isPaidValue(value: string): boolean {
   const status = value.replace(/\s+/g, ' ').trim().toLowerCase();
   return status.includes('sudah bayar') || status.includes('lunas');
@@ -130,7 +130,7 @@ function isPaidValue(value: string): boolean {
  *
  * Nilai ini disalin manusia dari address bar ke .env.local dan sekali lagi ke
  * panel env cPanel, dan yang tersalin nyaris selalu kelebihan ekor
- * `/edit?hl=id&gid=…`. Google membalas ID begitu dengan 404 — yang di layar
+ * `/edit?hl=id&gid=…`. Google membalas ID begitu dengan 404, yang di layar
  * terbaca sama persis seperti "sheet-nya memang tidak ada", bukan "ada yang
  * kelebihan tersalin".
  */
@@ -152,7 +152,7 @@ async function loadContext(): Promise<SheetContext> {
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId,
     range: `${tab}!A1:BZ`,
-    // Ambil apa yang TERBACA di layar, bukan formula/serial mentahnya — timestamp
+    // Ambil apa yang TERBACA di layar, bukan formula/serial mentahnya: timestamp
     // dan dropdown status jadi teks yang sama seperti dilihat admin.
     valueRenderOption: 'FORMATTED_VALUE',
   });
@@ -197,7 +197,7 @@ function requireColumn(context: SheetContext, normalized: string, label: string)
  * tak berjudul yang dipakai tim untuk catatan lepas ("belm bayar", "nomor tidak
  * dapat di hubungi"). Versi pertama fungsi ini hanya melihat baris 1, lalu
  * memasang judul "Kode Tiket"/"Waktu Check-in" tepat di atas catatan-catatan
- * itu — membuat sistem membaca sebuah catatan sebagai kode tiket yang sudah
+ * itu, membuat sistem membaca sebuah catatan sebagai kode tiket yang sudah
  * terbit, dan sebuah keterangan sebagai bukti bahwa orangnya sudah check-in.
  */
 function isColumnEmpty(context: SheetContext, index: number): boolean {
@@ -210,7 +210,7 @@ function isColumnEmpty(context: SheetContext, index: number): boolean {
 /**
  * Mengembalikan indeks setiap kolom yang diminta, membuat yang belum ada di
  * ujung kanan sheet. Kolom baru selalu ditambah di ujung supaya baris pendaftar
- * yang sudah terisi tidak pernah tergeser — alasan yang sama dipakai webhook
+ * yang sudah terisi tidak pernah tergeser. Alasan yang sama dipakai webhook
  * Apps Script waktu menambahkan "Jenis Kelamin".
  */
 async function ensureColumns(context: SheetContext, wanted: string[]): Promise<number[]> {
@@ -383,7 +383,7 @@ export async function getRegistrants(): Promise<Registrant[]> {
  * beberapa detik, dan besok keduanya terbuka di banyak HP sekaligus. Tanpa
  * penampung ini, tiap HP menagih satu pembacaan spreadsheet sendiri-sendiri:
  * kuota baca Sheets API cuma 60 permintaan per menit untuk satu service
- * account, dan begitu jebol yang berhenti bukan cuma angka di layar — check-in
+ * account, dan begitu jebol yang berhenti bukan cuma angka di layar: check-in
  * di meja registrasi ikut ditolak Google.
  *
  * Sengaja TIDAK dipakai checkInTicket maupun issueTicketCodes: keduanya
@@ -398,8 +398,8 @@ const SNAPSHOT_TTL_MS = 8000;
  * Umur minimum snapshot walaupun sheet baru saja ditulisi.
  *
  * Inilah yang menahan beban di jam sibuk. Tanpa lantai ini, setiap check-in
- * membuang snapshot, sehingga saat antrean padat — persis saat kuota paling
- * tidak boleh habis — hampir setiap poll dari setiap HP berubah jadi pembacaan
+ * membuang snapshot, sehingga saat antrean padat (persis saat kuota paling
+ * tidak boleh habis) hampir setiap poll dari setiap HP berubah jadi pembacaan
  * spreadsheet sungguhan, dan jumlahnya ikut naik seiring banyaknya layar yang
  * terbuka. Dengan lantai tiga detik, pembacaan tetap terkurung di sekitar 20
  * per menit berapa pun HP yang membuka layar panitia.
@@ -414,7 +414,7 @@ let adaPerubahan = false;
 
 /**
  * Menandai snapshot ketinggalan zaman. Dipanggil setiap kali kode ini sendiri
- * menulis ke sheet — tanpa itu, peserta yang baru saja check-in masih terlihat
+ * menulis ke sheet: tanpa itu, peserta yang baru saja check-in masih terlihat
  * belum hadir sampai delapan detik berikutnya, tepat saat panitia menatap layar
  * menunggu konfirmasi.
  */
@@ -511,7 +511,7 @@ export async function markTicketSent(rowNumber: number, at: Date = new Date()): 
  *
  * 'hadir' yang benar: sertifikat ini menyebut kata "peserta", dan satu-satunya
  * bukti kehadiran yang kita punya adalah stempel check-in dari pintu. 'lunas'
- * disediakan karena keputusannya milik panitia, bukan milik kode ini — ada
+ * disediakan karena keputusannya milik panitia, bukan milik kode ini. Ada
  * kalanya orang yang sudah bayar tapi berhalangan tetap diberi sertifikat.
  */
 export type CertificateBasis = 'hadir' | 'lunas';
@@ -523,7 +523,7 @@ export function isCertificateEligible(entry: Registrant, basis: CertificateBasis
 export async function getRegistrantByCertificateCode(code: string): Promise<Registrant | null> {
   const { registrants } = await readAll();
   // Kolom sertifikat belum ada berarti belum ada sertifikat terbit sama sekali,
-  // dan setiap kodeSertifikat masih string kosong — perbandingan di bawah tidak
+  // dan setiap kodeSertifikat masih string kosong, dan perbandingan di bawah tidak
   // boleh menganggap kode kosong cocok dengan apa pun.
   if (!code) return null;
   return registrants.find((entry) => entry.kodeSertifikat.toUpperCase() === code) ?? null;
@@ -535,8 +535,8 @@ export async function getRegistrantByCertificateCode(code: string): Promise<Regi
  *
  * Aman dipanggil berulang: yang sudah bersertifikat tidak pernah ditimpa, jadi
  * nomor yang terlanjur dikirim ke peserta tidak berubah di bawah kakinya.
- * Penomoran dilanjutkan dari nomor tertinggi yang sudah ada di sheet — termasuk
- * yang diketik tangan panitia — supaya menaikkan dasar dari 'hadir' ke 'lunas'
+ * Penomoran dilanjutkan dari nomor tertinggi yang sudah ada di sheet, termasuk
+ * yang diketik tangan panitia, supaya menaikkan dasar dari 'hadir' ke 'lunas'
  * di panel tidak pernah menerbitkan dua sertifikat bernomor sama.
  */
 export async function issueCertificates(
@@ -657,7 +657,7 @@ export type CheckInResult =
  * Sheets API tidak punya tulis-bersyarat, jadi setelah menulis kita BACA ULANG
  * selnya dan pastikan stempel waktu yang mendarat memang milik kita. Kalau dua
  * panitia memindai tiket yang sama nyaris bersamaan, keduanya bisa lolos
- * pemeriksaan "masih kosong" di awal — pembacaan ulang inilah yang membuat hanya
+ * pemeriksaan "masih kosong" di awal: pembacaan ulang inilah yang membuat hanya
  * satu dari keduanya dilaporkan sebagai check-in sah.
  */
 export async function checkInTicket(code: string): Promise<CheckInResult> {
@@ -681,7 +681,7 @@ export async function checkInTicket(code: string): Promise<CheckInResult> {
     valueInputOption: 'RAW',
     requestBody: { values: [[stamp]] },
   });
-  // Sheet sudah berubah, apa pun hasil pemeriksaan di bawah — panel admin dan
+  // Sheet sudah berubah, apa pun hasil pemeriksaan di bawah, jadi panel admin dan
   // penghitung di layar panitia harus melihatnya pada poll berikutnya.
   invalidateRegistrantSnapshot();
 

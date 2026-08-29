@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
  * scroll past at the exact moment someone wants to be told the money arrived.
  * A dialog with a drawn checkmark stops and answers that. It is dismissible and
  * the same wording stays on the page behind it, so nothing depends on catching
- * it — closing this loses no information.
+ * it: closing this loses no information.
  */
 export default function PaymentSuccessDialog({
   courseTitle,

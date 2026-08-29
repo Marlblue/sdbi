@@ -14,7 +14,7 @@ import { courses } from '../../lib/courses';
 const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
 
 // Halaman ini menyebut nama seseorang. Header robots inilah yang benar-benar
-// dipatuhi mesin pencari kalau tautannya dibagikan ke media sosial — robots.txt
+// dipatuhi mesin pencari kalau tautannya dibagikan ke media sosial: robots.txt
 // sifatnya cuma anjuran.
 export const metadata: Metadata = {
   title: 'E-Sertifikat Bootcamp - Sekolah Digital Bisnis Indonesia',
@@ -43,7 +43,7 @@ export default async function SertifikatPage({
       registrant = await getRegistrantByCertificateCode(code);
     } catch (err) {
       // Sheet tidak terbaca (kuota, izin dicabut, env kosong) bukan berarti
-      // sertifikatnya tidak ada — dua pesan yang sangat berbeda buat peserta.
+      // sertifikatnya tidak ada, dan itu dua pesan yang sangat berbeda buat peserta.
       console.error('Gagal membaca sheet sertifikat bootcamp:', err);
       lookupFailed = true;
     }
@@ -84,7 +84,7 @@ export default async function SertifikatPage({
                   dan digulir ke samping.
                   Menggulir memang membuat teksnya lebih besar, tapi yang
                   pertama terlihat peserta adalah sertifikat yang terpotong di
-                  tepi kanan tanpa tanda apa pun bahwa ada sisanya — dan yang
+                  tepi kanan tanpa tanda apa pun bahwa ada sisanya, dan yang
                   mereka cari di layar cuma memastikan namanya benar. Teks
                   selengkapnya ada di PDF, yang memang untuk itu. */}
               <div className="print:overflow-visible">
@@ -103,7 +103,7 @@ export default async function SertifikatPage({
                 <PrintInvoiceButton label="Simpan / Cetak Sertifikat (PDF)" />
                 {/* Aturan @page di lembarnya sudah meminta A4 mendatar, dan
                     Chrome desktop menurutinya. Dialog cetak Android tidak: dia
-                    memakai setelan sistem — biasanya Letter tegak — sehingga
+                    memakai setelan sistem (biasanya Letter tegak) sehingga
                     sertifikatnya diciutkan ke lebar kertas dan menyisakan
                     setengah halaman kosong di bawah. CSS tidak bisa memaksa
                     pemilih kertas itu, jadi yang bisa dilakukan halaman ini
@@ -125,7 +125,7 @@ export default async function SertifikatPage({
 
               {/* Daftarnya dibaca dari katalog, bukan diketik ulang di sini.
                   Kalau nanti ada materi yang ditambahkan atau dicabut dari
-                  hadiah bootcamp, halaman ini ikut tanpa disentuh — dan tidak
+                  hadiah bootcamp, halaman ini ikut tanpa disentuh, dan tidak
                   bisa menjanjikan sesuatu yang sudah tidak ditandai sebagai
                   hadiah di katalog. */}
               {hadiah.length > 0 && (
@@ -206,7 +206,7 @@ function FailureCard({ lookupFailed }: { lookupFailed: boolean }) {
     ? {
       icon: 'cloud_off',
       title: 'Sertifikat Belum Bisa Ditampilkan',
-      body: 'Kami sedang tidak bisa membaca data peserta. Sertifikat Anda tidak hilang — silakan muat ulang halaman ini beberapa saat lagi, atau hubungi panitia.',
+      body: 'Kami sedang tidak bisa membaca data peserta. Sertifikat Anda tidak hilang. Silakan muat ulang halaman ini beberapa saat lagi, atau hubungi panitia.',
     }
     : {
       icon: 'workspace_premium',

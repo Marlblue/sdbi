@@ -8,7 +8,7 @@ import { readStoredKey, useStoredKey, writeStoredKey } from './useStoredKey';
  * Layar pemindai untuk panitia di meja registrasi.
  *
  * Pemindaian memakai BarcodeDetector bawaan browser, bukan library pembaca QR:
- * di Chrome Android — HP yang akan dipegang panitia — dukungannya sudah ada dan
+ * di Chrome Android, HP yang akan dipegang panitia, dukungannya sudah ada dan
  * dikerjakan secara native, jadi tidak ada ratusan kilobyte JavaScript yang
  * harus terunduh lebih dulu di WiFi hotel. Browser yang belum punya (Safari iOS)
  * jatuh ke pengetikan kode manual, yang tetap jalur penuh dan bukan darurat:
@@ -55,7 +55,7 @@ const KEY_STORAGE = 'sdbi-checkin-key';
  * Jeda penyegaran penghitung hadir.
  *
  * Dengan lebih dari satu meja registrasi, panitia di meja A harus bisa melihat
- * hasil pindaian meja B tanpa memuat ulang halaman — memuat ulang berarti
+ * hasil pindaian meja B tanpa memuat ulang halaman, karena memuat ulang berarti
  * menutup kamera, dan menutup kamera di tengah antrean berarti antreannya
  * berhenti. Bebannya ke spreadsheet tidak ikut naik seiring jumlah HP: server
  * menjawab semuanya dari satu snapshot bersama.
@@ -64,7 +64,7 @@ const RINGKASAN_POLL_MS = 5000;
 /**
  * QR yang sama akan terbaca puluhan kali per detik selama masih di depan
  * kamera. Selama jendela ini, pembacaan berulang atas kode yang sama diabaikan
- * begitu saja — tanpa ini, satu peserta memicu antrean permintaan ke server dan
+ * begitu saja: tanpa ini, satu peserta memicu antrean permintaan ke server dan
  * balasan "sudah check-in" atas check-in-nya sendiri yang baru sedetik lalu.
  */
 const REPEAT_IGNORE_MS = 4000;
@@ -90,7 +90,7 @@ export default function CheckinScanner() {
   const [busy, setBusy] = useState(false);
   // Alasan kenapa panitia berada di layar gerbang. Hidup terpisah dari
   // `result` karena justru dibutuhkan saat kunci dibuang dan komponen ini
-  // kembali merender form — saat itu blok hasil pemindaian tidak ikut dirender.
+  // kembali merender form, dan saat itu blok hasil pemindaian tidak ikut dirender.
   const [gateError, setGateError] = useState<string | null>(null);
   const [gateBusy, setGateBusy] = useState(false);
   const [ringkasan, setRingkasan] = useState<Ringkasan | null>(null);
@@ -101,7 +101,7 @@ export default function CheckinScanner() {
   const recentRef = useRef<Map<string, number>>(new Map());
   const busyRef = useRef(false);
   // Diisi oleh effect penyegaran, dipanggil lagi tepat setelah pemindaian yang
-  // berhasil supaya angkanya bergerak saat panitia masih menatap layar — bukan
+  // berhasil supaya angkanya bergerak saat panitia masih menatap layar, bukan
   // lima detik kemudian, saat pandangannya sudah pindah ke peserta berikutnya.
   const segarkanRingkasanRef = useRef<(() => void) | null>(null);
 
@@ -200,7 +200,7 @@ export default function CheckinScanner() {
           const codes = await detector.detect(videoRef.current);
           if (codes.length > 0) await submitCode(codes[0].rawValue);
         } catch {
-          // Satu frame gagal dibaca itu wajar (fokus meleset, gerak, gelap) —
+          // Satu frame gagal dibaca itu wajar (fokus meleset, gerak, gelap):
           // loop-nya harus terus jalan, bukan mati di frame pertama yang jelek.
         }
         if (streamRef.current) setTimeout(tick, 250);
@@ -277,7 +277,7 @@ export default function CheckinScanner() {
       <form
         // Kuncinya diuji ke server dulu, baru disimpan. Sebelumnya apa pun yang
         // diketik langsung diterima dan salah ketik baru ketahuan pada scan
-        // pertama — di depan antrean, dan tanpa pesan apa pun karena layar
+        // pertama, di depan antrean, dan tanpa pesan apa pun karena layar
         // sudah keburu kembali ke form ini.
         onSubmit={async (event) => {
           event.preventDefault();
@@ -348,7 +348,7 @@ export default function CheckinScanner() {
 
   return (
     <div className="space-y-5">
-      {/* PENGHITUNG HADIR — ikut bergerak oleh pindaian meja lain */}
+      {/* PENGHITUNG HADIR: ikut bergerak oleh pindaian meja lain */}
       <div className="bg-white rounded-2xl border border-[#01072b]/15 shadow-sm p-5">
         <div className="flex items-end justify-between gap-3 mb-3">
           <div className="min-w-0">

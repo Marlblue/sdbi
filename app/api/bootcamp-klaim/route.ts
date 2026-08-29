@@ -8,8 +8,8 @@ import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 /**
  * Menukarkan satu hadiah bootcamp dengan nomor sertifikat.
  *
- * Penukaran memakai jalur pengiriman yang sama dengan pembeli — akses Drive
- * diberikan per-email lewat grantDriveAccess() — bukan tautan "siapa pun yang
+ * Penukaran memakai jalur pengiriman yang sama dengan pembeli: akses Drive
+ * diberikan per-email lewat grantDriveAccess(), bukan tautan "siapa pun yang
  * punya link". Kelas-kelas ini juga dijual, jadi satu tautan terbuka akan
  * beredar dan menggugurkan produknya.
  *
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
   try {
     registrant = await getRegistrantByCertificateCode(kode);
   } catch (err) {
-    // Sheet tak terbaca bukan berarti kodenya salah — dua pesan yang sangat
+    // Sheet tak terbaca bukan berarti kodenya salah, dan itu dua pesan yang sangat
     // berbeda buat peserta yang sedang menunggu haknya.
     console.error('Gagal membaca sheet saat klaim hadiah bootcamp:', err);
     return bad('Data peserta sedang tidak bisa dibaca. Coba lagi beberapa saat lagi.', 503);

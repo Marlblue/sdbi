@@ -1,12 +1,12 @@
-// Builds the site, assembles ./deploy — the exact tree the cPanel Node.js app
-// root should contain — and packs it into deploy.zip ready to upload. Run
+// Builds the site, assembles ./deploy (the exact tree the cPanel Node.js app
+// root should contain) and packs it into deploy.zip ready to upload. Run
 // locally (`npm run deploy:build`); the shared host does not have the RAM to
 // run `next build` itself.
 //
 // Before extracting the zip into the app root, delete the `node_modules`
 // symlink cPanel creates there (it points into the Node virtualenv, so
 // extracting over it writes the bundle into the wrong place) and leave
-// `.htaccess` alone — Passenger needs it.
+// `.htaccess` alone: Passenger needs it.
 
 import { execSync, spawn } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
@@ -35,14 +35,14 @@ function findServerDir(dir, depth = 0) {
 }
 
 function step(label, fn) {
-  process.stdout.write(`→ ${label}\n`)
+  process.stdout.write(`-> ${label}\n`)
   fn()
 }
 
 // --skip-build reuses the existing .next/standalone output. Handy when only
 // the packaging step is being iterated on; never use it to ship.
 if (process.argv.includes('--skip-build')) {
-  console.log('→ next build (SKIPPED — reusing existing .next/standalone)')
+  console.log('-> next build (SKIPPED: reusing existing .next/standalone)')
 } else {
   // Before the build, not after: the loader imports the manifest this writes,
   // so a stale manifest would be baked into the bundle.
@@ -57,7 +57,7 @@ if (process.argv.includes('--skip-build')) {
 const serverDir = findServerDir(standaloneRoot)
 if (!serverDir) {
   console.error(
-    "Could not find server.js under .next/standalone — is output: 'standalone' still set in next.config.ts?"
+    "Could not find server.js under .next/standalone. Is output: 'standalone' still set in next.config.ts?"
   )
   process.exit(1)
 }
@@ -75,7 +75,7 @@ step('reset ./deploy', () => {
 // The standalone bundle carries server.js plus the traced node_modules.
 //
 // pnpm makes this delicate. Its node_modules is a tree of symlinks into a
-// local .pnpm store, and the tracer copies those links verbatim — pointing at
+// local .pnpm store, and the tracer copies those links verbatim, pointing at
 // absolute paths on THIS machine. Copied as-is they dangle on the server and
 // the app dies with MODULE_NOT_FOUND. So: dereference every link into a real
 // file, and drop the .pnpm store itself, since the tracer already hoists each
@@ -92,7 +92,7 @@ const bundleCopyOpts = {
 const packageCopyOpts = { recursive: true, dereference: true }
 
 // Copy a package into the bundle and refuse to believe it worked without
-// checking. An empty copy is worse than a failed one — it looks fixed.
+// checking. An empty copy is worse than a failed one: it looks fixed.
 function installPackage(name, real, dest) {
   cpSync(real, dest, packageCopyOpts)
   const n = countPackageFiles(dest)
@@ -112,7 +112,7 @@ step('copy standalone bundle (dereferencing pnpm links)', () => {
 })
 
 // Packages that Next pulls in through its runtime require-hook rather than a
-// static import get traced down to a bare package.json — the code never comes
+// static import get traced down to a bare package.json: the code never comes
 // along. Rather than name them one by one, find every package in the bundle
 // that has nothing but a package.json and refill it from the real tree.
 function findRealPackage(name) {
@@ -162,7 +162,7 @@ function findIncomplete(dir, prefix = '') {
 
 // Tracing a package is all-or-nothing in theory and partial in practice. Next
 // resolves some packages lazily through its require-hook, so the tracer sees
-// no static reference and copies a fraction of them — how much varies by
+// no static reference and copies a fraction of them, and how much varies by
 // platform, which is how a bundle that booted on Windows died on Linux
 // looking for @swc/helpers/_/. Comparing file counts against the real package
 // catches partial copies, not just the empty ones an earlier version looked
@@ -180,7 +180,7 @@ step('complete partially-traced packages', () => {
 })
 
 // Client JS/CSS and /public are deliberately excluded from the standalone
-// bundle — Next assumes a CDN serves them. Self-hosted, we serve them
+// bundle: Next assumes a CDN serves them. Self-hosted, we serve them
 // ourselves, so they have to be copied in alongside.
 step('copy .next/static', () => {
   cpSync(join(root, '.next', 'static'), join(outDir, '.next', 'static'), { recursive: true })
@@ -212,7 +212,7 @@ function countFiles(dir) {
 // afterwards helps. Catch it here instead of in a customer's inbox.
 //
 // The sandbox marker matters most: a sandbox build still renders a working Snap
-// popup, so the buyer sees a normal checkout and we see a normal order — but the
+// popup, so the buyer sees a normal checkout and we see a normal order, but the
 // payment never actually happens. Nothing downstream would flag it.
 const FORBIDDEN_MARKERS = [
   {
@@ -221,7 +221,7 @@ const FORBIDDEN_MARKERS = [
   },
   {
     marker: 'app.sandbox.midtrans.com',
-    why: 'NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION is not "true" — checkout would run against the Midtrans sandbox and collect no real money',
+    why: 'NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION is not "true": checkout would run against the Midtrans sandbox and collect no real money',
   },
 ]
 
@@ -266,7 +266,7 @@ step('check for dev/sandbox values baked into the bundle', () => {
 
 // Boot the bundle before it ships. File tracing under pnpm has silently
 // dropped runtime-only packages before (@swc/helpers), and the failure only
-// shows up as a MODULE_NOT_FOUND on the server — after the upload.
+// shows up as a MODULE_NOT_FOUND on the server, after the upload.
 async function bootAndFetch(dir) {
   const port = 3987
   const server = spawn(process.execPath, ['server.js'], {
@@ -295,7 +295,7 @@ async function bootAndFetch(dir) {
     }
     throw new Error(`server did not respond within 60s:\n${log}`)
   } finally {
-    // Wait for the process to actually die — on Windows a lingering handle
+    // Wait for the process to actually die: on Windows a lingering handle
     // makes the next run's rm of ./deploy fail with EPERM.
     const exited = new Promise((r) => server.once('exit', r))
     server.kill()
@@ -316,7 +316,7 @@ function packageNameFrom(specifier) {
 
 // The test has to run OUTSIDE this project. Node resolves modules by walking
 // up the directory tree, so a ./deploy that sits inside the repo can quietly
-// satisfy its imports from the project's own node_modules — packages missing
+// satisfy its imports from the project's own node_modules: packages missing
 // from the bundle still resolve, the server boots, and the gate passes a
 // bundle that cannot survive on a server. Verified: deleting @next/env from
 // ./deploy changed nothing until the copy was moved out of the tree.
@@ -349,7 +349,7 @@ async function smokeTest() {
         const n = installPackage(name, real, join(isolated, 'node_modules', name))
         installPackage(name, real, join(outDir, 'node_modules', name))
         added.add(name)
-        console.log(`  added ${name} (${n} files) — required at boot but missing from the trace`)
+        console.log(`  added ${name} (${n} files): required at boot but missing from the trace`)
       }
     }
     throw new Error('still missing modules after 8 rounds; giving up')
@@ -367,20 +367,20 @@ try {
       : '  bundle boots and serves /'
   )
 } catch (err) {
-  console.error(`\nSmoke test FAILED — do not upload this build.\n\n${err.message}`)
+  console.error(`\nSmoke test FAILED. Do not upload this build.\n\n${err.message}`)
   process.exit(1)
 }
 
 // Zip it here rather than leaving it to the user. Windows' built-in zip (and
 // PowerShell's Compress-Archive on 5.1) writes backslash path separators,
-// which violates the ZIP spec — Linux extractors then produce ~10k files with
+// which violates the ZIP spec: Linux extractors then produce ~10k files with
 // literal backslashes in their names instead of a directory tree. bsdtar
 // writes conformant forward slashes, so shell out to it explicitly.
 // CI deploys ./deploy over rsync and never needs the archive, so --no-zip
 // skips this. That also keeps CI away from a trap: GNU tar (what Linux
 // runners have) cannot write zips and would silently emit a tar named .zip.
 // node_modules (194 MB) and public (38 MB) dominate the archive, but they only
-// change when a dependency or an image does — for an ordinary code change the
+// change when a dependency or an image does: for an ordinary code change the
 // server re-reads neither. `--app-only` packs just the build output, which is
 // roughly a fifth of the upload over a cPanel File Manager form.
 //
@@ -391,7 +391,7 @@ const appOnly = process.argv.includes('--app-only')
 const APP_ONLY_ENTRIES = ['.next', 'server.js', 'package.json']
 
 if (process.argv.includes('--no-zip')) {
-  console.log('→ zip -> deploy.zip (SKIPPED — --no-zip)')
+  console.log('-> zip -> deploy.zip (SKIPPED: --no-zip)')
 } else {
   const zipName = appOnly ? 'deploy-app.zip' : 'deploy.zip'
   const zipPath = join(root, zipName)
@@ -414,12 +414,12 @@ if (process.argv.includes('--no-zip')) {
 
 const { files, bytes } = countFiles(outDir)
 console.log(
-  `\n./deploy ready — ${files.toLocaleString()} files, ${(bytes / 1024 / 1024).toFixed(0)} MB` +
+  `\n./deploy ready: ${files.toLocaleString()} files, ${(bytes / 1024 / 1024).toFixed(0)} MB` +
     (process.argv.includes('--no-zip')
       ? ''
       : appOnly
         ? `\nUpload deploy-app.zip and extract it into the cPanel app root.` +
-          `\nDependencies and public/ are NOT included — rerun without --app-only` +
+          `\nDependencies and public/ are NOT included, rerun without --app-only` +
           `\nwhenever package.json or anything in public/ changed.`
         : `\nUpload deploy.zip and extract it into the cPanel app root.`)
 )

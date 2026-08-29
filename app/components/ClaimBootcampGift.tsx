@@ -8,13 +8,13 @@ import { useEffect, useRef, useState } from 'react';
  *
  * Ada di halaman kelasnya sendiri dan bukan di satu halaman klaim terpisah
  * supaya peserta menukarkan haknya di tempat yang sama dengan tempat dia
- * membaca isi kelasnya — dan supaya yang bukan peserta melihat kelas ini memang
+ * membaca isi kelasnya, dan supaya yang bukan peserta melihat kelas ini memang
  * dijual, bukan barang bagi-bagi.
  *
  * Tertutup secara bawaan: pengunjung biasa hanya melihat satu baris teks, bukan
  * dua kolom isian yang tidak bisa dia isi.
  *
- * Formulirnya sendiri tampil sebagai popup, bukan mekar di dalam kartu beli —
+ * Formulirnya sendiri tampil sebagai popup, bukan mekar di dalam kartu beli:
  * dulu ia mekar tepat di bawah tombol "Beli Sekarang", dan itu pernah membuat
  * pembeli mengira penukaran ini bagian dari alur beli lalu benar-benar
  * membayar untuk sesuatu yang seharusnya gratis (satu order sampai harus
@@ -38,7 +38,7 @@ export default function ClaimBootcampGift({
 }: {
   slug: string;
   /**
-   * Nomor sertifikat dari `?klaim=` — halaman sertifikat menautkan ke sini
+   * Nomor sertifikat dari `?klaim=`: halaman sertifikat menautkan ke sini
    * dengan kodenya sudah menempel.
    *
    * Datangnya lewat tautan, jadi formulirnya langsung terbuka dan terisi:
@@ -116,7 +116,7 @@ export default function ClaimBootcampGift({
           <p className="text-sm text-emerald-800 leading-relaxed">
             {keadaan.nama ? `Halo ${keadaan.nama}, materi` : 'Materi'} ini sudah dibuka untuk{' '}
             <strong className="break-all">{email}</strong>. Google mengirim undangannya ke email
-            itu — cek juga folder spam kalau belum masuk dalam beberapa menit. Materinya dibuka
+            itu. Cek juga folder spam kalau belum masuk dalam beberapa menit. Materinya dibuka
             sambil login dengan email tersebut.
           </p>
         </div>
@@ -175,7 +175,7 @@ export default function ClaimBootcampGift({
                 </svg>
               </button>
             </div>
-            {/* Baris ini yang membedakan popup ini dari alur beli — jelas
+            {/* Baris ini yang membedakan popup ini dari alur beli: jelas
                 tertulis supaya tidak lagi ada yang membayar untuk sesuatu
                 yang seharusnya gratis. */}
             <p className="text-xs font-semibold text-emerald-700 mb-3">

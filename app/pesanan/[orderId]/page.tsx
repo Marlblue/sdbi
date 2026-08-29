@@ -107,13 +107,13 @@ export default async function PesananPage({
               </dl>
 
               {/* The deadline above is the window on the order. Each channel
-                  carries its own, shorter one — a QRIS code or e-wallet session
+                  carries its own, shorter one: a QRIS code or e-wallet session
                   dies long before this, and saying otherwise sends buyers back
                   to a dead payment page believing they still have a day. */}
               {order.status === 'pending' && deadline && (
                 <p className="text-xs text-[#6B7280] mb-6 -mt-2">
                   Ini batas waktu pesanan secara keseluruhan. Kode QRIS dan sesi e-wallet punya
-                  masa berlaku yang jauh lebih pendek — kalau sudah lewat, buat pesanan baru saja,
+                  masa berlaku yang jauh lebih pendek. Kalau sudah lewat, buat pesanan baru saja,
                   tidak ada biaya yang tertagih.
                 </p>
               )}
@@ -136,7 +136,7 @@ export default async function PesananPage({
                 <div className="text-center">
                   <p className="text-[#6B7280] mb-6">
                     Pembayaran untuk pesanan ini dibatalkan atau kedaluwarsa. Anda bisa memesan
-                    ulang kapan saja — tidak ada biaya yang tertagih.
+                    ulang kapan saja, tidak ada biaya yang tertagih.
                   </p>
                   {/* isi=ulang tells the checkout form it may restore the
                       details this buyer already typed for this order. */}
@@ -153,11 +153,11 @@ export default async function PesananPage({
                     {canResume
                       ? 'Pembayaran Anda belum kami terima. Klik tombol di bawah untuk membuka kembali halaman pembayaran dengan metode yang sudah Anda pilih.'
                       : expired
-                        ? 'Batas waktu pembayaran untuk pesanan ini sudah lewat. Silakan buat pesanan baru — tidak ada biaya yang tertagih untuk pesanan ini.'
+                        ? 'Batas waktu pembayaran untuk pesanan ini sudah lewat. Silakan buat pesanan baru, tidak ada biaya yang tertagih untuk pesanan ini.'
                         : /* No stored resume link: an order made before migration 0004,
                              or one whose redirect_url failed to save. The payment may
                              well still be valid, so don't claim it expired. */
-                          'Pembayaran Anda belum kami terima. Kami tidak dapat membuka kembali halaman pembayaran untuk pesanan ini — jika Anda masih menyimpan detail pembayarannya, pembayaran tetap bisa dilanjutkan. Jika tidak, silakan buat pesanan baru.'}
+                          'Pembayaran Anda belum kami terima. Kami tidak dapat membuka kembali halaman pembayaran untuk pesanan ini. Jika Anda masih menyimpan detail pembayarannya, pembayaran tetap bisa dilanjutkan. Jika tidak, silakan buat pesanan baru.'}
                   </p>
                   <div className="flex flex-col sm:flex-row gap-3">
                     {canResume && (
@@ -169,7 +169,7 @@ export default async function PesananPage({
                       </a>
                     )}
                     {/* Snap locks an order to the channel once its VA is issued, so
-                        "change method" can only mean a fresh order — the abandoned
+                        "change method" can only mean a fresh order: the abandoned
                         one expires on its own and the webhook marks it failed. */}
                     <Link
                       href={`/e-course/${order.slug}?isi=ulang`}

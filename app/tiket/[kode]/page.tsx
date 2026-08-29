@@ -14,7 +14,7 @@ const montserrat = Montserrat({ weight: ['400', '600', '700', '900'], subsets: [
 
 // Halaman ini adalah tiket masuk seseorang, lengkap dengan namanya. Header
 // robots inilah yang benar-benar dipatuhi mesin pencari kalau tautannya bocor
-// dari grup WhatsApp — robots.txt sifatnya cuma anjuran.
+// dari grup WhatsApp: robots.txt sifatnya cuma anjuran.
 export const metadata: Metadata = {
   title: 'E-Tiket Bootcamp - Sekolah Digital Bisnis Indonesia',
   robots: { index: false, follow: false, nocache: true },
@@ -27,7 +27,7 @@ const WHATSAPP_ADMIN_HREF = `https://wa.me/${BOOTCAMP_EVENT.whatsappAdmin}?text=
 )}`;
 
 /**
- * Nama peserta ditampilkan utuh — ini tiketnya sendiri, dan panitia
+ * Nama peserta ditampilkan utuh: ini tiketnya sendiri, dan panitia
  * mencocokkannya dengan identitas di meja registrasi. Yang dijaga adalah
  * kodenya: tanpa kode yang benar, halaman ini tidak menyebut nama siapa pun.
  */
@@ -43,7 +43,7 @@ export default async function TiketPage({ params }: { params: Promise<{ kode: st
       registrant = await getRegistrantByTicketCode(code);
     } catch (err) {
       // Sheet tidak terbaca (kuota, izin dicabut, env kosong) bukan berarti
-      // tiketnya palsu — itu dua pesan yang sangat berbeda buat peserta yang
+      // tiketnya palsu, dan itu dua pesan yang sangat berbeda buat peserta yang
       // sudah berdiri di depan pintu.
       console.error('Gagal membaca sheet tiket bootcamp:', err);
       lookupFailed = true;
@@ -78,7 +78,7 @@ export default async function TiketPage({ params }: { params: Promise<{ kode: st
 
           /* Browser membuang warna latar saat mencetak kecuali diminta tegas.
              Tanpa ini kepala tiket yang navy dan strip status yang hijau
-             tercetak jadi kotak putih — lengkap dengan teks putih di atasnya,
+             tercetak jadi kotak putih, lengkap dengan teks putih di atasnya,
              yang artinya nama acara dan konfirmasi lunas hilang sama sekali
              dari kertas. */
           .tiket-cetak, .tiket-cetak * {
@@ -91,7 +91,7 @@ export default async function TiketPage({ params }: { params: Promise<{ kode: st
 
              Ukuran layar dirancang untuk digulir, jadi apa adanya ia meluber ke
              halaman kedua yang isinya cuma sisa kotak catatan. Semua jarak dan
-             ukuran huruf di bawah dipadatkan khusus untuk kertas — !important
+             ukuran huruf di bawah dipadatkan khusus untuk kertas, dan !important
              dipakai karena yang dilawan adalah utility Tailwind di markup, yang
              spesifisitasnya sama dan menang karena urutan. */
           .tiket-cetak {
@@ -122,7 +122,7 @@ export default async function TiketPage({ params }: { params: Promise<{ kode: st
           .tiket-detail > div:first-child { margin-top: 0 !important; }
           .tiket-detail span:first-child { font-size: 9px !important; line-height: 12px !important; }
           .tiket-detail span:last-child { font-size: 11px !important; line-height: 15px !important; }
-          /* Nama peserta tetap yang paling menonjol — itu yang dicocokkan
+          /* Nama peserta tetap yang paling menonjol: itu yang dicocokkan
              panitia dengan identitas di meja registrasi. */
           .tiket-detail .text-lg { font-size: 14px !important; line-height: 19px !important; }
 
@@ -171,7 +171,7 @@ function TicketCard({
         {/* KEPALA TIKET */}
         <div className="tiket-kepala bg-[#01072b] text-white px-6 py-6 md:px-8">
           <div className="flex items-center justify-between gap-4 mb-5">
-            {/* Logo ini tidak punya kanal alpha — latarnya putih solid. Filter
+            {/* Logo ini tidak punya kanal alpha: latarnya putih solid. Filter
                 "brightness-0 invert" yang biasa dipakai untuk menempelkan logo
                 gelap ke latar gelap justru mengubah seluruh kotaknya jadi putih
                 polos, dan logonya hilang. Diberi alas putih saja: warna merek
@@ -203,7 +203,7 @@ function TicketCard({
             verified
           </span>
           <p className="text-sm leading-5 font-semibold text-[#047857]">
-            Pembayaran terkonfirmasi — seat Anda sudah aman
+            Pembayaran terkonfirmasi, seat Anda sudah aman
           </p>
         </div>
 
@@ -211,7 +211,7 @@ function TicketCard({
         <div className="tiket-qr-blok px-6 md:px-8 pt-8 pb-6 text-center">
           <div
             className="tiket-qr w-52 h-52 md:w-60 md:h-60 mx-auto [&>svg]:w-full [&>svg]:h-full"
-            /* QR dibuat di server oleh library qrcode dari URL tiket sendiri —
+            /* QR dibuat di server oleh library qrcode dari URL tiket sendiri:
                tidak ada masukan pengguna yang ikut masuk ke markup ini. */
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
@@ -233,7 +233,7 @@ function TicketCard({
           <Detail label="Nama Peserta" value={registrant.nama} emphasis />
           <Detail label="Tanggal" value={`${BOOTCAMP_EVENT.dayName}, ${BOOTCAMP_EVENT.date}`} />
           <Detail label="Waktu" value={BOOTCAMP_EVENT.time} />
-          <Detail label="Lokasi" value={`${BOOTCAMP_EVENT.location} — ${BOOTCAMP_EVENT.address}`} />
+          <Detail label="Lokasi" value={`${BOOTCAMP_EVENT.location}, ${BOOTCAMP_EVENT.address}`} />
           <Detail
             label="Status Kehadiran"
             value={sudahCheckin ? `Sudah check-in ${registrant.waktuCheckin}` : 'Belum check-in'}
@@ -295,7 +295,7 @@ function FailureCard({ lookupFailed, unpaid }: { lookupFailed: boolean; unpaid: 
     ? {
         icon: 'cloud_off',
         title: 'Tiket Belum Bisa Ditampilkan',
-        body: 'Kami sedang tidak bisa membaca data peserta. Tiket Anda tidak hilang — silakan muat ulang halaman ini beberapa saat lagi, atau hubungi panitia kalau Anda sudah berada di lokasi.',
+        body: 'Kami sedang tidak bisa membaca data peserta. Tiket Anda tidak hilang. Silakan muat ulang halaman ini beberapa saat lagi, atau hubungi panitia kalau Anda sudah berada di lokasi.',
       }
     : unpaid
       ? {

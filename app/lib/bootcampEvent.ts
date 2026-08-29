@@ -1,6 +1,6 @@
 // Shared event details for the /bootcamp landing + /bootcamp/konfirmasi pages.
 // The mobile mockup prints "Selasa, 25 Agustus 2024", but 25 Aug 2024 was a
-// Sunday and 25 Aug 2026 is the Tuesday — so the year in that mockup is the
+// Sunday and 25 Aug 2026 is the Tuesday, so the year in that mockup is the
 // stale half, and 2026 is what every surface uses.
 export const BOOTCAMP_EVENT = {
   title: 'Eksklusif Bootcamp AI SEO Digital Marketing Bandung',
@@ -18,7 +18,7 @@ export const BOOTCAMP_EVENT = {
    * pengumuman) DAN /api/bootcamp-registration (menolak kiriman baru).
    *
    * Keduanya harus dari satu penanda: menyembunyikan formulir saja tidak
-   * menutup apa pun — halaman yang sudah terbuka di tab seseorang, atau yang
+   * menutup apa pun: halaman yang sudah terbuka di tab seseorang, atau yang
    * masih tersimpan di cache browser, tetap bisa mengirim baris baru ke
    * spreadsheet setelah tim berhenti memantaunya.
    */
@@ -36,12 +36,12 @@ export const BOOTCAMP_EVENT = {
    * Nomor yang menangani pertanyaan e-sertifikat: +62 812-9960-1987.
    *
    * Sengaja terpisah dari `whatsappAdmin`. Yang di atas itu nomor konfirmasi
-   * pembayaran — masih tercetak di invoice dan dipakai halaman konfirmasi — dan
+   * pembayaran (masih tercetak di invoice dan dipakai halaman konfirmasi), dan
    * mengarahkan orang yang namanya salah eja di sertifikat ke sana berarti
    * menaruh pertanyaan sertifikat di antrean pembayaran.
    */
   whatsappSertifikat: '6281299601987',
-  // `short` carries the trimmed wording the mobile speaker cards use — those
+  // `short` carries the trimmed wording the mobile speaker cards use: those
   // cards are half-width and the full desktop strings wrap into a wall of text.
   speakers: [
     {
@@ -88,7 +88,7 @@ export const BOOTCAMP_EVENT = {
 };
 
 // Set by /api/bootcamp-registration on a successful submit, checked by
-// /bootcamp/konfirmasi before it renders — keeps people from reaching the
+// /bootcamp/konfirmasi before it renders, which keeps people from reaching the
 // confirmation + invoice page (and its payment instructions) by guessing the
 // URL instead of registering.
 export const BOOTCAMP_REGISTERED_COOKIE = 'bootcamp_registered';

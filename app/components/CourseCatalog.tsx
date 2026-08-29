@@ -97,30 +97,22 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
               href={`/e-course/${course.slug}`}
               className="course-card group bg-white shadow-sm hover:shadow-xl rounded-2xl overflow-hidden flex flex-col border border-gray-100 transition-all duration-300 hover:-translate-y-1.5"
             >
-              <div
-                className={`relative w-full flex items-center justify-center overflow-hidden ${
-                  course.image ? 'aspect-video bg-gray-100' : `h-44 bg-gradient-to-br ${course.gradient}`
-                }`}
-              >
-                {course.image ? (
-                  <Image
-                    src={course.image}
-                    alt={course.title}
-                    fill
-                    sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                    className="object-contain"
-                    /* The first card is above the fold on every viewport and is
-                       usually the LCP element, so it must not wait for lazy
-                       loading. The rest stay lazy. */
-                    priority={i === 0}
-                  />
-                ) : (
-                  <span className="text-6xl">{course.icon}</span>
-                )}
+              <div className="relative w-full aspect-video flex items-center justify-center overflow-hidden bg-gray-100">
+                <Image
+                  src={course.image}
+                  alt={course.title}
+                  fill
+                  sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                  className="object-contain"
+                  /* The first card is above the fold on every viewport and is
+                     usually the LCP element, so it must not wait for lazy
+                     loading. The rest stay lazy. */
+                  priority={i === 0}
+                />
                 {/* Sudut kanan, karena sudut kiri sudah dipakai badge produk.
                     Warnanya sengaja beda dari navy dan oranye di kartu ini: ini
                     bukan label promosi, tapi penanda bahwa peserta bootcamp tidak
-                    perlu membayarnya — dan itu harus terbaca sekilas dari daftar,
+                    perlu membayarnya, dan itu harus terbaca sekilas dari daftar,
                     bukan setelah membuka halamannya satu per satu. */}
                 {course.bootcampGift && (
                   <div className="absolute top-4 right-4">

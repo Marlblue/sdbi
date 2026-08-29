@@ -11,7 +11,7 @@ export const ORDER_ID_PREFIX = 'ECOURSE-';
  *
  * The timestamp only separates orders placed in different milliseconds, so
  * within one millisecond these bytes are the whole defence against two buyers
- * getting the same id — which would fail the insert and break one of their
+ * getting the same id, which would fail the insert and break one of their
  * checkouts. The previous four base36 characters gave 1.7M combinations, enough
  * that 500 ids drawn in the same millisecond collided about 7% of the time; CI
  * hit it. Six bytes moves that to roughly one in two billion.

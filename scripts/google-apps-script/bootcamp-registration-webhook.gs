@@ -14,7 +14,7 @@
  *      - Execute as:      Me
  *      - Who has access:  Anyone
  *    Copy URL yang berakhiran /exec.
- * 5. Isi ke environment Next.js — .env.local (lokal) DAN env cPanel (produksi):
+ * 5. Isi ke environment Next.js: .env.local (lokal) DAN env cPanel (produksi):
  *      BOOTCAMP_SHEET_WEBHOOK_URL=<url /exec>
  *    Lalu restart aplikasinya.
  * 6. Verifikasi: buka URL /exec di browser. Harus balas
@@ -139,7 +139,7 @@ function getSheet() {
 }
 
 /**
- * Baris kosong pertama menurut kolom Timestamp — bukan menurut appendRow().
+ * Baris kosong pertama menurut kolom Timestamp, bukan menurut appendRow().
  *
  * appendRow() menulis setelah baris terakhir yang dianggap TERPAKAI oleh sheet,
  * dan sheet ini dibungkus fitur Table Google Sheets yang memesan ~1000 baris di
@@ -148,7 +148,7 @@ function getSheet() {
  * 972) sementara pendaftar sebelumnya ada di baris 40-an. Dari layar admin itu
  * terlihat persis seperti datanya tidak masuk sama sekali.
  *
- * Kolom A dipakai sebagai patokan karena selalu diisi timestamp oleh doPost —
+ * Kolom A dipakai sebagai patokan karena selalu diisi timestamp oleh doPost:
  * format, dropdown, dan rentang tabel tidak mempengaruhinya.
  */
 function firstEmptyRow(sheet) {

@@ -52,7 +52,7 @@ export function isValidSignature(payload: MidtransNotification, serverKey: strin
  *
  * Midtrans sends it as a decimal string ("5000.00"), so this compares
  * numerically against the integer rupiah stored on our own row rather than by
- * text — "5000" and "5000.00" are the same payment.
+ * text: "5000" and "5000.00" are the same payment.
  *
  * The signature check above already binds gross_amount to our server key, so an
  * outsider cannot forge a cheaper one. This is the second line: it catches a
@@ -78,7 +78,7 @@ export type TransactionOutcome = 'paid' | 'failed' | 'pending';
  * The subtle case is `capture`: it means the card was charged, but the money is
  * only ours once fraud screening says `accept`. `challenge` is a human review
  * that can still go either way, so it must stay pending rather than being
- * treated as either outcome — releasing the material on a challenge would give
+ * treated as either outcome: releasing the material on a challenge would give
  * away product on a payment that may yet be reversed.
  */
 export function classifyTransaction(

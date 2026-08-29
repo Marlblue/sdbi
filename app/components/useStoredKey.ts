@@ -6,8 +6,8 @@ import { useCallback, useSyncExternalStore } from 'react';
  * Kunci panitia/admin yang tersimpan di localStorage, dibaca sebagai external
  * store lewat useSyncExternalStore.
  *
- * Cara yang lebih jelas — `useEffect` yang membaca localStorage lalu memanggil
- * setState — memicu render bertingkat dan ditolak aturan lint React yang
+ * Cara yang lebih jelas, `useEffect` yang membaca localStorage lalu memanggil
+ * setState, memicu render bertingkat dan ditolak aturan lint React yang
  * dipasang di CI. useSyncExternalStore memang dibuat untuk kasus ini: nilai di
  * luar React yang harus ikut memicu render, dengan snapshot server terpisah
  * supaya hasil render di server (yang tidak punya localStorage) tidak bentrok
@@ -31,7 +31,7 @@ export function writeStoredKey(name: string, value: string | null): void {
     if (value === null) localStorage.removeItem(name);
     else localStorage.setItem(name, value);
   } catch {
-    // Penyimpanan ditolak browser — sesi ini tetap jalan, hanya tidak diingat.
+    // Penyimpanan ditolak browser: sesi ini tetap jalan, hanya tidak diingat.
   }
   for (const listener of listeners) listener();
 }
@@ -50,7 +50,7 @@ export function useStoredKey(name: string): string | null {
     subscribe,
     () => readStoredKey(name),
     // Di server tidak ada kunci tersimpan, jadi yang dirender selalu layar
-    // gerbang kunci — sama seperti kunjungan pertama di browser.
+    // gerbang kunci, sama seperti kunjungan pertama di browser.
     () => null
   );
 }

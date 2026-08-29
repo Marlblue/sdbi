@@ -360,7 +360,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
         {renderSelect('jumlahKaryawan', 'JUMLAH KARYAWAN', 'Pilih estimasi', jumlahKaryawanRef)}
         {renderSelect('lamaUsaha', 'LAMA USAHA BERJALAN', 'Berapa lama bisnis beroperasi', lamaUsahaRef)}
         {/* Jumlah field di grid ini ganjil (9), jadi omzet jatuh sendirian di
-            kolom kiri — kecuali isian "Lainnya" muncul dan genapkan lagi. */}
+            kolom kiri, kecuali isian "Lainnya" muncul dan genapkan lagi. */}
         {renderSelect('omzet', 'RATA-RATA OMZET PER BULAN', 'Pilih rata-rata omzet', omzetRef, !isLainnya)}
       </div>
 
@@ -437,7 +437,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
               Mengirim...
             </>
           ) : (
-            'DAFTAR SEKARANG — Rp149K'
+            'DAFTAR SEKARANG · Rp149K'
           )}
         </button>
         <p className="text-sm leading-5 text-[#76767f] mt-4 italic">Kuota eksklusif hanya untuk {BOOTCAMP_EVENT.quota} peserta.</p>

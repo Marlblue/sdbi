@@ -3,7 +3,7 @@
  * bootcamp), plus pemeriksaan hasilnya.
  *
  * Kenapa ini tidak sesederhana `fetch(...)`: Apps Script membalas 200/302 walau
- * `doPost`-nya gagal di tengah jalan — sheet-nya hilang, izin dicabut, atau lock
+ * `doPost`-nya gagal di tengah jalan: sheet-nya hilang, izin dicabut, atau lock
  * timeout hanya muncul sebagai {"ok":false} di body. Versi sebelumnya cuma
  * memeriksa status HTTP dan menelan error jaringan diam-diam, jadi pendaftar
  * yang gagal ditulis tetap terlihat sukses: notifikasi WhatsApp berangkat,
@@ -30,7 +30,7 @@ export async function postToSheetWebhook(
     })`;
   }
 
-  // Sukses dibalas 302 ke script.googleusercontent.com — doPost sudah selesai
+  // Sukses dibalas 302 ke script.googleusercontent.com: doPost sudah selesai
   // dijalankan sebelum redirect itu dibuat, hasilnya yang disajikan di sana.
   const isRedirect = response.status === 302 || response.status === 303;
   if (!response.ok && !isRedirect) {
@@ -51,7 +51,7 @@ export async function postToSheetWebhook(
       return `Apps Script menolak (${typeof detail === 'string' ? detail : 'tanpa keterangan'})`;
     }
   } catch {
-    // Balasan yang tidak terbaca bukan bukti gagal — doPost jalan sebelum
+    // Balasan yang tidak terbaca bukan bukti gagal: doPost jalan sebelum
     // redirect, jadi barisnya kemungkinan besar sudah tertulis. Jangan bikin
     // alarm palsu di notifikasi admin.
   }
@@ -66,5 +66,5 @@ export async function postToSheetWebhook(
  */
 export function sheetWarning(sheetError: string | null): string {
   if (!sheetError) return '';
-  return `\n\n⚠️ *BELUM MASUK SPREADSHEET* — salin data di atas manual.\nPenyebab: ${sheetError}`;
+  return `\n\n*BELUM MASUK SPREADSHEET*. Salin data di atas manual.\nPenyebab: ${sheetError}`;
 }

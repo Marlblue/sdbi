@@ -5,7 +5,7 @@ import { BOOTCAMP_EVENT } from '../lib/bootcampEvent';
  *
  * Halamannya sengaja tidak dihapus: tautannya sudah beredar di WhatsApp dan
  * media sosial, dan orang yang membukanya perlu tahu acaranya masih berjalan
- * tapi kuotanya habis — bukan mendarat di 404 yang terbaca seperti acaranya
+ * tapi kuotanya habis, bukan mendarat di 404 yang terbaca seperti acaranya
  * batal. Yang sudah lunas juga masih memakai halaman ini sebagai rujukan
  * tanggal dan lokasi.
  */

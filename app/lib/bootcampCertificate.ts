@@ -4,28 +4,28 @@
  *
  * Sengaja TIDAK memakai ulang helper di bootcampTicket.ts walau bentuk kodenya
  * mirip. File itu load-bearing untuk check-in di pintu, dan sertifikat dibangun
- * saat tiket sudah beredar di tangan peserta — merapikan keduanya jadi satu
+ * saat tiket sudah beredar di tangan peserta, dan merapikan keduanya jadi satu
  * generator berarti menyentuh jalur yang tidak boleh goyah demi kerapian yang
  * tidak dilihat siapa pun. Duplikasi dua puluh baris di sini lebih murah.
  *
  * Ada DUA penanda per sertifikat, dan keduanya memang beda pekerjaan:
  *
  * - `kode` (SERT-XXXXXXXX): acak, dipakai di URL. Halaman sertifikat menyebut
- *   nama orang, jadi alamatnya tidak boleh bisa ditebak berurutan — kalau bisa,
+ *   nama orang, jadi alamatnya tidak boleh bisa ditebak berurutan. Kalau bisa,
  *   satu orang iseng bisa memanen seluruh daftar peserta.
  * - `nomor` (001/CERT-AISEO/SDBI/VIII/2026): berurutan, dicetak di kertas. Inilah
  *   dicari orang saat mengarsipkan atau memverifikasi sertifikatnya, dan yang
  *   bentuknya diharapkan formal oleh lembaga.
  */
 
-/** Tanpa 0/O dan 1/I/L — alasan yang sama seperti kode tiket: dibacakan dan diketik ulang manusia. */
+/** Tanpa 0/O dan 1/I/L, alasan yang sama seperti kode tiket: dibacakan dan diketik ulang manusia. */
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const CODE_LENGTH = 8;
 const PREFIX = 'SERT';
 
 /**
  * Ruas seri pada nomor sertifikat: kode kegiatan, bulan (angka Romawi), tahun.
- * Diketik tetap, bukan diturunkan dari BOOTCAMP_EVENT.date — string tanggal di
+ * Diketik tetap, bukan diturunkan dari BOOTCAMP_EVENT.date: string tanggal di
  * sana ditulis untuk dibaca manusia ("25 Agustus 2026") dan mengurainya kembali
  * jadi bulan/tahun cuma menambah satu tempat baru untuk salah. Kalau bootcamp
  * berikutnya digelar, baris ini yang diubah.
@@ -36,7 +36,7 @@ export const CERTIFICATE_CODE_PATTERN = new RegExp(
   `^${PREFIX}-[${ALPHABET}]{${CODE_LENGTH}}$`
 );
 
-/** Kode baru yang belum tentu unik — pemanggil wajib cek bentrok ke sheet. */
+/** Kode baru yang belum tentu unik: pemanggil wajib cek bentrok ke sheet. */
 export function generateCertificateCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH));
   let code = '';
@@ -78,7 +78,7 @@ export function formatCertificateNumber(sequence: number): string {
  *
  * Dipakai untuk melanjutkan penomoran dari yang sudah terbit. Longgar soal
  * seri: kalau tahun depan seri-nya berganti, nomor lama tetap terbaca sebagai
- * angka yang sudah terpakai — lebih baik melompati satu nomor daripada
+ * angka yang sudah terpakai: lebih baik melompati satu nomor daripada
  * menerbitkan dua sertifikat bernomor sama.
  */
 export function parseCertificateSequence(value: string): number | null {

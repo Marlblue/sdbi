@@ -105,7 +105,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus): P
 }
 
 /**
- * Marks an order paid, but only if it isn't already — the `.neq('status', 'paid')`
+ * Marks an order paid, but only if it isn't already: the `.neq('status', 'paid')`
  * makes this atomic at the DB row level, so two near-simultaneous Midtrans retries
  * can't both flip the order and both trigger the paid-order side effects (email/WhatsApp).
  * Returns true only for the call that actually performed the transition.
@@ -190,7 +190,7 @@ export async function recordFailedGrant(input: {
  * Stores the Snap hosted-payment URL and its expiry so an unfinished payment
  * can be resumed from /pesanan/[orderId]. Best-effort by design: the order and
  * the Snap token already exist by the time this runs, so a failure here must
- * not fail the checkout — it only costs the buyer the resume link.
+ * not fail the checkout: it only costs the buyer the resume link.
  */
 export async function attachSnapPaymentDetails(
   orderId: string,

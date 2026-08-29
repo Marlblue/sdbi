@@ -118,7 +118,7 @@ async function updateReferences(sourceFiles, convertedMap) {
     if (modified) {
       await fs.writeFile(filePath, content, 'utf-8');
       totalUpdated++;
-      console.log(`  📝 Updated references in: ${path.relative(ROOT, filePath)}`);
+      console.log(`  Updated references in: ${path.relative(ROOT, filePath)}`);
     }
   }
 
@@ -126,7 +126,7 @@ async function updateReferences(sourceFiles, convertedMap) {
 }
 
 async function main() {
-  console.log('🖼️  WebP Conversion Tool');
+  console.log('WebP Conversion Tool');
   console.log('========================\n');
 
   // 1. Find all images to convert
@@ -153,27 +153,27 @@ async function main() {
       totalOutputSize += result.outputSize;
       const relPath = path.relative(PUBLIC_DIR, imagePath);
       console.log(
-        `  ✅ ${relPath} → .webp (${(result.inputSize / 1024).toFixed(0)}KB → ${(result.outputSize / 1024).toFixed(0)}KB, saved ${result.savedPercent}%)`
+        `  OK ${relPath} -> .webp (${(result.inputSize / 1024).toFixed(0)}KB -> ${(result.outputSize / 1024).toFixed(0)}KB, saved ${result.savedPercent}%)`
       );
     } else {
-      console.log(`  ❌ ${path.relative(PUBLIC_DIR, imagePath)}: ${result.error}`);
+      console.log(`  FAILED ${path.relative(PUBLIC_DIR, imagePath)}: ${result.error}`);
     }
   }
 
   const successCount = results.filter((r) => r.success).length;
   const failCount = results.filter((r) => !r.success).length;
 
-  console.log(`\n📊 Conversion Summary:`);
+  console.log(`\nConversion Summary:`);
   console.log(`  Converted: ${successCount}/${images.length}`);
   console.log(`  Failed: ${failCount}`);
   console.log(
-    `  Total size: ${(totalInputSize / 1024 / 1024).toFixed(1)}MB → ${(totalOutputSize / 1024 / 1024).toFixed(1)}MB`
+    `  Total size: ${(totalInputSize / 1024 / 1024).toFixed(1)}MB -> ${(totalOutputSize / 1024 / 1024).toFixed(1)}MB`
   );
   console.log(
     `  Saved: ${((1 - totalOutputSize / totalInputSize) * 100).toFixed(1)}% (${((totalInputSize - totalOutputSize) / 1024 / 1024).toFixed(1)}MB)`
   );
 
-  // 3. Build reference map (public path references like /logos-trustedby/file.png → /logos-trustedby/file.webp)
+  // 3. Build reference map (public path references like /logos-trustedby/file.png -> /logos-trustedby/file.webp)
   const convertedMap = new Map();
   for (const result of results) {
     if (!result.success) continue;
@@ -184,7 +184,7 @@ async function main() {
   }
 
   // 4. Find all source files and update references
-  console.log('\n📝 Updating source code references...\n');
+  console.log('\nUpdating source code references...\n');
   const allSourceFiles = [];
   for (const dir of SOURCE_DIRS) {
     allSourceFiles.push(...(await findFiles(dir, SOURCE_EXTENSIONS)));
@@ -206,7 +206,7 @@ async function main() {
   console.log(`\n  Updated ${updatedFiles} source files`);
 
   // 5. Delete original files
-  console.log('\n🗑️  Removing original files...\n');
+  console.log('\nRemoving original files...\n');
   let deletedCount = 0;
   for (const result of results) {
     if (!result.success) continue;
@@ -214,12 +214,12 @@ async function main() {
       await fs.unlink(result.input);
       deletedCount++;
     } catch (err) {
-      console.log(`  ⚠️  Could not delete ${path.relative(PUBLIC_DIR, result.input)}: ${err.message}`);
+      console.log(`  WARN could not delete ${path.relative(PUBLIC_DIR, result.input)}: ${err.message}`);
     }
   }
   console.log(`  Deleted ${deletedCount} original files`);
 
-  console.log('\n✨ Done! All images converted to WebP and references updated.');
+  console.log('\nDone! All images converted to WebP and references updated.');
 }
 
 main().catch(console.error);

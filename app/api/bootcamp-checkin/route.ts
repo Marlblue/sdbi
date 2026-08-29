@@ -10,12 +10,12 @@ import { matchesSecret } from '../../lib/secretCompare';
  *
  * Semua keputusan sah/tidaknya tiket diambil DI SINI, bukan di browser: HP
  * panitia cuma membaca QR jadi teks lalu menanyakannya ke server. Kunci panitia
- * pun tidak pernah dipakai untuk membuka apa-apa di sisi klien — ia hanya
+ * pun tidak pernah dipakai untuk membuka apa-apa di sisi klien: ia hanya
  * dititipkan bolak-balik untuk dibandingkan di server.
  */
 
 // Panitia memindai bertubi-tubi saat peserta datang berombongan, jadi batasnya
-// jauh lebih longgar daripada form publik — yang dicegah cuma skrip yang
+// jauh lebih longgar daripada form publik, karena yang dicegah cuma skrip yang
 // menebak kode tiket, bukan antrean registrasi yang bergerak cepat.
 const RATE_LIMIT = 120;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
@@ -27,7 +27,7 @@ const RATE_LIMIT_WINDOW_MS = 60 * 1000;
  * Angkanya jauh lebih besar karena seluruh HP panitia di ruangan itu keluar
  * lewat satu IP WiFi hotel yang sama: kalau poll ikut memakai jatah RATE_LIMIT,
  * lima HP yang menyegarkan penghitung bisa menghabiskannya dan pemindaian
- * sungguhan — yang antre di depan meja — justru yang kena 429.
+ * sungguhan (yang antre di depan meja) justru yang kena 429.
  */
 const OUTER_RATE_LIMIT = 600;
 
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
 
   // Penghitung hadir yang menyegarkan dirinya sendiri di layar panitia.
   // Dengan dua meja registrasi, yang satu harus bisa melihat hasil pindaian
-  // yang lain tanpa memuat ulang halaman — dan tanpa mengangkat kepala dari
+  // yang lain tanpa memuat ulang halaman, dan tanpa mengangkat kepala dari
   // antrean untuk bertanya. Dilayani dari snapshot bersama, jadi lima HP yang
   // bertanya bersamaan tetap satu pembacaan spreadsheet.
   if (body.ringkasan === true) {

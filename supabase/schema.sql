@@ -1,8 +1,8 @@
--- Jalankan ini di Supabase SQL Editor (Project → SQL Editor) sekali per project.
+-- Jalankan ini di Supabase SQL Editor (Project -> SQL Editor) sekali per project.
 --
 -- PENTING: file ini harus memuat hasil akhir dari SELURUH file di
 -- supabase/migrations/. Setiap kali menambah migration baru, lipat juga
--- perubahannya ke sini — kalau tidak, project baru yang dibuat dari file ini
+-- perubahannya ke sini. Kalau tidak, project baru yang dibuat dari file ini
 -- akan lahir dengan skema yang lebih tua dari yang dibutuhkan kode, dan
 -- kegagalannya tidak berisik: kolom yang hilang hanya bikin fitur diam-diam
 -- mati, bukan bikin app crash.

@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Self-hosted on cPanel (Passenger). `standalone` emits a self-contained
   // server bundle with only the node_modules actually reachable at runtime,
-  // which keeps the upload — and the account's inode usage — small.
+  // which keeps the upload (and the account's inode usage) small.
   output: "standalone",
   images: {
     qualities: [75, 90],
@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
       {
         // Baseline hardening for every route. Referrer-Policy matters most
         // here: without it, a buyer clicking an outbound link from
-        // /akses/<token> would hand that full URL — token included — to the
+        // /akses/<token> would hand that full URL, token included, to the
         // destination site.
         source: "/:path*",
         headers: [

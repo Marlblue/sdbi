@@ -8,7 +8,7 @@ const CANONICAL_HOST = 'sekolahdigitalbisnis.com';
 // every route except one: `/` is a prerendered page served straight from the
 // full-route cache, which short-circuits the routing layer the redirect rules
 // live in. The cache is keyed by host, so www kept serving its own stale copy
-// — a year of `s-maxage` away from ever picking the canonical tag up.
+// a year of `s-maxage` away from ever picking the canonical tag up.
 //
 // The proxy runs ahead of that cache, so it is the one place the root can be
 // caught. Everything else it would duplicate is harmless: the next.config rule

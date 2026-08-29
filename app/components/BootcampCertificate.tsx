@@ -6,7 +6,7 @@ const barlow = Barlow({ weight: ['600', '700'], subsets: ['latin'] });
  * Lembar sertifikat peserta bootcamp.
  *
  * Lembarannya BUKAN digambar di sini: yang dipakai adalah rancangan resmi dari
- * tim — kop, watermark, tanda tangan, dan deretan logo lembaga — yang diekspor
+ * tim (kop, watermark, tanda tangan, dan deretan logo lembaga) yang diekspor
  * tanpa isian. Komponen ini menumpangkan tiga hal di atasnya: nama peserta,
  * nomor sertifikat, dan QR verifikasi.
  *
@@ -18,7 +18,7 @@ const barlow = Barlow({ weight: ['600', '700'], subsets: ['latin'] });
  *
  * Berdiri sebagai komponen sendiri supaya halaman peserta (/sertifikat/<kode>)
  * dan halaman pratinjau panitia (/admin/pratinjau-sertifikat) menggambar
- * lembaran yang BENAR-BENAR sama — pratinjau yang menyalin desainnya akan mulai
+ * lembaran yang BENAR-BENAR sama: pratinjau yang menyalin desainnya akan mulai
  * berbeda pada penyuntingan pertama.
  */
 
@@ -34,7 +34,7 @@ const CANVAS_W = 6250;
 const CANVAS_H = 4419;
 
 /**
- * Semua penempatan di bawah DIUKUR dari lembar contoh yang tim kirim — lembar
+ * Semua penempatan di bawah DIUKUR dari lembar contoh yang tim kirim: lembar
  * yang sama, tapi sudah terisi satu nama dan satu nomor. Diambil dari sana dan
  * bukan dikira-kira: contoh itu satu-satunya bukti di mana tiap isian memang
  * diniatkan duduk.
@@ -46,7 +46,7 @@ const CANVAS_H = 4419;
  *
  * Sisa itu sengaja tidak dikejar sampai nol. Percobaan menggeser konstantanya
  * justru memindahkan hasil LEBIH JAUH daripada geseran yang diberikan, dan
- * sisanya berubah-ubah antar build — jadi yang tersisa ini derau alat ukur,
+ * sisanya berubah-ubah antar build, jadi yang tersisa ini derau alat ukur,
  * bukan tata letak yang salah, dan menyetelnya berarti mencocokkan derau.
  * Tidak ada apa pun di sebelah kedua baris itu yang bisa dipakai mata sebagai
  * pembanding, jadi selisih sepersepuluh milimeter tidak punya penonton.
@@ -67,7 +67,7 @@ const NOMOR_BASELINE_PX = 1467;
 const NOMOR_CAP_PX = 86;
 /**
  * Awalan "NO." ikut digambar di sini, bukan ditinggal di template. Template-nya
- * diekspor tanpa isian, jadi barisnya kosong seluruhnya — menyisakan "NO." di
+ * diekspor tanpa isian, jadi barisnya kosong seluruhnya, menyisakan "NO." di
  * gambar berarti jaraknya ke angka harus ditebak dari luar.
  */
 const NOMOR_AWALAN = 'NO. ';
@@ -85,7 +85,7 @@ const QR_ATAS_PX = 3960;
 const BARLOW_CAP_EM = 0.703125;
 /**
  * Jarak dari puncak kotak baris ke garis alas huruf, pada line-height 1.
- * Barlow: ascender 1000, descender 200, per 1000 unit em — peramban memusatkan
+ * Barlow: ascender 1000, descender 200, per 1000 unit em, dan peramban memusatkan
  * (1000+200)/1000 em itu di dalam kotak setinggi 1em, sehingga garis alasnya
  * jatuh di 0,9em dari puncak. Angka ini yang mengubah "baseline pada y=2056"
  * menjadi nilai `top` yang bisa dipakai CSS.
@@ -153,7 +153,7 @@ export default function BootcampCertificate({
           /* Gambar ini template KOSONG: nama, nomor, dan QR ditumpuk di atasnya
              sebagai teks dan SVG, bukan bagian dari berkasnya. Tanpa baris ini,
              "Simpan gambar" dan seret-lepas menyimpan template polos itu, dan
-             yang menyimpannya mengira sudah memegang sertifikatnya sendiri —
+             yang menyimpannya mengira sudah memegang sertifikatnya sendiri,
              tanpa namanya di sana.
              pointer-events:none membuat klik kanan tembus ke induknya, jadi
              menu yang muncul adalah menu halaman biasa tanpa pilihan gambar.
@@ -206,7 +206,7 @@ export default function BootcampCertificate({
              297mm itu 1123px, sementara body di ponsel cuma selebar layarnya
              (393px di Pixel, 390px di iPhone). Tanpa aturan ini lembarnya
              meluber 730px ke kanan, dan pencetak ponsel memindahkan luapan itu
-             ke halaman KEDUA — berisi potongan kanan sertifikat. Chrome desktop
+             ke halaman KEDUA, berisi potongan kanan sertifikat. Chrome desktop
              kebetulan menormalkan sendiri, jadi bugnya cuma muncul di ponsel
              dan gampang dikira beres setelah dites di laptop.
              min-width ikut disetel karena width saja masih bisa disusutkan
@@ -222,7 +222,7 @@ export default function BootcampCertificate({
 
           /* Layout global memberi body "min-h-full flex". min-height:100% itu
              terbaca sebagai tinggi layar, jadi body berakhir lebih tinggi
-             daripada lembarannya — di ponsel 851px lawan 794px — dan sisa 57px
+             daripada lembarannya (di ponsel 851px lawan 794px), dan sisa 57px
              yang kosong itu tetap dihitung sebagai halaman kedua. Flex-nya juga
              dilepas supaya tinggi anaknya tidak diregangkan. */
           body {
@@ -281,7 +281,7 @@ export default function BootcampCertificate({
           <div
             className="sert-qr"
             /* QR dibuat di server oleh library qrcode dari URL sertifikat
-               sendiri — tidak ada masukan pengguna yang ikut masuk ke markup ini. */
+               sendiri: tidak ada masukan pengguna yang ikut masuk ke markup ini. */
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
         </div>

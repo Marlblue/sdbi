@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 // Preflight check for the server-only config. The deploy pipeline can verify
 // NEXT_PUBLIC_* (those are frozen into the build), but everything below lives
-// in the host's env panel and is invisible to CI — so a typo or a truncated
+// in the host's env panel and is invisible to CI, so a typo or a truncated
 // paste only ever surfaced as a generic "Gagal menyimpan data order" at
 // checkout, with no way to tell which variable was at fault.
 //
@@ -27,7 +27,7 @@ function shape(name: string, opts: { jwt?: boolean; prefix?: string; base64Json?
     const parts = raw.split('.').length;
     out.jwtParts = parts;
     if (parts !== 3) {
-      out.problem = `JWT harus 3 bagian dipisah titik, ini ${parts} — nilainya terpotong`;
+      out.problem = `JWT harus 3 bagian dipisah titik, ini ${parts}: nilainya terpotong`;
     }
   }
   if (opts.prefix) {
@@ -40,7 +40,7 @@ function shape(name: string, opts: { jwt?: boolean; prefix?: string; base64Json?
       out.clientEmail = parsed.client_email ?? '(tidak ada field client_email)';
       out.hasPrivateKey = Boolean(parsed.private_key);
     } catch {
-      out.problem = 'tidak bisa di-decode base64 menjadi JSON — kemungkinan terpotong';
+      out.problem = 'tidak bisa di-decode base64 menjadi JSON, kemungkinan terpotong';
     }
   }
   return out;
@@ -73,7 +73,7 @@ async function webhook(name: string) {
       out.service = JSON.parse(body);
     } catch {
       // Deployment yang dihapus/diganti akses membalas halaman HTML login.
-      out.problem = 'balasannya bukan JSON — deployment dihapus atau aksesnya bukan "Anyone"';
+      out.problem = 'balasannya bukan JSON: deployment dihapus atau aksesnya bukan "Anyone"';
       out.body = body.slice(0, 120);
     }
   } catch (err) {

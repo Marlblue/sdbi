@@ -78,7 +78,7 @@ export async function revokeDriveAccess(fileOrFolderId: string, email: string): 
 
 /**
  * Sets the "viewers and commenters can't download, print, or copy" toggle
- * (Drive UI: share dialog → gear icon) via API — equivalent to
+ * (Drive UI: share dialog -> gear icon) via API, equivalent to
  * `copyRequiresWriterPermission: true` on the file/folder resource. Run this
  * once per file/folder after upload; it is not part of the per-permission
  * grant/revoke calls above. See setup notes for why this must be set here

@@ -28,7 +28,7 @@ interface SendOutcome {
   target: string;
   ok: boolean;
   error?: string;
-  /** Terkirim, tapi tidak persis seperti yang dimaksud — mis. tanpa gambar QR. */
+  /** Terkirim, tapi tidak persis seperti yang dimaksud, mis. tanpa gambar QR. */
   catatan?: string;
 }
 
@@ -129,7 +129,7 @@ export default function BootcampTicketAdmin() {
    *
    * Hari-H panel ini terbuka berjam-jam di layar yang tidak ada yang menyentuh,
    * sementara angkanya berubah karena panitia lain memindai di meja registrasi.
-   * Tanpa ini, yang terbaca adalah keadaan saat halaman terakhir dimuat — dan
+   * Tanpa ini, yang terbaca adalah keadaan saat halaman terakhir dimuat, dan
    * tidak ada apa pun di layar yang memberi tahu bahwa itu sudah basi.
    *
    * Sengaja tidak lewat `call`: poll tidak boleh menyalakan status sibuk
@@ -160,7 +160,7 @@ export default function BootcampTicketAdmin() {
         })
         .catch(() => {
           // Sinyal putus sesaat itu wajar di WiFi hotel. Angka terakhir
-          // dibiarkan di layar — tapi ditandai basi, supaya tidak ada yang
+          // dibiarkan di layar, tapi ditandai basi, supaya tidak ada yang
           // mengambil keputusan dari angka yang sudah berhenti bergerak.
           if (alive) setSyncFailed(true);
         });
@@ -320,7 +320,7 @@ export default function BootcampTicketAdmin() {
             {outcomes.map((item) => (
               <li key={`${item.rowNumber}-${item.target}`} className="py-2">
                 <span className={item.ok ? 'text-[#047857]' : 'text-[#B91C1C]'}>
-                  {item.ok ? '✓' : '✕'} {item.nama} · {item.target}
+                  {item.ok ? 'OK' : 'GAGAL'} {item.nama} · {item.target}
                 </span>
                 {item.error && <span className="block text-xs text-[#B91C1C]">{item.error}</span>}
                 {item.catatan && <span className="block text-xs text-[#7f5600]">{item.catatan}</span>}
@@ -444,8 +444,8 @@ export default function BootcampTicketAdmin() {
  * Penanda bahwa angka di layar masih hidup.
  *
  * Bukan hiasan: begitu panel menyegarkan diri sendiri, tidak ada lagi tindakan
- * memuat ulang yang membuktikan datanya baru. Kalau penyegaran diam-diam mati —
- * WiFi putus, sesi kedaluwarsa — layar yang beku terlihat persis sama seperti
+ * memuat ulang yang membuktikan datanya baru. Kalau penyegaran diam-diam mati
+ * (WiFi putus, sesi kedaluwarsa), layar yang beku terlihat persis sama seperti
  * layar yang tidak ada perubahan apa pun, dan itulah yang harus dibedakan di sini.
  */
 function StatusSegar({ gagal, jam }: { gagal: boolean; jam: string | null }) {
@@ -453,7 +453,7 @@ function StatusSegar({ gagal, jam }: { gagal: boolean; jam: string | null }) {
     return (
       <span className="flex items-center gap-1.5 text-xs leading-4 text-[#B91C1C] min-w-0">
         <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444] shrink-0" />
-        <span className="truncate">Tidak tersambung{jam ? ` — angka per ${jam}` : ''}</span>
+        <span className="truncate">Tidak tersambung{jam ? ` (angka per ${jam})` : ''}</span>
       </span>
     );
   }

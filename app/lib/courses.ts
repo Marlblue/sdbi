@@ -2,7 +2,7 @@ export interface CourseModule {
   title: string;
   videoCount: number;
   duration: string;
-  /** Materi tambahan di luar yang dijanjikan judul produk — ditandai "BONUS" di halaman detail. */
+  /** Materi tambahan di luar yang dijanjikan judul produk, ditandai "BONUS" di halaman detail. */
   bonus?: boolean;
 }
 
@@ -24,8 +24,6 @@ export interface Course {
   mentorTitle: string;
   level: CourseLevel;
   durationHours: number;
-  gradient: string;
-  icon: string;
   price: number;
   originalPrice: number;
   description: string;
@@ -36,7 +34,7 @@ export interface Course {
   /**
    * ID folder Google Drive (bukan URL) berisi seluruh video modul kelas ini,
    * shared dengan setting "Restricted". Akses diberikan per-email lewat
-   * grantDriveAccess() di app/lib/googleDrive.ts setelah pembayaran lunas —
+   * grantDriveAccess() di app/lib/googleDrive.ts setelah pembayaran lunas:
    * satu grant ke folder ini otomatis mencakup semua video di dalamnya.
    */
   driveFileId: string;
@@ -45,12 +43,12 @@ export interface Course {
    * sertifikatnya, lewat formulir di halaman detail kelas ini.
    */
   bootcampGift?: boolean;
-  /** Cover image path (public/). Kalau diisi, dipakai menggantikan gradient+icon di catalog & detail page. */
-  image?: string;
+  /** Cover image path (public/). Dipakai sebagai visual kartu di catalog dan detail page. */
+  image: string;
   /** Foto mentor (public/). Kalau diisi, dipakai menggantikan avatar inisial di bagian mentor detail page. */
   mentorImage?: string;
   /**
-   * Produk digital (ebook/PDF) bukan video course — dipakai untuk menyesuaikan copy
+   * Produk digital (ebook/PDF) bukan video course, dipakai untuk menyesuaikan copy
    * ("Video", "Durasi", "Sertifikat", dst.) di catalog & detail page yang defaultnya
    * ditulis untuk kelas video.
    */
@@ -59,7 +57,7 @@ export interface Course {
   features?: string[];
   /**
    * Jumlah video yang dijanjikan judul produk. Diisi hanya kalau `modules` belum
-   * memuat seluruhnya — materi yang rilis bertahap. Angka inilah yang tampil di
+   * memuat seluruhnya, karena materinya rilis bertahap. Angka inilah yang tampil di
    * badge mentor & kartu katalog, sementara `modules` tetap apa adanya: daftar
    * video yang benar-benar sudah ada di folder Drive dan bisa diakses pembeli.
    */
@@ -78,8 +76,6 @@ export const courses: Course[] = [
     // Sengaja 0: total durasi baru bisa dihitung setelah 50 video lengkap
     // diunggah. Selama 0, katalog menampilkan jumlah video, bukan "0 Jam".
     durationHours: 0,
-    gradient: "from-blue-600 to-indigo-800",
-    icon: "🎬",
     price: 449000,
     originalPrice: 1500000,
     description:
@@ -94,7 +90,7 @@ export const courses: Course[] = [
     ],
     // Judul & durasi di sini diambil dari file yang benar-benar ada di folder
     // Drive, dirapikan dari nama uploadnya ("8 FB ads _1 .mp4"). Daftarnya lebih
-    // pendek dari 50 karena sisanya belum diunggah — lihat `videoCount`.
+    // pendek dari 50 karena sisanya belum diunggah (lihat `videoCount`).
     modules: [
       { title: "Perkenalan E-Course", videoCount: 1, duration: "5 menit" },
       { title: "Kenapa Online Penting untuk Bisnis Kita", videoCount: 1, duration: "10 menit" },
@@ -134,18 +130,16 @@ export const courses: Course[] = [
     mentorTitle: "Mentor Bisnis & Digital Marketing | Founder Sekolah Digital Business Indonesia",
     level: "Pemula",
     durationHours: 2,
-    gradient: "from-emerald-600 to-teal-800",
     image: "/ecourse/10-video.webp",
-    icon: "▶️",
     price: 199000,
     originalPrice: 499000,
     // Isi folder Drive paket ini seluruhnya juga ada di dalam "50 Video
-    // Strategi Bisnis" — dicek per checksum, 10 dari 10 berkas identik. Karena
+    // Strategi Bisnis": dicek per checksum, 10 dari 10 berkas identik. Karena
     // itu hubungan keduanya disebut terang-terangan di deskripsi, judul, dan
     // daftar fitur. Pembeli yang belakangan menemukan kelas lengkapnya tidak
     // boleh merasa baru diberi tahu saat itu.
     description:
-      "Paket ini berisi 10 video pembuka dari kelas 50 Video Strategi Bisnis — total 2 jam 10 menit yang mencakup fondasi paling awal: kenapa bisnis perlu hadir online, cara menyusun konten media sosial yang mendapat like dan view, mengoptimalkan WhatsApp sebagai jalur closing, menyiapkan Instagram bisnis agar mudah ditemukan calon customer, sampai intisari dua buku bisnis rujukan. Cocok kalau kamu ingin mencoba gaya pengajaran dan materinya lebih dulu sebelum mengambil kelas lengkapnya yang berisi 54 video. Seluruh video di paket ini sudah termasuk di dalam kelas lengkap, jadi kalau nanti ingin melanjutkan, ambil kelas lengkapnya dan tidak perlu membeli paket ini lagi.",
+      "Paket ini berisi 10 video pembuka dari kelas 50 Video Strategi Bisnis, total 2 jam 10 menit yang mencakup fondasi paling awal: kenapa bisnis perlu hadir online, cara menyusun konten media sosial yang mendapat like dan view, mengoptimalkan WhatsApp sebagai jalur closing, menyiapkan Instagram bisnis agar mudah ditemukan calon customer, sampai intisari dua buku bisnis rujukan. Cocok kalau kamu ingin mencoba gaya pengajaran dan materinya lebih dulu sebelum mengambil kelas lengkapnya yang berisi 54 video. Seluruh video di paket ini sudah termasuk di dalam kelas lengkap, jadi kalau nanti ingin melanjutkan, ambil kelas lengkapnya dan tidak perlu membeli paket ini lagi.",
     learnPoints: [
       "Memahami kenapa kehadiran online jadi penentu pertumbuhan bisnis hari ini.",
       "Membangun mindset digital leadership sebelum mengeksekusi strategi.",
@@ -191,13 +185,11 @@ export const courses: Course[] = [
     mentorTitle: "Mentor Bisnis & Digital Marketing | Founder Sekolah Digital Business Indonesia",
     level: "Menengah",
     durationHours: 0,
-    gradient: "from-violet-600 to-fuchsia-800",
     image: "/ecourse/materi-ai.webp",
-    icon: "🤖",
     price: 179000,
     originalPrice: 449000,
     description:
-      "Materi yang dipakai di Exclusive Bootcamp AI SEO Digital Marketing Bandung, dirangkum jadi satu ebook 19 halaman. Pembahasannya berangkat dari satu pergeseran: orang tidak lagi hanya mencari lewat mesin pencari, tapi juga bertanya ke AI — dan yang direkomendasikan AI adalah brand yang datanya terbaca sebagai entitas jelas. Dari situ materinya masuk ke cara membangun identitas digital brand, menyiapkan struktur data website, menulis konten dengan bahasa pertanyaan yang benar-benar ditanyakan orang, sampai memeriksa apakah AI sudah mengenal brand kamu. Ditutup dengan peta enam tahap yang bisa dijalankan berurutan.",
+      "Materi yang dipakai di Exclusive Bootcamp AI SEO Digital Marketing Bandung, dirangkum jadi satu ebook 19 halaman. Pembahasannya berangkat dari satu pergeseran: orang tidak lagi hanya mencari lewat mesin pencari, tapi juga bertanya ke AI, dan yang direkomendasikan AI adalah brand yang datanya terbaca sebagai entitas jelas. Dari situ materinya masuk ke cara membangun identitas digital brand, menyiapkan struktur data website, menulis konten dengan bahasa pertanyaan yang benar-benar ditanyakan orang, sampai memeriksa apakah AI sudah mengenal brand kamu. Ditutup dengan peta enam tahap yang bisa dijalankan berurutan.",
     learnPoints: [
       "Membangun identitas digital brand lewat Wikipedia, Wikidata, Google Knowledge Panel, dan Business Profile.",
       "Memasang structured data di website agar isinya terbaca sebagai sumber tepercaya oleh AI.",
@@ -232,8 +224,6 @@ export const courses: Course[] = [
     mentorTitle: "Google Certified | Founder Sekolah Digital Business Indonesia",
     level: "Pemula",
     durationHours: 0,
-    gradient: "from-amber-500 to-orange-700",
-    icon: "📚",
     price: 119000,
     originalPrice: 299000,
     description:
@@ -247,7 +237,7 @@ export const courses: Course[] = [
       "Menyesuaikan insight & langkah praktis langsung ke bisnis yang sedang dijalankan.",
     ],
     // Judul di sini yang dilihat pembeli. Sengaja tidak memakai nama file Drive
-    // apa adanya — beberapa di antaranya masih membawa jejak upload seperti
+    // apa adanya: beberapa di antaranya masih membawa jejak upload seperti
     // "(1)" dan ".pdf.pdf".
     modules: [
       { title: "Hand Ebook Kunci Membangun Bisnis Online", videoCount: 1, duration: "Ebook PDF" },
@@ -276,8 +266,6 @@ export const courses: Course[] = [
     mentorTitle: "Google Certified | Founder Sekolah Digital Business Indonesia",
     level: "Pemula",
     durationHours: 0,
-    gradient: "from-sky-600 to-blue-900",
-    icon: "✍️",
     price: 149000,
     originalPrice: 375000,
     description:
@@ -290,7 +278,7 @@ export const courses: Course[] = [
       "Menerapkan formula ke konten media sosial, iklan, dan promosi produk.",
       "Menyesuaikan copy untuk landing page sesuai kebutuhan bisnis.",
     ],
-    // Satu berkas PDF, bukan kumpulan seperti paket "3 Ebook Praktis" — jadi
+    // Satu berkas PDF, bukan kumpulan seperti paket "3 Ebook Praktis", jadi
     // daftarnya memang satu baris. Isi 50 formulanya dirinci di `features`.
     modules: [
       { title: "Ebook 50 Formula Winning Copywriting & AI Prompt", videoCount: 1, duration: "Ebook PDF" },

@@ -102,7 +102,7 @@ describe('classifyTransaction', () => {
   });
 
   // The money may still be reversed while fraud review is open, so a challenge
-  // must not release the material — nor mark the order dead.
+  // must not release the material, nor mark the order dead.
   it('leaves a challenged capture pending', () => {
     assert.equal(classifyTransaction('capture', 'challenge'), 'pending');
   });
@@ -129,7 +129,7 @@ describe('classifyTransaction', () => {
 
 describe('isExpectedAmount', () => {
   // Midtrans formats rupiah with two decimal places; our row stores a plain
-  // integer. Same money, different text — this must not read as a mismatch.
+  // integer. Same money, different text: this must not read as a mismatch.
   it('accepts the decimal string form of the charged amount', () => {
     assert.equal(isExpectedAmount('5000.00', 5000), true);
   });

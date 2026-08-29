@@ -1,13 +1,13 @@
 /**
  * Perbaikan sekali pakai: mengembalikan kolom yang salah diklaim sistem tiket.
  *
- *   node scripts/pulihkan-kolom-tiket.mjs           (dry run — tidak menulis)
+ *   node scripts/pulihkan-kolom-tiket.mjs           (dry run, tidak menulis)
  *   node scripts/pulihkan-kolom-tiket.mjs --apply   (menulis)
  *
  * Versi pertama ensureTicketColumns() memilih kolom kosong hanya dengan melihat
  * baris judul, lalu memasang "Kode Tiket"/"Tiket Terkirim"/"Waktu Check-in" di
  * atas kolom tak berjudul yang ternyata sudah berisi catatan manual tim. Skrip
- * ini menghapus JEJAK SISTEM saja — judul yang persis sama dengan yang dipasang
+ * ini menghapus JEJAK SISTEM saja: judul yang persis sama dengan yang dipasang
  * kode, dan nilai yang berpola kode tiket atau stempel waktu check-in. Catatan
  * manusia dibiarkan utuh, apa pun isinya.
  */
@@ -91,10 +91,10 @@ for (const title of TITLES) {
 console.log(`\n=== Pulihkan kolom tiket ${APPLY ? '(MENULIS)' : '(dry run)'} ===\n`);
 
 console.log(`Akan dikosongkan (${clears.length}):`);
-for (const item of clears) console.log(`  ${item.ref.padEnd(5)} "${item.was}"  — ${item.why}`);
+for (const item of clears) console.log(`  ${item.ref.padEnd(5)} "${item.was}"  -> ${item.why}`);
 
-console.log(`\nDibiarkan utuh — catatan manusia (${kept.length}):`);
-for (const item of kept) console.log(`  ${item.ref.padEnd(5)} "${item.was}"  — ${item.nama}`);
+console.log(`\nDibiarkan utuh, catatan manusia (${kept.length}):`);
+for (const item of kept) console.log(`  ${item.ref.padEnd(5)} "${item.was}"  -> ${item.nama}`);
 
 if (!APPLY) {
   console.log('\nDry run. Jalankan ulang dengan --apply untuk benar-benar menulis.\n');

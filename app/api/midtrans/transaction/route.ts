@@ -14,7 +14,7 @@ const SNAP_API_URL = IS_PRODUCTION
   : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 
 // Midtrans defaults to 24h but never tells us the exact deadline, and we show
-// the deadline on /pesanan/[orderId] — so set it explicitly and store the same
+// the deadline on /pesanan/[orderId], so set it explicitly and store the same
 // value we sent.
 //
 // Left generous on purpose, after weighing shortening it to an hour.
@@ -23,7 +23,7 @@ const SNAP_API_URL = IS_PRODUCTION
 // nowhere near symmetric. Shortening it buys nothing: an unpaid order is a row
 // that the webhook marks failed on its own, and Midtrans charges for settled
 // transactions, not pending ones. Shortening it *costs* the bank-transfer
-// buyer — picking a VA at midnight and transferring in the morning is an
+// buyer: picking a VA at midnight and transferring in the morning is an
 // ordinary way to buy a Rp449.000 course here, and an hour turns that into a
 // dead order and a buyer who has to start over.
 //
@@ -151,7 +151,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Best-effort: the checkout already succeeded, so a storage failure here
-    // must not turn into an error for the buyer — it only costs them the
+    // must not turn into an error for the buyer: it only costs them the
     // resume link on /pesanan/[orderId].
     await attachSnapPaymentDetails(orderId, {
       redirectUrl: typeof data.redirect_url === 'string' ? data.redirect_url : null,

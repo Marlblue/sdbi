@@ -5,7 +5,7 @@ interface Bucket {
   resetAt: number;
 }
 
-// Best-effort, per-serverless-instance limiter — good enough to blunt casual
+// Best-effort, per-serverless-instance limiter, good enough to blunt casual
 // spam/scripting, not a substitute for a shared store (Redis/Upstash) if this
 // site ever needs to survive a real bot wave across many instances.
 const buckets = new Map<string, Bucket>();

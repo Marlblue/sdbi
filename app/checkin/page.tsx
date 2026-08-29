@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 /**
  * Layar panitia. Sengaja tanpa navbar dan footer: dipakai sambil berdiri di meja
  * registrasi dengan satu tangan, jadi seluruh tinggi layar dipakai kamera dan
- * hasil pemindaian — bukan menu situs.
+ * hasil pemindaian, bukan menu situs.
  */
 export default function CheckinPage() {
   return (

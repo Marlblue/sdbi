@@ -221,7 +221,7 @@ export default function CTAForm() {
                         onClick={() => setCountryOpen((o) => !o)}
                         className="flex items-center gap-1.5 py-3 pl-1 pr-3 text-sm text-gray-600 outline-none cursor-pointer"
                         // The dial code is the button's visible text, so it has
-                        // to appear in the accessible name too — otherwise a
+                        // to appear in the accessible name too, otherwise a
                         // voice-control user saying what they see ("plus six
                         // two") addresses a control that answers to something
                         // else entirely.
@@ -230,7 +230,7 @@ export default function CTAForm() {
                       >
                         {/* Plain <img> on purpose. next/image would need
                             flagcdn.com in remotePatterns, and would route a
-                            20x14 SVG through /_next/image — a request per flag
+                            20x14 SVG through /_next/image: a request per flag
                             for something already smaller than the round trip.
                             loading="lazy" is what keeps it off the critical
                             path: without it React emits a <link rel="preload">

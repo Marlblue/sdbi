@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { BOOTCAMP_EVENT } from '../lib/bootcampEvent';
 
 /**
- * Print-only invoice sheet. Hidden on screen (`hidden print:block`) — the
+ * Print-only invoice sheet. Hidden on screen (`hidden print:block`): the
  * konfirmasi page hides its normal UI the same way in reverse (`print:hidden`)
  * so "Unduh Invoice" prints just this clean A4 layout instead of the navbar,
  * hover-styled buttons, and footer social icons.

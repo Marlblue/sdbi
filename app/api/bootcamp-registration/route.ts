@@ -13,7 +13,7 @@ const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
  * halaman konfirmasi terasa lambat. Sebelumnya tiap kiriman ulang jadi satu
  * baris sheet dan satu notifikasi Fonnte lagi.
  *
- * Pendaftar tetap dibalas sukses supaya alurnya tidak putus — yang dilewati
+ * Pendaftar tetap dibalas sukses supaya alurnya tidak putus. Yang dilewati
  * hanya penulisan sheet dan notifikasinya. Sama seperti rate limit, catatannya
  * per-instance; cukup untuk satu proses Node di cPanel.
  */
@@ -39,7 +39,7 @@ function registeredResponse(): NextResponse {
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/bootcamp/konfirmasi',
-    maxAge: 60 * 30, // 30 menit — cukup untuk baca halaman & cetak invoice, tapi link tidak berlaku selamanya kalau dibagikan.
+    maxAge: 60 * 30, // 30 menit: cukup untuk baca halaman & cetak invoice, tapi link tidak berlaku selamanya kalau dibagikan.
   });
   return response;
 }
@@ -60,7 +60,7 @@ interface RegistrationPayload {
 
 function buildRegistrationMessage(data: RegistrationPayload, sheetError: string | null): string {
   return (
-    `*Pendaftar Baru — ${BOOTCAMP_EVENT.title}*\n\n` +
+    `*Pendaftar Baru: ${BOOTCAMP_EVENT.title}*\n\n` +
     `Nama: ${data.nama}\n` +
     `WhatsApp: ${data.whatsapp}\n` +
     `Jenis Kelamin: ${data.jenisKelamin || '-'}\n` +
@@ -132,13 +132,13 @@ export async function POST(request: NextRequest) {
 
   const duplicateKey = `${whatsapp.replace(/\D/g, '')}|${nama.toLowerCase()}`;
   if (isDuplicateSubmission(duplicateKey)) {
-    console.warn('Bootcamp registration duplikat — tidak ditulis ulang:', duplicateKey);
+    console.warn('Bootcamp registration duplikat, tidak ditulis ulang:', duplicateKey);
     return registeredResponse();
   }
 
   // Sheet dulu, notifikasi belakangan: hasil penulisan sheet ikut dibawa ke
   // pesan WhatsApp-nya. Sebelumnya notifikasi dikirim lebih dulu, jadi kalau
-  // penulisan sheet gagal admin tetap menerima pesan yang terlihat normal —
+  // penulisan sheet gagal admin tetap menerima pesan yang terlihat normal:
   // persis kejadian "notif WA masuk tapi spreadsheet kosong".
   const sheetError = await postToSheetWebhook(webhookUrl, { ...data });
   if (sheetError) {

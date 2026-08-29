@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
   // Fail closed. On Vercel the secret was injected automatically, so treating a
   // missing one as "no auth configured" was safe. Self-hosted there is no such
-  // guarantee — an unset variable would silently expose the endpoint.
+  // guarantee: an unset variable would silently expose the endpoint.
   if (!cronSecret) {
     console.error('CRON_SECRET tidak di-set; permintaan cron ditolak.');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

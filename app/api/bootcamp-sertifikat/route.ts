@@ -38,8 +38,8 @@ function siteBase(): string {
  *
  * Isi pesan sertifikat PADA DASARNYA cuma satu tautan, jadi kalau
  * NEXT_PUBLIC_SITE_URL masih alamat lokal, yang diterima peserta adalah pesan
- * yang tidak bisa diapa-apakan. Tidak diblokir — panel ini memang dipakai
- * mencoba dari laptop dulu — tapi harus terbaca jelas di layar admin.
+ * yang tidak bisa diapa-apakan. Tidak diblokir: panel ini memang dipakai
+ * mencoba dari laptop dulu, tapi harus terbaca jelas di layar admin.
  */
 function isPublicBase(base: string): boolean {
   try {
@@ -59,7 +59,7 @@ interface SendOutcome {
   target: string;
   ok: boolean;
   error?: string;
-  /** Terkirim, tapi tidak persis seperti yang dimaksud — mis. tautannya masih lokal. */
+  /** Terkirim, tapi tidak persis seperti yang dimaksud, mis. tautannya masih lokal. */
   catatan?: string;
 }
 
@@ -74,7 +74,7 @@ async function sendCertificate(entry: Registrant): Promise<SendOutcome> {
   const message = buildCertificateMessage(entry.nama, entry.nomorSertifikat, entry.kodeSertifikat);
   const catatan = isPublicBase(siteBase())
     ? undefined
-    : 'Terkirim, tapi tautan sertifikat di dalamnya masih alamat lokal — belum bisa dibuka dari HP peserta.';
+    : 'Terkirim, tapi tautan sertifikat di dalamnya masih alamat lokal, belum bisa dibuka dari HP peserta.';
 
   try {
     await sendFonnteTo(target, message);
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ ok: true, registrants: await getRegistrants() });
       }
 
-      // Poll dari panel yang menyegarkan dirinya sendiri — dilayani dari
+      // Poll dari panel yang menyegarkan dirinya sendiri, dilayani dari
       // snapshot bersama yang sama dengan panel tiket dan layar pintu.
       case 'pantau': {
         return NextResponse.json({ ok: true, registrants: await getRegistrantsFresh() });
@@ -137,13 +137,13 @@ export async function POST(request: NextRequest) {
         const antrean = registrants.filter((entry) => {
           // Punya nomor sertifikat adalah syarat mutlak: itu yang dikirim.
           if (!entry.kodeSertifikat) return false;
-          // Baris yang ditunjuk satu per satu tidak diuji ulang kelayakannya —
+          // Baris yang ditunjuk satu per satu tidak diuji ulang kelayakannya:
           // kode sertifikatnya sendiri sudah bukti panitia pernah memutuskan
           // orang ini berhak, dan dasar di panel bisa saja sudah digeser sejak
           // sertifikat itu terbit.
           if (rows) return rows.includes(entry.rowNumber);
           // Tanpa daftar baris eksplisit, yang dikirim hanya yang masih berhak
-          // menurut dasar terpilih DAN belum pernah menerimanya — menekan
+          // menurut dasar terpilih DAN belum pernah menerimanya, sehingga menekan
           // tombol dua kali tidak membanjiri peserta.
           return isCertificateEligible(entry, dasar) && !entry.sertifikatTerkirim;
         });

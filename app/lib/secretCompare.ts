@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
  *
  * `provided !== expected` berhenti di karakter pertama yang berbeda, dan selisih
  * waktu balasan itu cukup untuk menebak rahasianya karakter demi karakter. Kedua
- * sisi di-hash lebih dulu supaya panjangnya selalu 32 byte — `timingSafeEqual`
+ * sisi di-hash lebih dulu supaya panjangnya selalu 32 byte, karena `timingSafeEqual`
  * melempar kalau panjangnya beda, dan panjang itu sendiri bocoran.
  */
 export function matchesSecret(provided: string, expected: string): boolean {

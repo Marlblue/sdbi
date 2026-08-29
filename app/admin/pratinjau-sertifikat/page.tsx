@@ -19,7 +19,7 @@ export const metadata: Metadata = {
  * tidak perlu menerbitkan sertifikat sungguhan ke peserta sungguhan hanya untuk
  * memeriksa apakah bingkainya sudah pas. Konsekuensi lain yang sama pentingnya:
  * halaman ini tidak membaca Sheets sama sekali, jadi ia tetap terbuka di `next
- * dev` — jalur baca spreadsheet sedang bermasalah di Turbopack dan menjatuhkan
+ * dev`: jalur baca spreadsheet sedang bermasalah di Turbopack dan menjatuhkan
  * halaman sertifikat maupun halaman tiket dengan 500 di sana.
  *
  * Lembarannya digambar oleh komponen yang sama persis dengan yang diterima

@@ -36,7 +36,7 @@ const SNAP_STUCK_TIMEOUT_MS = 20_000;
 const KNOWN_GOOGLE_DOMAINS = ['gmail.com', 'googlemail.com'];
 
 // Midtrans locks an order to one payment channel the moment its VA is issued,
-// so "change payment method" can only ever mean starting a fresh order — and
+// so "change payment method" can only ever mean starting a fresh order, and
 // that used to drop the buyer back onto an empty form. Remembering the details
 // makes that a single click instead of retyping three fields. Read back only on
 // that return trip (see `prefill`), never on an ordinary visit.
@@ -69,7 +69,7 @@ function readBuyerDetails(): BuyerDetails | null {
     return parsed as BuyerDetails;
   } catch {
     // Private windows and storage-blocking extensions throw on access, and a
-    // hand-edited entry throws on parse. Prefill is a convenience — losing it
+    // hand-edited entry throws on parse. Prefill is a convenience: losing it
     // is not worth breaking the page over.
     return null;
   }
@@ -244,7 +244,7 @@ export default function BuyCourseButton({ slug, className, prefill = false }: Bu
       />
       {showGoogleAccountWarning && (
         <p className="text-amber-600 text-xs mb-3 -mt-1">
-          ⚠️ Materi diakses lewat Google Drive dan hanya bisa dibuka dari akun Google yang aktif
+          Penting: materi diakses lewat Google Drive dan hanya bisa dibuka dari akun Google yang aktif
           dengan email ini. Jika email ini bukan akun Google (Gmail atau Google Workspace), Anda tidak
           akan bisa membuka materinya.
         </p>

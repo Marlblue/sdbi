@@ -30,7 +30,7 @@ export function slugKategori(kategori: string): string {
 /**
  * Kebalikan dari slugKategori, tapi juga menerima label mentah ("News",
  * "SEO & AI") supaya URL yang diketik manual tetap jalan. Mengembalikan
- * undefined kalau bukan kategori resmi — halaman lalu memperlakukannya
+ * undefined kalau bukan kategori resmi, dan halaman lalu memperlakukannya
  * seperti tanpa filter.
  */
 export function kategoriDariSlug(nilai: string | undefined): KategoriArtikel | undefined {

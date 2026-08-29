@@ -37,7 +37,7 @@ const pendidikan = [
   { bold: "BNSP", text: "Certified Instructur Training Profesional (CITP)" },
   {
     bold: "2001",
-    text: "LGE Changwoon University, South Korea — Six Sigma Innovation & Manufacturing Hope",
+    text: "LGE Changwoon University, South Korea: Six Sigma Innovation & Manufacturing Hope",
   },
   { bold: "2003", text: "Six Sigma Black Belt Certified" },
   {
