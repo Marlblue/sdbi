@@ -1,36 +1,141 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sekolah Digital Bisnis Indonesia
 
-## Getting Started
+Website [sekolahdigitalbisnis.com](https://sekolahdigitalbisnis.com): profil perusahaan,
+blog, penjualan e-course, dan seluruh operasional bootcamp (pendaftaran, tiket, check-in,
+sertifikat, klaim hadiah) dalam satu aplikasi Next.js.
 
-First, run the development server:
+Dihosting sendiri di cPanel (Passenger), bukan Vercel. Deploy otomatis setiap push ke `main`.
+
+## Stack
+
+| | |
+|---|---|
+| Framework | Next.js 16 (App Router) + React 19 |
+| Styling | Tailwind CSS 4 |
+| CMS | Sanity (artikel blog). Studio menyatu di `/studio` |
+| Database | Supabase (pesanan e-course) |
+| Pembayaran | Midtrans Snap |
+| Pengiriman produk | Google Drive API (akses per-email) |
+| Data bootcamp | Google Sheets API |
+| Email / WhatsApp | Resend / Fonnte |
+
+## Mulai
+
+Butuh Node 24 dan pnpm (versinya dikunci lewat `packageManager` di `package.json`).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local   # lalu isi nilainya
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.example` adalah satu-satunya catatan env var apa saja yang dibutuhkan aplikasi.
+Setiap menambah env var baru, tambahkan juga di sana.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Untuk sekadar menjalankan halaman statis, cukup isi `NEXT_PUBLIC_SANITY_*` dan
+`NEXT_PUBLIC_SITE_URL`. Alur berbayar dan bootcamp baru hidup kalau kunci layanannya ikut diisi.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Perintah
 
-## Learn More
+| Perintah | Kegunaan |
+|---|---|
+| `pnpm dev` | Server pengembangan |
+| `pnpm test` | Uji logika pembayaran, tiket, sertifikat, tanggal (Node test runner) |
+| `pnpm lint` | ESLint |
+| `pnpm images:variants` | **Wajib** setelah menambah/mengganti gambar di `public/`. Lihat bagian Gambar |
+| `pnpm deploy:build` | Rakit bundel cPanel jadi `deploy.zip` (untuk unggah manual) |
+| `pnpm cek:tiket` | Periksa kondisi sheet pendaftar bootcamp dari terminal |
 
-To learn more about Next.js, take a look at the following resources:
+## Peta kode
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Ada tiga alur yang berdiri sendiri-sendiri.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 1. Penjualan e-course
 
-## Deploy on Vercel
+```
+/e-course/[slug]  ->  Midtrans Snap  ->  webhook  ->  Supabase  ->  akses Google Drive
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Katalog course ada di [`app/lib/courses.ts`](app/lib/courses.ts): data di kode, bukan CMS.
+  Termasuk `driveFolderId`, folder Drive berisi video kelas yang aksesnya diberikan per-email.
+- [`app/lib/midtransWebhook.ts`](app/lib/midtransWebhook.ts) memuat seluruh logika yang
+  memutuskan **apakah uang benar-benar diterima**: verifikasi tanda tangan dan pemetaan
+  status transaksi. Sengaja bebas dari Next/Supabase/Drive supaya bisa diuji langsung;
+  efek sampingnya milik route handler.
+- Pembeli masuk ke `/akses/[token]`. Akses berbatas waktu, dicabut oleh cron
+  `/api/cron/revoke-expired`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 2. Bootcamp
+
+```
+pendaftaran -> Google Sheets -> tiket + QR -> check-in -> sertifikat -> klaim hadiah
+```
+
+Sheet panitia adalah **sumber kebenaran**, bukan salinan. Status pembayaran diisi manusia
+di sheet itu, jadi tiket, halaman tiket, dan check-in semuanya membacanya apa adanya.
+Alasannya ditulis lengkap di kepala [`app/lib/bootcampSheet.ts`](app/lib/bootcampSheet.ts).
+
+Halaman panitia ada di `/admin/*` dan dikunci dengan `BOOTCAMP_ADMIN_KEY` /
+`BOOTCAMP_CHECKIN_KEY`.
+
+### 3. Konten & SEO
+
+Artikel dikelola di Sanity Studio (`/studio`), diambil lewat
+[`app/lib/articles.ts`](app/lib/articles.ts). Gambar artikel dilayani CDN Sanity, bukan
+`public/`. Sitemap, robots, canonical, dan redirect warisan WordPress ada di
+[`app/sitemap.ts`](app/sitemap.ts), [`app/robots.ts`](app/robots.ts), dan
+[`next.config.ts`](next.config.ts).
+
+### Struktur folder
+
+```
+app/
+  api/          route handler (webhook, admin, cron)
+  components/   komponen React
+  lib/          seluruh logika bisnis
+  studio/       Sanity Studio
+sanity/         skema & client Sanity
+supabase/       schema.sql + migrations
+scripts/        build deploy, varian gambar, utilitas sheet
+tests/          uji unit untuk app/lib
+```
+
+## Gambar
+
+Loader gambar (`sanity/lib/sanityImageLoader.ts`) tidak melewatkan file `public/` ke
+optimizer Next, karena sharp sengaja tidak dijalankan di shared host. Sebagai gantinya varian
+ukuran dibuat lebih dulu saat pengembangan:
+
+```bash
+pnpm images:variants
+```
+
+Perintah ini menulis `public/_img/w<lebar>/...` dan memperbarui manifes
+`app/lib/localImageVariants.ts`. **Kalau lupa dijalankan, gambar baru dikirim ke browser
+dalam ukuran aslinya**. Tidak ada error, cuma halaman yang berat. Hasilnya ikut di-commit.
+
+Simpan sumber sebagai WebP. Satu-satunya alasan memakai PNG adalah kalau file itu harus
+persis identik pixel per pixel (mis. QR pembayaran), dan itu pun lebih baik WebP lossless.
+
+## Deploy
+
+Push ke `main` menjalankan [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
+`pnpm test` -> `pnpm lint` -> cek konfigurasi build -> build -> rsync ke app root cPanel ->
+restart Passenger. Test dan lint adalah gerbang: kalau gagal, deploy berhenti sebelum
+menyentuh server.
+
+Build dilakukan di CI, bukan di laptop. Shared host berjalan di Linux, jadi bundel yang
+dibangun di Windows membawa binary native yang salah.
+
+## Hal yang mudah terlewat
+
+- **`NEXT_PUBLIC_*` dibekukan saat build.** Mengisinya di server tidak berpengaruh apa pun;
+  harus lewat GitHub Actions Variables/Secrets.
+- **`supabase/schema.sql` harus memuat hasil akhir seluruh migration.** Kalau tertinggal,
+  project baru lahir dengan skema lebih tua dan fiturnya mati diam-diam, tanpa crash.
+- **`.env` di server tidak ikut ter-overwrite** saat deploy (di-exclude dari rsync).
+  `GOOGLE_SERVICE_ACCOUNT_KEY` hanya ada di sana, tidak pernah masuk repo.
+- **Rate limiter bersifat per-instance dan hanya di memori**: cukup untuk meredam spam
+  biasa, bukan pengganti store bersama kalau suatu saat butuh tahan gelombang bot.
+- **Root `/` di-cache per-host oleh DomaiNesia**, sehingga redirect `next.config.ts` tidak
+  pernah kena di sana. Itulah kenapa penanganan `www` duduk di [`proxy.ts`](proxy.ts).
