@@ -47,16 +47,21 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
           ))}
         </div>
 
+        {/* Kotak putih dengan border gray-200 di atas section yang juga putih
+            praktis tidak terlihat: pengguna melaporkan kolom pencarian ini
+            seperti tidak ada. Diisi abu-abu seperti pil filter di sebelahnya
+            supaya terbaca sebagai kolom isian, lalu memutih saat difokus
+            sebagai penanda bahwa kolomnya aktif. */}
         <div className="relative w-full md:w-80">
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#0A1E3F] focus:border-[#0A1E3F] outline-none transition-all text-sm"
+            className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-gray-100 border border-gray-300 text-[#0A1E3F] placeholder:text-[#6B7280] focus:bg-white focus:ring-2 focus:ring-[#0A1E3F] focus:border-[#0A1E3F] outline-none transition-all text-sm"
             placeholder="Cari materi belajar..."
             type="text"
           />
           <svg
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6B7280]"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"

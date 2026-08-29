@@ -12,28 +12,31 @@ export default function MediaCoverage() {
     { name: 'Detik', sub: 'detik.com' },
   ];
 
+  /* brandColor diambil dari CSS situs medianya masing-masing, dari warna tautan
+     dan navigasi utama mereka, bukan dikira-kira dari ingatan soal logonya.
+     Kalau ada media baru ditambahkan, ambil warnanya dengan cara yang sama. */
   const newsArticles = [
     {
-      source: 'tvOnenews.com',
+      source: 'tvonenews.com',
+      brandColor: '#CB0000',
       title: 'Bank Indonesia Kolaborasi dengan BKKBN Beri Edukasi Keuangan Inklusif ke Masyarakat',
       quote: 'Kolaborasi ini diawali dalam acara bertajuk "Edukasi Keuangan Inklusif, Perlindungan Konsumen, dan Pemasaran Digital untuk Pemberdayaan Ekonomi Keluarga" yang berlangsung di Sheraton Tunjungan Plaza Surabaya.',
-      gradient: 'from-red-500 to-red-700',
       image: '/images-mediacoverage/675e57c6dd04d-bi-dan-bkkbn-sukses-menyelenggarakan-acara-bertajuk-edukasi-keuangan-inklusif-perlindungan-konsumen-dan-pemasaran-digital-untuk-pemberdayaan-ekonomi-keluarga_990_557.webp',
       link: 'https://www.tvonenews.com/berita/nasional/278402-bank-indonesia-kolaborasi-dengan-bkkbn-beri-edukasi-keuangan-inklusif-ke-masyarakat?page=all',
     },
     {
       source: 'mnctrijaya.com',
+      brandColor: '#DA2C31',
       title: 'Yoso Lukito Berkolaborasi dengan BPJS Ketenagakerjaan Jabar: Tingkatkan Kompetensi Digital Marketing di Era Digital',
       quote: 'Dalam sesi yang dinantikan tersebut, Coach Yoso Lukito founder Sekolah Digital Bisnis Indonesia, seorang Google Certified Digital Marketing Expert, hadir sebagai salah satu pembicara dalam acara "Social Media Winning".',
-      gradient: 'from-blue-500 to-blue-700',
       image: '/images-mediacoverage/serba-serbi_183556_big.webp',
       link: 'https://www.mnctrijaya.com/news/detail/69657/yoso-lukito-berkolaborasi-dengan-bpjs-ketenagakerjaan-jabar-tingkatkan-kompetensi-digital',
     },
     {
-      source: 'Warta Ekonomi',
+      source: 'wartaekonomi.co.id',
+      brandColor: '#CB0000',
       title: 'Kolaborasi Yoso Lukito Sekolah Digital Bisnis Indonesia (SDBI) Bersama KPMI: Strategi Pemasaran Digital untuk Para Pebisnis',
       quote: '"Kami berusaha memberikan wawasan yang aplikatif dan mudah dipahami, sehingga para Muslimat dapat meraih peluang bisnis digital yang lebih besar di era kompetisi global ini."',
-      gradient: 'from-amber-500 to-orange-700',
       image: '/images-mediacoverage/IMG-20241221-WA0059.webp',
       link: 'https://wartaekonomi.co.id/read553732/kolaborasi-yoso-lukito-sekolah-digital-bisnis-indonesia-sdbi-bersama-kpmi-strategi-pemasaran-digital-untuk-para-pebisnis',
     },
@@ -83,42 +86,67 @@ export default function MediaCoverage() {
         </AnimateOnScroll>
 
         {/* News Cards */}
-        <div className="flex md:grid md:grid-cols-3 gap-6 overflow-x-auto overflow-y-hidden md:overflow-visible snap-x snap-mandatory md:snap-none scroll-smooth -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        {/* Kepala kartu memakai warna utama situs medianya masing-masing, jadi
+            kartunya terbaca sebagai kutipan dari media itu, bukan sebagai kartu
+            SDBI sendiri. Yang lama memakai gradasi karangan; ini warna yang
+            benar-benar dipakai situsnya. */}
+        <div className="flex md:grid md:grid-cols-3 gap-6 md:gap-8 overflow-x-auto overflow-y-hidden md:overflow-visible snap-x snap-mandatory md:snap-none scroll-smooth -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {newsArticles.map((article, index) => (
             <AnimateOnScroll key={index} animation="fade-in-up" delay={index * 120} duration={600} className="shrink-0 w-[80%] sm:w-[45%] snap-center md:shrink md:w-auto">
               <Link
                 href={article.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 block hover:-translate-y-1 h-full"
+                className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 h-full flex flex-col"
               >
                 {/* Source bar */}
-                <div className={`bg-gradient-to-r ${article.gradient} px-4 py-3 flex items-center justify-between`}>
-                  <span className="text-white font-bold text-sm">{article.source}</span>
+                {/* Warna lewat style, bukan kelas Tailwind: nilainya datang dari
+                    data, dan kelas yang dirangkai saat runtime tidak terpindai
+                    JIT Tailwind sehingga CSS-nya tidak ikut terbangun. */}
+                <div
+                  className="px-5 py-3 flex items-center justify-between gap-2"
+                  style={{ backgroundColor: article.brandColor }}
+                >
+                  <span className="text-white font-bold text-sm truncate">{article.source}</span>
+                  {/* Kartunya membuka situs medianya di tab baru, dan sebelumnya
+                      tidak ada tanda apa pun soal itu. */}
+                  <svg
+                    className="w-4 h-4 shrink-0 text-white/80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
                 </div>
 
                 {/* Content */}
-                <div className="p-5">
-                  <h4 className="font-bold text-sm text-[#0A1E3F] mb-3 leading-snug line-clamp-3">
+                <div className="p-5 flex flex-col flex-grow">
+                  <h4 className="font-bold text-base text-[#0A1E3F] mb-3 leading-snug line-clamp-2 min-h-[2lh] group-hover:text-[#F5821F] transition-colors">
                     {article.title}
                   </h4>
 
                   {/* Image */}
-                  <div className="relative w-full h-32 rounded-xl mb-4 overflow-hidden border border-gray-100">
+                  <div className="relative w-full aspect-video rounded-xl mb-4 overflow-hidden border border-gray-100">
                     <Image
                       src={article.image}
                       alt={article.title}
                       fill
                       sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover"
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                   </div>
 
-                  <blockquote className="border-l-3 border-[#D4A843] pl-3">
-                    <p className="text-xs text-[#6B7280] italic leading-relaxed line-clamp-4">
-                      {article.quote}
-                    </p>
-                  </blockquote>
+                  {/* Garisnya ikut warna medianya, bukan kuning seperti sebelumnya:
+                      kuning itu warna keempat yang tidak menandakan apa-apa, sedangkan
+                      warna yang sama dengan kepala kartu mengikat kutipan ini ke
+                      medianya. */}
+                  <p
+                    className="text-xs text-[#6B7280] leading-relaxed line-clamp-4 border-l-2 pl-3 mt-auto"
+                    style={{ borderColor: article.brandColor }}
+                  >
+                    {article.quote}
+                  </p>
                 </div>
               </Link>
             </AnimateOnScroll>
