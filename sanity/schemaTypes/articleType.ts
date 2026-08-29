@@ -5,6 +5,11 @@ export const articleType = defineType({
   name: 'article',
   title: 'Artikel',
   type: 'document',
+  // Urutan field sengaja mengikuti urutan draf artikel yang ditulis tim konten
+  // (Judul -> Kategori -> isi -> blok SEO -> blok gambar), bukan urutan
+  // teknis/alfabetis. Tujuannya supaya form ini bisa diisi sekali jalan dari
+  // atas ke bawah sambil menyalin draf, tanpa lompat-lompat. Kalau format draf
+  // berubah, urutan di sini ikut disesuaikan.
   fields: [
     defineField({
       name: 'title',
@@ -13,10 +18,24 @@ export const articleType = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: 'category',
+      title: 'Kategori',
+      type: 'string',
+      // Daftar tertutup supaya chip filter di /blog selalu punya isi. Artikel
+      // lama yang masih 'Uncategorized' tetap tersimpan dan tampil di "Semua",
+      // tinggal dipilih ulang kategorinya lewat dropdown ini.
+      options: {
+        list: KATEGORI_ARTIKEL.map((kategori) => ({ title: kategori, value: kategori })),
+      },
+      description: 'Menentukan artikel ini muncul di filter kategori mana pada halaman /blog.',
+      initialValue: 'Digital Marketing',
+    }),
+    defineField({
       name: 'slug',
       title: 'Slug (untuk URL)',
       type: 'slug',
-      description: 'Huruf kecil, pisahkan kata dengan tanda hubung. Contoh: cara-menaikkan-omzet-umkm',
+      description:
+        'Bagian "Permalink / URL" di draf, tanpa garis miring depan. Huruf kecil, pisahkan kata dengan tanda hubung. Contoh: cara-menaikkan-omzet-umkm',
       options: { source: 'title', maxLength: 96 },
       validation: (rule) => rule.required(),
     }),
@@ -39,31 +58,12 @@ export const articleType = defineType({
       type: 'blockContent',
     }),
     defineField({
-      name: 'image',
-      title: 'Gambar Utama',
-      type: 'image',
-      options: { hotspot: true },
-    }),
-    defineField({
-      name: 'category',
-      title: 'Kategori',
-      type: 'string',
-      // Daftar tertutup supaya chip filter di /blog selalu punya isi. Artikel
-      // lama yang masih 'Uncategorized' tetap tersimpan dan tampil di "Semua",
-      // tinggal dipilih ulang kategorinya lewat dropdown ini.
-      options: {
-        list: KATEGORI_ARTIKEL.map((kategori) => ({ title: kategori, value: kategori })),
-      },
-      description: 'Menentukan artikel ini muncul di filter kategori mana pada halaman /blog.',
-      initialValue: 'Digital Marketing',
-    }),
-    defineField({
       name: 'tags',
       title: 'Tags',
       type: 'array',
       of: [{ type: 'string' }],
       options: { layout: 'tags' },
-      description: 'Tag ini akan tampil sebagai link yang bisa diklik di halaman artikel, mengarah ke /blog yang sudah difilter per tag.',
+      description: 'Isi dari bagian "Tag" di draf. Tag ini tampil sebagai link yang bisa diklik di halaman artikel, mengarah ke /blog yang sudah difilter per tag.',
     }),
     defineField({
       name: 'readTime',
@@ -81,7 +81,7 @@ export const articleType = defineType({
           name: 'seoTitle',
           title: 'SEO Title',
           type: 'string',
-          description: 'Override judul yang tampil di tab browser & hasil pencarian Google. Kosongkan untuk pakai Judul di atas.',
+          description: 'Maksimal sekitar 60 karakter. Override judul yang tampil di tab browser & hasil pencarian Google. Kosongkan untuk pakai Judul di atas.',
         }),
         defineField({
           name: 'metaDescription',
@@ -101,12 +101,7 @@ export const articleType = defineType({
           type: 'array',
           of: [{ type: 'string' }],
           options: { layout: 'tags' },
-        }),
-        defineField({
-          name: 'imageAlt',
-          title: 'Alt Text Gambar Utama',
-          type: 'string',
-          description: 'Kosongkan untuk pakai Judul.',
+          description: 'Gabungkan "Secondary Keyword" dan "Semantic Keyword (LSI)" dari draf di sini. Keduanya berakhir di meta keywords yang sama, jadi tidak perlu dipisah.',
         }),
         defineField({
           name: 'ogTitle',
@@ -131,6 +126,12 @@ export const articleType = defineType({
           rows: 2,
         }),
         defineField({
+          name: 'imageAlt',
+          title: 'Alt Text Gambar Utama',
+          type: 'string',
+          description: 'Bagian "ALT TEXT" di draf. Kosongkan untuk pakai Judul.',
+        }),
+        defineField({
           name: 'faq',
           title: 'FAQ',
           type: 'array',
@@ -149,6 +150,12 @@ export const articleType = defineType({
           ],
         }),
       ],
+    }),
+    defineField({
+      name: 'image',
+      title: 'Gambar Utama',
+      type: 'image',
+      options: { hotspot: true },
     }),
   ],
   preview: {
