@@ -56,6 +56,25 @@ const nextConfig: NextConfig = {
       // /linktree, then /hubungi, now /contact-us: the hub has moved twice, so
       // point the oldest slug straight at where it actually lives.
       { source: "/linktree", destination: "/contact-us", permanent: true },
+      // Two articles were published with "indoensia" misspelled in the slug.
+      // The typo is fixed in Sanity, but Google has the misspelled URLs
+      // indexed, so they 301 to the corrected ones instead of 404ing. Spelled
+      // out rather than matched by pattern: it is only ever these two, and a
+      // pattern over /:slug would sit in front of every article on the site.
+      {
+        source:
+          "/yoso-lukito-google-certified-founder-sekolah-digital-bisnis-indoensia-bimbing-tim-media-sosial-bpjs-ketenagakerjaan-kanwil-jawa-barat-dengan-strategi-digital-marketing-terkini",
+        destination:
+          "/yoso-lukito-google-certified-founder-sekolah-digital-bisnis-indonesia-bimbing-tim-media-sosial-bpjs-ketenagakerjaan-kanwil-jawa-barat-dengan-strategi-digital-marketing-terkini",
+        permanent: true,
+      },
+      {
+        source:
+          "/yoso-lukito-google-certified-founder-sekolah-digital-bisnis-indoensia-inspirasi-bisnis-digital-untuk-ekonomi-keluarga-indonesia",
+        destination:
+          "/yoso-lukito-google-certified-founder-sekolah-digital-bisnis-indonesia-inspirasi-bisnis-digital-untuk-ekonomi-keluarga-indonesia",
+        permanent: true,
+      },
       // Legacy WordPress tag/category archive pages -> blog listing
       { source: "/tag/:slug*", destination: "/blog", permanent: true },
       { source: "/category/:slug*", destination: "/blog", permanent: true },
