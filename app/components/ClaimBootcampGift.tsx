@@ -32,11 +32,13 @@ type Keadaan =
   | { tahap: 'berhasil'; nama: string; sudahPernah: boolean }
   | { tahap: 'gagal'; pesan: string };
 
-export default function ClaimBootcampGift({
-  slug,
-  kodeAwal = null,
-}: {
-  slug: string;
+export default function ClaimBootcampGift({ slug }: { slug: string }) {
+  const [terbuka, setTerbuka] = useState(false);
+  const [kode, setKode] = useState('');
+  const [email, setEmail] = useState('');
+  const [keadaan, setKeadaan] = useState<Keadaan>({ tahap: 'diam' });
+  const kodeInputRef = useRef<HTMLInputElement>(null);
+
   /**
    * Nomor sertifikat dari `?klaim=`: halaman sertifikat menautkan ke sini
    * dengan kodenya sudah menempel.
@@ -45,14 +47,20 @@ export default function ClaimBootcampGift({
    * peserta membuka tautan itu dari WhatsApp di ponsel, dan menyalin kode
    * delapan huruf antar-aplikasi di layar kecil adalah langkah yang paling
    * mungkin membuat orang berhenti di tengah jalan.
+   *
+   * Dibaca di sini, bukan diterima sebagai prop dari page.tsx: membacanya di
+   * server membuat seluruh rute /e-course/[slug] jadi dinamis. `window.location`
+   * dipakai alih-alih useSearchParams supaya komponen ini tidak perlu duduk di
+   * dalam Suspense, yang berarti barisnya hilang dari HTML statis.
    */
-  kodeAwal?: string | null;
-}) {
-  const [terbuka, setTerbuka] = useState(Boolean(kodeAwal));
-  const [kode, setKode] = useState(kodeAwal ?? '');
-  const [email, setEmail] = useState('');
-  const [keadaan, setKeadaan] = useState<Keadaan>({ tahap: 'diam' });
-  const kodeInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const dariTautan = new URLSearchParams(window.location.search).get('klaim');
+    if (!dariTautan) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- membaca URL browser, bukan menurunkan state dari props */
+    setKode(dariTautan);
+    setTerbuka(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
 
   useEffect(() => {
     if (!terbuka) return;

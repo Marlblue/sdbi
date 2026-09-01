@@ -8,6 +8,7 @@ import {
 } from '../../lib/bootcampSheet';
 import { buildTicketMessage } from '../../lib/bootcampTicketMessage';
 import { normalizeWhatsappNumber, sendFonnteTo } from '../../lib/fonnte';
+import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { matchesSecret } from '../../lib/secretCompare';
 
 /**
@@ -19,6 +20,22 @@ import { matchesSecret } from '../../lib/secretCompare';
  * sini. Semua aksinya idempoten: kode yang sudah terbit tidak diacak ulang,
  * dan tiket yang sudah terkirim tidak dikirim dua kali.
  */
+
+/**
+ * Batas permintaan, dihitung sebelum kunci diperiksa.
+ *
+ * Tanpa ini kunci admin bisa ditebak tanpa batas, dan yang dijaga kunci itu
+ * adalah tombol yang mem-blast WhatsApp ke seluruh peserta. Layar check-in
+ * sudah memasang batas terluar yang sama persis untuk alasan ini; panel tiket
+ * dan sertifikat sebelumnya tidak.
+ *
+ * Longgar karena panel ini menyegarkan dirinya sendiri tiap 4 detik (15 per
+ * menit per tab) dan semua panitia keluar lewat satu IP WiFi yang sama, jadi
+ * angkanya harus memuat belasan tab sekaligus. Buat penebak kunci, 240 percobaan
+ * per menit tetap tidak ke mana-mana.
+ */
+const RATE_LIMIT = 240;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
 /** Jeda antar pesan supaya Fonnte tidak menganggap blast ini spam. */
 const SEND_DELAY_MS = 800;
@@ -102,6 +119,14 @@ async function sendTicket(entry: Registrant): Promise<SendOutcome> {
 }
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  if (isRateLimited(`bootcamp-tiket:${ip}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
+    return NextResponse.json(
+      { ok: false, error: 'Terlalu banyak permintaan. Tunggu sebentar.' },
+      { status: 429 }
+    );
+  }
+
   const expectedKey = process.env.BOOTCAMP_ADMIN_KEY;
   if (!expectedKey) {
     return NextResponse.json(

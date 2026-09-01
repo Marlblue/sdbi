@@ -57,7 +57,7 @@ Ada tiga alur yang berdiri sendiri-sendiri.
 ```
 
 - Katalog course ada di [`app/lib/courses.ts`](app/lib/courses.ts): data di kode, bukan CMS.
-  Termasuk `driveFolderId`, folder Drive berisi video kelas yang aksesnya diberikan per-email.
+  Termasuk `driveFileId`, folder Drive berisi video kelas yang aksesnya diberikan per-email.
 - [`app/lib/midtransWebhook.ts`](app/lib/midtransWebhook.ts) memuat seluruh logika yang
   memutuskan **apakah uang benar-benar diterima**: verifikasi tanda tangan dan pemetaan
   status transaksi. Sengaja bebas dari Next/Supabase/Drive supaya bisa diuji langsung;

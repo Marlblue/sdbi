@@ -86,11 +86,9 @@ function saveBuyerDetails(details: BuyerDetails): void {
 interface BuyCourseButtonProps {
   slug: string;
   className?: string;
-  /** Only true when the buyer came back from their own order page to reorder. */
-  prefill?: boolean;
 }
 
-export default function BuyCourseButton({ slug, className, prefill = false }: BuyCourseButtonProps) {
+export default function BuyCourseButton({ slug, className }: BuyCourseButtonProps) {
   const [details, setDetails] = useState<BuyerDetails>({ name: '', email: '', phone: '' });
   const { name, email, phone } = details;
   const update = (patch: Partial<BuyerDetails>) => setDetails((d) => ({ ...d, ...patch }));
@@ -103,12 +101,19 @@ export default function BuyCourseButton({ slug, className, prefill = false }: Bu
   // The server has no localStorage, so the fields must render empty and be
   // filled in once the client takes over. A lazy initializer would run during
   // SSR too and mismatch on hydration, so this is the one correct place.
+  //
+  // `?isi=ulang` is read from the URL here rather than handed down as a prop:
+  // reading it in the page's server component turned `/e-course/[slug]` into a
+  // dynamic route, which threw away the prerender its `generateStaticParams`
+  // was written for. `window.location` is used rather than `useSearchParams`
+  // so this stays out of a Suspense boundary, which would have kept the buy
+  // button itself out of the static HTML.
   useEffect(() => {
-    if (!prefill) return;
+    if (new URLSearchParams(window.location.search).get('isi') !== 'ulang') return;
     const saved = readBuyerDetails();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring persisted input, not deriving state from props
     if (saved) setDetails(saved);
-  }, [prefill]);
+  }, []);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

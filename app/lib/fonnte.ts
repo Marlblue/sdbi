@@ -32,9 +32,14 @@ export async function sendFonnteTo(
   mediaUrl?: string
 ): Promise<void> {
   const token = process.env.FONNTE_TOKEN;
+  // Dilempar, bukan di-`return` diam-diam. Pemanggil yang cuma memberi kabar ke
+  // admin sudah membungkus panggilan ini dengan .catch(), jadi buat mereka
+  // hasilnya sama saja. Bedanya ada di blast tiket dan sertifikat: `return`
+  // terbaca sebagai berhasil, lalu barisnya distempel "Terkirim" di sheet dan
+  // peserta itu tidak pernah masuk antrean kirim ulang. Itu persis kegagalan
+  // yang dicegah pemeriksaan `status: false` di bawah, cuma lewat pintu lain.
   if (!token) {
-    console.error('FONNTE_TOKEN belum diset: notifikasi WhatsApp tidak terkirim.');
-    return;
+    throw new Error('FONNTE_TOKEN belum diset: notifikasi WhatsApp tidak terkirim.');
   }
 
   const body = new URLSearchParams({ target, message });

@@ -45,6 +45,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.7,
     },
+    // The link-in-bio hub. /linktree 301s here, so leaving it out of the
+    // sitemap meant the only page carrying that redirect's ranking was never
+    // submitted.
+    {
+      url: `${baseUrl}/contact-us`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
     {
       url: `${baseUrl}/profil-yoso-lukito`,
       lastModified: new Date(),

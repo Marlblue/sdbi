@@ -11,9 +11,30 @@ interface Bucket {
 const buckets = new Map<string, Bucket>();
 const MAX_TRACKED_KEYS = 5000;
 
+/**
+ * IP pemanggil menurut proxy di depan aplikasi.
+ *
+ * Diambil dari ruas TERAKHIR `x-forwarded-for`, bukan yang pertama. Klien boleh
+ * mengirim header ini sendiri, dan proxy yang menambahkan IP asli di belakang
+ * nilai kiriman itu (perilaku yang lazim) menyisakan ruas pertama sebagai teks
+ * yang seluruhnya ditulis pemanggil. Selama yang dibaca ruas pertama, setiap
+ * limiter di app ini bisa dilewati cukup dengan mengirim
+ * `X-Forwarded-For: <acak>` yang berbeda di tiap permintaan.
+ *
+ * Ruas terakhir adalah yang ditambahkan hop terdekat, yaitu satu-satunya ruas
+ * yang bukan tulisan pemanggil. Ini juga tetap benar kalau proxy-nya ternyata
+ * menimpa seluruh header: hanya ada satu ruas, jadi yang pertama dan yang
+ * terakhir adalah nilai yang sama.
+ */
 export function getClientIp(request: NextRequest): string {
   const forwardedFor = request.headers.get('x-forwarded-for');
-  if (forwardedFor) return forwardedFor.split(',')[0].trim();
+  if (forwardedFor) {
+    const hops = forwardedFor
+      .split(',')
+      .map((hop) => hop.trim())
+      .filter(Boolean);
+    if (hops.length > 0) return hops[hops.length - 1];
+  }
   return request.headers.get('x-real-ip') ?? 'unknown';
 }
 

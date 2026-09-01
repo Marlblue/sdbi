@@ -6,7 +6,7 @@ import StickyHeader from "../../components/StickyHeader";
 import Footer from "../../components/Footer";
 import AnimateOnScroll from "../../components/AnimateOnScroll";
 import BuyCourseButton from "../../components/BuyCourseButton";
-import PaymentSuccessDialog from "../../components/PaymentSuccessDialog";
+import CourseStatusNotice from "../../components/CourseStatusNotice";
 import ClaimBootcampGift from "../../components/ClaimBootcampGift";
 import {
   getAllCourses,
@@ -49,15 +49,18 @@ export async function generateMetadata({
   };
 }
 
+// Sengaja tidak menyentuh searchParams sama sekali. `?status=`, `?isi=`, dan
+// `?klaim=` dibaca di browser oleh komponen yang memakainya, karena satu
+// `await searchParams` di sini membuat seluruh rute dinamis: generateStaticParams
+// di atas jadi tidak terpakai, dan halaman produk (ujung funnel berbayar, yang
+// menerima trafik iklan) dirender ulang tiap permintaan di shared host padahal
+// katalognya ada di kode dan sama untuk semua orang.
 export default async function CourseDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ status?: string; isi?: string; klaim?: string }>;
 }) {
   const { slug } = await params;
-  const { status, isi, klaim } = await searchParams;
   const course = getCourseBySlug(slug);
 
   if (!course) {
@@ -96,14 +99,6 @@ export default async function CourseDetailPage({
     `Halo, saya tertarik dengan kelas "${course.title}"`
   )}`;
 
-  const paymentSucceeded = status === "berhasil" || status === "selesai";
-  const statusBanner =
-    paymentSucceeded
-      ? "Terima kasih! Kami sedang memverifikasi pembayaran Anda. Cek email Anda dalam beberapa menit untuk link akses kelas."
-      : status === "pending"
-      ? "Pembayaran Anda sedang diproses. Kami akan mengirim link akses kelas ke email Anda setelah pembayaran dikonfirmasi."
-      : null;
-
   return (
     <>
       <StickyHeader />
@@ -129,16 +124,7 @@ export default async function CourseDetailPage({
         </div>
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
-          {/* The dialog is the moment; the banner behind it is the record, so
-              dismissing one does not lose the other. */}
-          {paymentSucceeded && (
-            <PaymentSuccessDialog courseTitle={course.title} isEbook={course.isEbook} />
-          )}
-          {statusBanner && (
-            <div className="mb-8 bg-[#0A1E3F]/5 border border-[#0A1E3F]/10 text-[#0A1E3F] text-sm font-medium rounded-2xl px-6 py-4 text-center">
-              {statusBanner}
-            </div>
-          )}
+          <CourseStatusNotice courseTitle={course.title} isEbook={course.isEbook} />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             {/* Left Column */}
             <div className="lg:col-span-7">
@@ -240,17 +226,18 @@ export default async function CourseDetailPage({
                     it visually louder than "Beli Sekarang". */}
                 {course.bootcampGift && (
                   <div className="mb-6">
-                    <ClaimBootcampGift slug={course.slug} kodeAwal={klaim ?? null} />
+                    <ClaimBootcampGift slug={course.slug} />
                   </div>
                 )}
 
                 {checkoutEnabled ? (
                   <div className="mb-6">
                     {/* Only the order page's reorder links carry ?isi=ulang, so
-                        an ordinary visitor always gets an empty form. */}
+                        an ordinary visitor always gets an empty form. The
+                        component reads it from the URL itself; see the note on
+                        this page's props. */}
                     <BuyCourseButton
                       slug={course.slug}
-                      prefill={isi === "ulang"}
                       className="block w-full text-center bg-[#F5821F] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition-all shadow-md"
                     />
                   </div>

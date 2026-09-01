@@ -10,6 +10,7 @@ import {
 } from '../../lib/bootcampSheet';
 import { buildCertificateMessage } from '../../lib/bootcampCertificateMessage';
 import { normalizeWhatsappNumber, sendFonnteTo } from '../../lib/fonnte';
+import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { matchesSecret } from '../../lib/secretCompare';
 
 /**
@@ -23,6 +24,10 @@ import { matchesSecret } from '../../lib/secretCompare';
  *    dicetak peserta jadi PDF; mengirim gambarnya lewat Fonnte berarti merender
  *    kertas A4 di server, dan itu pekerjaan yang belum dibutuhkan siapa pun.
  */
+
+/** Batas permintaan sebelum kunci diperiksa. Alasan dan angkanya sama seperti panel tiket. */
+const RATE_LIMIT = 240;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
 /** Jeda antar pesan supaya Fonnte tidak menganggap blast ini spam. */
 const SEND_DELAY_MS = 800;
@@ -89,6 +94,14 @@ function readBasis(value: unknown): CertificateBasis {
 }
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  if (isRateLimited(`bootcamp-sertifikat:${ip}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
+    return NextResponse.json(
+      { ok: false, error: 'Terlalu banyak permintaan. Tunggu sebentar.' },
+      { status: 429 }
+    );
+  }
+
   const expectedKey = process.env.BOOTCAMP_ADMIN_KEY;
   if (!expectedKey) {
     return NextResponse.json(

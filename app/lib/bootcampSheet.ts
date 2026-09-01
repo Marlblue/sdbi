@@ -257,14 +257,33 @@ async function ensureColumns(context: SheetContext, wanted: string[]): Promise<n
   return resolved;
 }
 
-async function ensureTicketColumns(
-  context: SheetContext
-): Promise<{ kode: number; terkirim: number; checkin: number }> {
+interface TicketColumns {
+  kode: number;
+  terkirim: number;
+  checkin: number;
+}
+
+async function ensureTicketColumns(context: SheetContext): Promise<TicketColumns> {
   const [kode, terkirim, checkin] = await ensureColumns(context, [
     HEADER_KODE_TIKET,
     HEADER_TIKET_TERKIRIM,
     HEADER_WAKTU_CHECKIN,
   ]);
+  return { kode, terkirim, checkin };
+}
+
+/**
+ * Kolom tiket kalau ketiganya SUDAH ada, tanpa pernah membuatnya. Alasannya
+ * sama seperti findCertificateColumns di bawah, dan seharusnya sejak awal
+ * berlaku di sini juga: sebelumnya readAll() memanggil versi ensure, jadi satu
+ * orang yang membuka halaman tiket sudah cukup untuk menumbuhkan tiga kolom
+ * baru di sheet panitia.
+ */
+function findTicketColumns(context: SheetContext): TicketColumns | null {
+  const kode = findColumn(context, normalizeHeader(HEADER_KODE_TIKET));
+  const terkirim = findColumn(context, normalizeHeader(HEADER_TIKET_TERKIRIM));
+  const checkin = findColumn(context, normalizeHeader(HEADER_WAKTU_CHECKIN));
+  if (kode === null || terkirim === null || checkin === null) return null;
   return { kode, terkirim, checkin };
 }
 
@@ -326,17 +345,22 @@ function cell(row: string[], index: number): string {
   return String(row[index] ?? '').trim();
 }
 
+/**
+ * Membaca seluruh sheet tanpa pernah mengubahnya. Kolom tiket, sertifikat, dan
+ * klaim sama-sama dicari, tidak dibuat: pemanggil yang memang akan menulis
+ * (issueTicketCodes, checkInTicket) yang memanggil ensure sendiri.
+ */
 async function readAll(): Promise<{
   context: SheetContext;
   registrants: Registrant[];
-  ticketColumns: { kode: number; terkirim: number; checkin: number };
+  ticketColumns: TicketColumns | null;
   certColumns: CertificateColumns | null;
 }> {
   const context = await loadContext();
   const namaCol = requireColumn(context, HEADER_NAMA, 'Nama Lengkap');
   const waCol = requireColumn(context, HEADER_WHATSAPP, 'No. WhatsApp');
   const statusCol = requireColumn(context, HEADER_STATUS_PREFIX, 'Status Pembayaran');
-  const ticketColumns = await ensureTicketColumns(context);
+  const ticketColumns = findTicketColumns(context);
   const certColumns = findCertificateColumns(context);
   const claimColumns = findClaimColumns(context);
 
@@ -356,9 +380,11 @@ async function readAll(): Promise<{
       whatsapp: cell(row, waCol).replace(/^'/, ''),
       statusPembayaran,
       paid: isPaidValue(statusPembayaran),
-      kodeTiket: cell(row, ticketColumns.kode),
-      tiketTerkirim: cell(row, ticketColumns.terkirim),
-      waktuCheckin: cell(row, ticketColumns.checkin),
+      // Kosong selama kolom tiketnya belum ada, sama seperti kolom sertifikat
+      // dan klaim: belum ada kolom berarti belum ada tiket yang terbit.
+      kodeTiket: ticketColumns ? cell(row, ticketColumns.kode) : '',
+      tiketTerkirim: ticketColumns ? cell(row, ticketColumns.terkirim) : '',
+      waktuCheckin: ticketColumns ? cell(row, ticketColumns.checkin) : '',
       kodeSertifikat: certColumns ? cell(row, certColumns.kode) : '',
       nomorSertifikat: certColumns ? cell(row, certColumns.nomor) : '',
       sertifikatTerkirim: certColumns ? cell(row, certColumns.terkirim) : '',
@@ -463,7 +489,11 @@ export async function getRegistrantByTicketCode(code: string): Promise<Registran
  * yang terlanjur dikirim ke peserta tidak berubah di bawah kakinya.
  */
 export async function issueTicketCodes(): Promise<{ registrants: Registrant[]; issued: number }> {
-  const { context, registrants, ticketColumns } = await readAll();
+  const { context, registrants } = await readAll();
+  // Jalur tulis, jadi di sinilah kolomnya dibuat kalau memang belum ada. Tidak
+  // ada permintaan tambahan ke Google saat ketiganya sudah ada: ensureColumns
+  // hanya menulis untuk kolom yang benar-benar kurang.
+  const ticketColumns = await ensureTicketColumns(context);
 
   const used = new Set(registrants.map((entry) => entry.kodeTiket.toUpperCase()).filter(Boolean));
   const updates: Array<{ range: string; values: string[][] }> = [];
@@ -651,20 +681,58 @@ export type CheckInResult =
   | { status: 'belum-lunas'; registrant: Registrant }
   | { status: 'tidak-ditemukan' };
 
+/** Pemindaian yang sedang dikerjakan, per kode tiket. Lihat checkInTicket. */
+const checkinBerjalan = new Map<string, Promise<CheckInResult>>();
+
 /**
  * Menandai satu tiket hadir, dan menolak tiket yang sudah dipakai.
  *
- * Sheets API tidak punya tulis-bersyarat, jadi setelah menulis kita BACA ULANG
- * selnya dan pastikan stempel waktu yang mendarat memang milik kita. Kalau dua
- * panitia memindai tiket yang sama nyaris bersamaan, keduanya bisa lolos
- * pemeriksaan "masih kosong" di awal: pembacaan ulang inilah yang membuat hanya
- * satu dari keduanya dilaporkan sebagai check-in sah.
+ * Dua panitia bisa memindai tiket yang sama nyaris bersamaan, dan keduanya lolos
+ * pemeriksaan "masih kosong" di awal. Ada dua lapis yang menahannya:
+ *
+ * 1. Antrean di sini. Pemindaian kode yang sama dikerjakan berurutan, jadi yang
+ *    kedua baru mulai membaca setelah yang pertama selesai menulis, dan langsung
+ *    berhenti di pemeriksaan `waktuCheckin` seperti pemindaian ulang biasa.
+ *    Inilah yang benar-benar menutup kasus nyatanya: Passenger menjalankan satu
+ *    proses Node, dan seluruh HP panitia di ruangan itu bicara ke proses yang sama.
+ * 2. Pembacaan ulang di bawah, untuk penulis di luar proses ini (instance kedua,
+ *    atau panitia yang mengetik langsung di spreadsheet).
+ *
+ * Lapis kedua sendirian tidak cukup, dan itu sebabnya lapis pertama ditambahkan:
+ * stempel yang ditulis cuma sedetik presisinya, jadi dua penulis dalam detik
+ * yang sama membaca kembali stempel yang identik dengan miliknya dan keduanya
+ * mengaku menang.
  */
-export async function checkInTicket(code: string): Promise<CheckInResult> {
+export function checkInTicket(code: string): Promise<CheckInResult> {
+  const berjalan = checkinBerjalan.get(code);
+  // Kegagalan pemindaian sebelumnya tidak boleh ikut menjatuhkan yang mengantre
+  // di belakangnya: yang diwarisi cuma urutannya, bukan hasilnya.
+  const berikutnya = (berjalan ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(() => prosesCheckIn(code));
+
+  checkinBerjalan.set(code, berikutnya);
+  // Dihapus hanya kalau tidak ada pemindaian lain yang sudah mengantre di
+  // belakang, supaya peta ini tidak menyimpan satu entri per tiket sepanjang acara.
+  berikutnya
+    .finally(() => {
+      if (checkinBerjalan.get(code) === berikutnya) checkinBerjalan.delete(code);
+    })
+    .catch(() => {
+      // Alasannya sudah diteruskan lewat `berikutnya` ke pemanggil aslinya.
+    });
+
+  return berikutnya;
+}
+
+async function prosesCheckIn(code: string): Promise<CheckInResult> {
   const { context, registrants, ticketColumns } = await readAll();
   const registrant = registrants.find((entry) => entry.kodeTiket.toUpperCase() === code);
 
   if (!registrant) return { status: 'tidak-ditemukan' };
+  // Tidak terjangkau: registrant di atas hanya ketemu lewat kode tiket, dan kode
+  // tiket cuma ada kalau kolomnya ada. Ditulis supaya TypeScript ikut tahu itu.
+  if (!ticketColumns) return { status: 'tidak-ditemukan' };
   if (!registrant.paid) return { status: 'belum-lunas', registrant };
   if (registrant.waktuCheckin) {
     return { status: 'sudah-checkin', registrant, at: registrant.waktuCheckin };
