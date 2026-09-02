@@ -10,9 +10,6 @@ export const KATEGORI_ARTIKEL = [
   "SEO & AI",
   "Meta Ads & Google Ads",
   "Bisnis & Corporate",
-  "ERP",
-  // Dua terakhir bukan topik melainkan jenis tulisan, jadi kategori baru
-  // disisipkan di atasnya supaya urutan chip di /blog tetap terbaca.
   "Insight Yoso Lukito",
   "News",
 ] as const;
