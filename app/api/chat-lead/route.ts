@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sendFonnteMessage } from '../../lib/fonnte';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
+import { EMAIL_MAX_LENGTH, oneLine, readField } from '../../lib/formInput';
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
@@ -24,14 +25,17 @@ function buildLeadMessage(
   },
   sheetError: string | null
 ): string {
+  // oneLine() dipasang di titik penempelan, bukan saat membaca body: nilainya
+  // masih boleh mengandung baris baru waktu ditulis ke sheet (selnya memang
+  // menampung teks berbaris), yang tidak boleh cuma di pesan berbentuk blok ini.
   return (
     `*Lead Baru dari Website SDBI*\n\n` +
-    `Nama: ${nama}\n` +
-    `WhatsApp: ${phone || '-'}\n` +
-    `Email: ${email || '-'}\n` +
-    `Layanan: ${layanan || '-'}\n` +
-    `Sumber: ${sumber || '-'}\n` +
-    `Halaman: ${page || '-'}` +
+    `Nama: ${oneLine(nama)}\n` +
+    `WhatsApp: ${oneLine(phone) || '-'}\n` +
+    `Email: ${oneLine(email) || '-'}\n` +
+    `Layanan: ${oneLine(layanan) || '-'}\n` +
+    `Sumber: ${oneLine(sumber) || '-'}\n` +
+    `Halaman: ${oneLine(page) || '-'}` +
     sheetWarning(sheetError)
   );
 }
@@ -61,15 +65,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Payload tidak valid.' }, { status: 400 });
   }
 
-  const nama = typeof body.nama === 'string' ? body.nama.trim() : '';
+  const nama = readField(body.nama);
   if (!nama) {
     return NextResponse.json({ error: 'Nama tidak boleh kosong.' }, { status: 400 });
   }
-  const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
-  const email = typeof body.email === 'string' ? body.email : '';
-  const layanan = typeof body.layanan === 'string' ? body.layanan : '';
-  const sumber = typeof body.sumber === 'string' ? body.sumber : '';
-  const page = typeof body.page === 'string' ? body.page : '';
+  const phone = readField(body.phone, 25);
+  const email = readField(body.email, EMAIL_MAX_LENGTH);
+  const layanan = readField(body.layanan);
+  const sumber = readField(body.sumber);
+  // Path halaman, bukan URL utuh, tapi query string yang panjang masih masuk akal.
+  const page = readField(body.page, 300);
 
   // Sheet dulu, notifikasi belakangan, supaya pesan WhatsApp-nya bisa membawa
   // kabar kalau baris sheet-nya gagal ditulis. Kalau tidak, lead yang hilang

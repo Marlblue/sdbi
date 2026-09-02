@@ -1,5 +1,38 @@
 import type { NextConfig } from "next";
 
+/**
+ * Dikirim sebagai Report-Only, bukan penegakan, dan itu disengaja.
+ *
+ * Snap Midtrans melempar pembayaran kartu ke halaman 3DS milik bank penerbit,
+ * dan daftar domain bank itu tidak bisa ditulis di depan. CSP yang menindak
+ * akan memblokir frame yang tidak terdaftar tanpa pesan apa pun ke pembeli:
+ * kegagalannya berupa layar kosong di tengah pembayaran, persis kejadian yang
+ * paling mahal untuk disadari belakangan. Report-Only mencatat pelanggaran ke
+ * konsol browser tanpa memblokir, jadi daftar di bawah bisa dilengkapi dari
+ * kejadian nyata sebelum dinaikkan jadi `Content-Security-Policy`.
+ *
+ * `'unsafe-inline'` pada script-src terpaksa ada karena Next menyisipkan skrip
+ * inline tanpa nonce, dan `'unsafe-eval'` dibutuhkan Sanity Studio di /studio.
+ * Keduanya menumpulkan perlindungan terhadap XSS, jadi yang benar-benar dibeli
+ * kebijakan ini adalah `object-src`, `base-uri`, `frame-ancestors`, dan
+ * `form-action`: penutup jalur pembajakan form dan penyuntikan <base> yang
+ * tidak butuh skrip sama sekali.
+ */
+const MIDTRANS = "https://app.midtrans.com https://app.sandbox.midtrans.com";
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'self'",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${MIDTRANS}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https://cdn.sanity.io https://lh3.googleusercontent.com https://*.midtrans.com",
+  "connect-src 'self' https://*.sanity.io wss://*.api.sanity.io https://*.midtrans.com",
+  `frame-src 'self' ${MIDTRANS}`,
+  `form-action 'self' ${MIDTRANS}`,
+].join("; ");
+
 const nextConfig: NextConfig = {
   // Self-hosted on cPanel (Passenger). `standalone` emits a self-contained
   // server bundle with only the node_modules actually reachable at runtime,
@@ -20,12 +53,19 @@ const nextConfig: NextConfig = {
         // here: without it, a buyer clicking an outbound link from
         // /akses/<token> would hand that full URL, token included, to the
         // destination site.
+        //
+        // HSTS sengaja tanpa `includeSubDomains`: hosting ini cPanel, yang
+        // menerbitkan webmail/cpanel/mail di subdomain yang sama dan belum
+        // tentu semuanya melayani HTTPS yang sah. Browser mengingat directive
+        // itu setahun penuh, jadi salah pasang di sini tidak bisa ditarik
+        // dengan deploy berikutnya.
         source: "/:path*",
         headers: [
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
         ],
       },
       {

@@ -10,6 +10,8 @@
  * barisnya tidak pernah ada, dan tidak ada satu pun tanda bahwa itu terjadi.
  */
 
+import { sheetSafePayload } from './formInput';
+
 /** null kalau barisnya tertulis, atau keterangan singkat kegagalannya. */
 export async function postToSheetWebhook(
   webhookUrl: string,
@@ -20,7 +22,10 @@ export async function postToSheetWebhook(
     response = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...payload, timestamp: new Date().toISOString() }),
+      // Penetralan rumus dipasang di sini, bukan di masing-masing route: di
+      // ujung sana `appendRow()` mengeksekusi sel yang diawali "=" apa adanya,
+      // dan route berikutnya yang menulis ke sheet tidak boleh bisa lupa.
+      body: JSON.stringify({ ...sheetSafePayload(payload), timestamp: new Date().toISOString() }),
       // Google Apps Script kadang rewel dengan redirect otomatis, set manual.
       redirect: 'manual',
     });

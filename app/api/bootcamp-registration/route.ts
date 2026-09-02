@@ -3,6 +3,7 @@ import { sendFonnteMessage } from '../../lib/fonnte';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { BOOTCAMP_EVENT, BOOTCAMP_REGISTERED_COOKIE } from '../../lib/bootcampEvent';
+import { oneLine, readField } from '../../lib/formInput';
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
@@ -59,17 +60,21 @@ interface RegistrationPayload {
 }
 
 function buildRegistrationMessage(data: RegistrationPayload, sheetError: string | null): string {
+  // Setiap isian diruntuhkan jadi satu baris dulu. Pesan ini berbentuk blok
+  // berbaris tetap yang dibaca panitia sebagai kabar resmi, jadi satu enter di
+  // dalam kolom nama sudah cukup untuk memalsukan blok pendaftar kedua.
+  const f = (nilai: string, kosong = '-') => oneLine(nilai) || kosong;
   return (
     `*Pendaftar Baru: ${BOOTCAMP_EVENT.title}*\n\n` +
-    `Nama: ${data.nama}\n` +
-    `WhatsApp: ${data.whatsapp}\n` +
-    `Jenis Kelamin: ${data.jenisKelamin || '-'}\n` +
-    `Nama Usaha: ${data.namaUsaha || '-'}\n` +
-    `Domisili: ${data.domisili || '-'}\n` +
-    `Jenis Usaha: ${data.jenisUsahaLainnya || data.jenisUsaha || '-'}\n` +
-    `Jumlah Karyawan: ${data.jumlahKaryawan || '-'}\n` +
-    `Lama Usaha: ${data.lamaUsaha || '-'}\n` +
-    `Omzet per Bulan: ${data.omzet || '-'}` +
+    `Nama: ${f(data.nama, '')}\n` +
+    `WhatsApp: ${f(data.whatsapp, '')}\n` +
+    `Jenis Kelamin: ${f(data.jenisKelamin)}\n` +
+    `Nama Usaha: ${f(data.namaUsaha)}\n` +
+    `Domisili: ${f(data.domisili)}\n` +
+    `Jenis Usaha: ${oneLine(data.jenisUsahaLainnya) || oneLine(data.jenisUsaha) || '-'}\n` +
+    `Jumlah Karyawan: ${f(data.jumlahKaryawan)}\n` +
+    `Lama Usaha: ${f(data.lamaUsaha)}\n` +
+    `Omzet per Bulan: ${f(data.omzet)}` +
     sheetWarning(sheetError)
   );
 }
@@ -110,8 +115,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Payload tidak valid.' }, { status: 400 });
   }
 
-  const nama = typeof body.nama === 'string' ? body.nama.trim() : '';
-  const whatsapp = typeof body.whatsapp === 'string' ? body.whatsapp.trim() : '';
+  const nama = readField(body.nama);
+  const whatsapp = readField(body.whatsapp, 25);
   if (!nama || !whatsapp) {
     return NextResponse.json({ error: 'Nama dan nomor WhatsApp wajib diisi.' }, { status: 400 });
   }
@@ -119,15 +124,14 @@ export async function POST(request: NextRequest) {
   const data: RegistrationPayload = {
     nama,
     whatsapp,
-    jenisKelamin: typeof body.jenisKelamin === 'string' ? body.jenisKelamin : '',
-    namaUsaha: typeof body.namaUsaha === 'string' ? body.namaUsaha.trim() : '',
-    domisili: typeof body.domisili === 'string' ? body.domisili.trim() : '',
-    jenisUsaha: typeof body.jenisUsaha === 'string' ? body.jenisUsaha : '',
-    jenisUsahaLainnya:
-      typeof body.jenisUsahaLainnya === 'string' ? body.jenisUsahaLainnya.trim().slice(0, 100) : '',
-    jumlahKaryawan: typeof body.jumlahKaryawan === 'string' ? body.jumlahKaryawan : '',
-    lamaUsaha: typeof body.lamaUsaha === 'string' ? body.lamaUsaha : '',
-    omzet: typeof body.omzet === 'string' ? body.omzet : '',
+    jenisKelamin: readField(body.jenisKelamin, 30),
+    namaUsaha: readField(body.namaUsaha),
+    domisili: readField(body.domisili),
+    jenisUsaha: readField(body.jenisUsaha, 60),
+    jenisUsahaLainnya: readField(body.jenisUsahaLainnya, 100),
+    jumlahKaryawan: readField(body.jumlahKaryawan, 30),
+    lamaUsaha: readField(body.lamaUsaha, 30),
+    omzet: readField(body.omzet, 30),
   };
 
   const duplicateKey = `${whatsapp.replace(/\D/g, '')}|${nama.toLowerCase()}`;

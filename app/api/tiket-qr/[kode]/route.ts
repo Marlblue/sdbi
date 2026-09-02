@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import QRCode from 'qrcode';
 import { normalizeTicketCode, ticketUrl } from '../../../lib/bootcampTicket';
+import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 
 /**
  * QR tiket sebagai PNG berdiri sendiri, supaya bisa dikirim sebagai GAMBAR di
@@ -12,10 +13,27 @@ import { normalizeTicketCode, ticketUrl } from '../../../lib/bootcampTicket';
  * membeli keamanan apa pun, hanya kuota API dan waktu tunggu Fonnte.
  * Keabsahan tiket diputuskan saat QR-nya dipindai, bukan saat digambar.
  */
+
+/**
+ * Longgar, karena yang dijaga bukan rahasia: satu peserta wajar memuat ulang
+ * QR-nya beberapa kali, dan Fonnte mengambil gambar yang sama untuk tiap blast.
+ * Yang ditahan cuma penyalahgunaan sebagai pembakar CPU, karena tiap permintaan
+ * merender PNG 720px dari nol dan endpoint ini tidak punya penjaga lain.
+ */
+const RATE_LIMIT = 60;
+const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
+
 export async function GET(
-  _request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ kode: string }> }
 ) {
+  if (isRateLimited(`tiket-qr:${getClientIp(request)}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
+    return NextResponse.json(
+      { error: 'Terlalu banyak permintaan. Coba lagi beberapa menit lagi.' },
+      { status: 429 }
+    );
+  }
+
   const { kode } = await params;
   const code = normalizeTicketCode(kode);
   if (!code) {

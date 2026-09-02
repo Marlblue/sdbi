@@ -52,10 +52,16 @@ export default function KebijakanPengembalianPage() {
 
             <h2>2. Produk Digital (E-course &amp; Ebook)</h2>
             <p>
-              Karena akses materi diberikan secara instan dan dapat langsung diunduh/disimpan
-              setelah pembayaran berhasil, pembelian e-course dan ebook <strong>tidak dapat
-              dibatalkan atau dikembalikan dananya</strong> setelah tautan akses materi terkirim
-              dan/atau dibuka, kecuali pada kondisi berikut:
+              Yang Anda beli adalah akses baca ke materi di Google Drive, bukan berkas yang
+              dikirimkan kepada Anda. Akses diberikan ke akun Google dengan email yang Anda
+              daftarkan segera setelah pembayaran berhasil, dan materinya dibuka secara online:
+              tidak dapat diunduh maupun dicetak, dan berlaku selama masa akses berjalan.
+            </p>
+            <p>
+              Karena akses itu diberikan seketika dan materinya sudah dapat dibaca sejak saat itu,
+              pembelian e-course dan ebook <strong>tidak dapat dibatalkan atau dikembalikan
+              dananya</strong> setelah akses diberikan dan/atau materinya dibuka, kecuali pada
+              kondisi berikut:
             </p>
             <ul>
               <li>Materi yang diterima tidak sesuai dengan deskripsi produk pada halaman pembelian.</li>
