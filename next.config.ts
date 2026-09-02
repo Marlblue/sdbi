@@ -106,6 +106,11 @@ const nextConfig: NextConfig = {
       // /linktree, then /hubungi, now /contact-us: the hub has moved twice, so
       // point the oldest slug straight at where it actually lives.
       { source: "/linktree", destination: "/contact-us", permanent: true },
+      // Alias tanpa tanda hubung untuk tautan afiliasi di app/clipper-akademi.
+      // Slug resminya bertanda hubung mengikuti path lain di situs ini, tapi
+      // yang diketik orang dari caption dan bio hampir selalu dirangkai jadi
+      // satu kata. Sementara, sama seperti route tujuannya.
+      { source: "/clipperakademi", destination: "/clipper-akademi", permanent: false },
       // Two articles were published with "indoensia" misspelled in the slug.
       // The typo is fixed in Sanity, but Google has the misspelled URLs
       // indexed, so they 301 to the corrected ones instead of 404ing. Spelled

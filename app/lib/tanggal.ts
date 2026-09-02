@@ -40,7 +40,7 @@ export function formatTanggalPanjang(dateStr: string): string {
 }
 
 /** Tanggal WIB (YYYY-MM-DD) dari sebuah instant epoch ms. */
-function tanggalWib(instant: number): string {
+export function tanggalWib(instant: number): string {
   return new Date(instant + OFFSET_WIB).toISOString().slice(0, 10);
 }
 

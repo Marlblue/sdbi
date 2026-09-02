@@ -14,7 +14,20 @@ export default function robots(): MetadataRoute.Robots {
         // the one people post publicly themselves, which is exactly why its
         // neighbours must not be crawlable from it.
         // /checkin and /admin are staff-only screens with no public content.
-        disallow: ["/studio", "/akses", "/tiket", "/sertifikat", "/checkin", "/admin"],
+        // /clipper-akademi is an affiliate redirect, not a page: letting Google
+        // crawl it only hands this site's ranking to someone else's domain.
+        // The in-page links to it carry rel="sponsored nofollow" for the same
+        // reason.
+        disallow: [
+          "/studio",
+          "/akses",
+          "/tiket",
+          "/sertifikat",
+          "/checkin",
+          "/admin",
+          "/clipper-akademi",
+          "/clipperakademi",
+        ],
       },
     ],
     sitemap: "https://sekolahdigitalbisnis.com/sitemap.xml",

@@ -54,3 +54,31 @@ create index if not exists failed_grants_unresolved_idx on failed_grants (resolv
 -- server-side in app/lib/supabase.ts) can read/write these tables.
 alter table orders enable row level security;
 alter table failed_grants enable row level security;
+
+-- Pencacah klik tautan afiliasi (0006_afiliasi_klik.sql). Agregat harian, bukan
+-- satu baris per klik: pertanyaannya cuma "berapa klik per hari", jadi tidak ada
+-- IP atau user agent yang ikut tersimpan. Ini pelajaran dari access_logs yang
+-- dibuang di 0005, yang menyimpan data pribadi per kunjungan tanpa ada yang
+-- pernah membacanya. `tanggal` diisi tanggal WIB yang dihitung aplikasi, bukan
+-- tanggal server, supaya harinya tidak bergulir jam 07:00 pagi.
+create table if not exists afiliasi_klik (
+  slug text not null,
+  tanggal date not null,
+  klik integer not null default 0,
+  primary key (slug, tanggal)
+);
+
+alter table afiliasi_klik enable row level security;
+
+-- Sengaja bukan `security definer`: RLS di atas yang menahan panggilan rpc dari
+-- anon key, supaya pencacahnya tidak bisa digelembungkan dari browser. Atomik
+-- lewat `on conflict do update`, karena baca-lalu-tulis dari aplikasi akan
+-- saling menimpa persis saat tautannya sedang ramai.
+create or replace function catat_klik_afiliasi(p_slug text, p_tanggal date)
+returns void
+language sql
+as $$
+  insert into afiliasi_klik (slug, tanggal, klik)
+  values (p_slug, p_tanggal, 1)
+  on conflict (slug, tanggal) do update set klik = afiliasi_klik.klik + 1;
+$$;
