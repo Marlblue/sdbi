@@ -18,7 +18,17 @@ import type { NextConfig } from "next";
  * `form-action`: penutup jalur pembajakan form dan penyuntikan <base> yang
  * tidak butuh skrip sama sekali.
  */
-const MIDTRANS = "https://app.midtrans.com https://app.sandbox.midtrans.com";
+/**
+ * Hanya origin Snap yang benar-benar dipakai build ini, mengikuti pilihan yang
+ * sama di BuyCourseButton. Menyebut keduanya sekaligus bukan cuma melonggarkan
+ * kebijakan tanpa guna: penjaga di scripts/build-deploy.mjs memindai bundel
+ * untuk "app.sandbox.midtrans.com" dan menolak deploy kalau menemukannya, dan
+ * header dari berkas ini ikut diserialisasi ke .next/routes-manifest.json.
+ */
+const MIDTRANS =
+  process.env.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION === "true"
+    ? "https://app.midtrans.com"
+    : "https://app.sandbox.midtrans.com";
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "base-uri 'self'",
