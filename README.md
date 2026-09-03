@@ -62,8 +62,7 @@ Ada tiga alur yang berdiri sendiri-sendiri.
   memutuskan **apakah uang benar-benar diterima**: verifikasi tanda tangan dan pemetaan
   status transaksi. Sengaja bebas dari Next/Supabase/Drive supaya bisa diuji langsung;
   efek sampingnya milik route handler.
-- Pembeli masuk ke `/akses/[token]`. Akses berbatas waktu, dicabut oleh cron
-  `/api/cron/revoke-expired`.
+- Pembeli masuk ke `/akses/[token]`. Aksesnya berbatas waktu satu tahun.
 - Dua cron menyapu sisa order, keduanya dipanggil cPanel dengan header
   `Authorization: Bearer $CRON_SECRET`: `/api/cron/expire-pending` (per jam)
   menandai `failed` order pending yang jendela bayarnya sudah lewat, dan
