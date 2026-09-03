@@ -412,6 +412,11 @@ export async function getRegistrants(): Promise<Registrant[]> {
  * account, dan begitu jebol yang berhenti bukan cuma angka di layar: check-in
  * di meja registrasi ikut ditolak Google.
  *
+ * Halaman tiket dan sertifikat ikut dilayani dari sini, dan justru merekalah
+ * yang paling butuh: keduanya publik dan tanpa kunci, jadi cuma lewat mereka
+ * pembacaan spreadsheet bisa ditagih dari luar. Alasan lengkapnya ada di
+ * getRegistrantByTicketCode.
+ *
  * Sengaja TIDAK dipakai checkInTicket maupun issueTicketCodes: keduanya
  * mengambil keputusan tulis berdasarkan apa yang dibacanya, jadi harus selalu
  * melihat sheet yang sebenarnya, bukan salinan berumur beberapa detik.
@@ -476,8 +481,22 @@ export async function getRegistrantsFresh(): Promise<Registrant[]> {
   return inflight;
 }
 
+/**
+ * Lewat snapshot, bukan readAll(), karena pemanggilnya adalah /tiket/[kode]:
+ * halaman publik, tanpa kunci, tanpa rate limit, dan `force-dynamic`. Dengan
+ * pembacaan langsung, satu permintaan halaman sama dengan satu pembacaan
+ * spreadsheet, dan bentuk kode yang sah (`SDBI-` + 8 karakter) gampang
+ * dibangkitkan, jadi kode acak yang tidak terdaftar pun tetap menagih
+ * pembacaan penuh. Itu jalur yang bisa menghabiskan kuota baca service account
+ * dari luar, dan yang pertama mati bukan halaman ini melainkan check-in di
+ * meja registrasi, yang berbagi kuota yang sama.
+ *
+ * Basi beberapa detik tidak berarti apa-apa di sini: yang dibaca cuma status
+ * lunas milik satu orang, dan itu tidak berubah dalam delapan detik. Jalur
+ * tulis (checkInTicket, issueTicketCodes) tetap membaca sheet sungguhan.
+ */
 export async function getRegistrantByTicketCode(code: string): Promise<Registrant | null> {
-  const { registrants } = await readAll();
+  const registrants = await getRegistrantsFresh();
   return registrants.find((entry) => entry.kodeTiket.toUpperCase() === code) ?? null;
 }
 
@@ -550,12 +569,16 @@ export function isCertificateEligible(entry: Registrant, basis: CertificateBasis
   return basis === 'hadir' ? Boolean(entry.waktuCheckin) : entry.paid;
 }
 
+/** Lewat snapshot dengan alasan yang sama seperti getRegistrantByTicketCode. */
 export async function getRegistrantByCertificateCode(code: string): Promise<Registrant | null> {
-  const { registrants } = await readAll();
   // Kolom sertifikat belum ada berarti belum ada sertifikat terbit sama sekali,
   // dan setiap kodeSertifikat masih string kosong, dan perbandingan di bawah tidak
   // boleh menganggap kode kosong cocok dengan apa pun.
+  //
+  // Diperiksa sebelum pembacaan, bukan sesudah: kode kosong sudah pasti tidak
+  // cocok dengan apa pun, jadi tidak ada gunanya menagih pembacaan dulu.
   if (!code) return null;
+  const registrants = await getRegistrantsFresh();
   return registrants.find((entry) => entry.kodeSertifikat.toUpperCase() === code) ?? null;
 }
 

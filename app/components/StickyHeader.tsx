@@ -70,6 +70,10 @@ export default function StickyHeader() {
       // below picks up the clean hash and applies the header offset.
       if (window.location.pathname !== '/') {
         e.preventDefault();
+        // Navigasi biasa memang yang dituju di sini, jadi saran lint untuk
+        // memakai router.push() justru mengembalikan bug hash ganda yang
+        // dijelaskan di komentar atas.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.href = `/#${id}`;
       }
     };

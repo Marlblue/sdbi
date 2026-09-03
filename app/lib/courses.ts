@@ -110,7 +110,7 @@ export const courses: Course[] = [
     updated: "Agustus 2026",
     // Folder Drive "50 Video Strategi Bisnis untuk Meningkatkan Penjualan di Era Digital".
     driveFileId: "1ox70XMaRTebOlU4QHbMWmJX3WBF2YY-2",
-    image: "/ecourse/50-ecourse.jpeg",
+    image: "/ecourse/50-ecourse.webp",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     videoCount: 50,
     features: [
@@ -248,7 +248,7 @@ export const courses: Course[] = [
     updated: "Agustus 2026",
     // Folder Drive "3 Ebook Praktis untuk Membangun Bisnis & Meningkatkan Penjualan".
     driveFileId: "1kgWo64s2ElnCpeQOCP-yCc6eUN590GrE",
-    image: "/ecourse/ebook.jpeg",
+    image: "/ecourse/ebook.webp",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     isEbook: true,
     features: [
@@ -287,7 +287,7 @@ export const courses: Course[] = [
     updated: "Agustus 2026",
     // Folder Drive "50 Formula Copywriting AI untuk Meningkatkan Penjualan".
     driveFileId: "1wVr1K9oDAMWh5YyZ5lt26PnzBenO5bSC",
-    image: "/ecourse/50-formula-copywriting.jpeg",
+    image: "/ecourse/50-formula-copywriting.webp",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     isEbook: true,
     features: [

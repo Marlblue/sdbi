@@ -1,5 +1,3 @@
-import { NextRequest } from 'next/server';
-
 interface Bucket {
   count: number;
   resetAt: number;
@@ -25,8 +23,12 @@ const MAX_TRACKED_KEYS = 5000;
  * yang bukan tulisan pemanggil. Ini juga tetap benar kalau proxy-nya ternyata
  * menimpa seluruh header: hanya ada satu ruas, jadi yang pertama dan yang
  * terakhir adalah nilai yang sama.
+ *
+ * Menerima apa pun yang punya `headers`, bukan `NextRequest`, karena cuma itu
+ * yang dibacanya. NextRequest tetap muat, dan berkasnya jadi bebas impor Next
+ * sehingga aturan pemilihan ruas di atas bisa diuji langsung.
  */
-export function getClientIp(request: NextRequest): string {
+export function getClientIp(request: { headers: Headers }): string {
   const forwardedFor = request.headers.get('x-forwarded-for');
   if (forwardedFor) {
     const hops = forwardedFor

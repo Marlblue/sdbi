@@ -5,11 +5,14 @@ allowBuilds:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
-minimumReleaseAgeExclude:
-  - '@supabase/auth-js@2.111.0'
-  - '@supabase/functions-js@2.111.0'
-  - '@supabase/postgrest-js@2.111.0'
-  - '@supabase/realtime-js@2.111.0'
-  - '@supabase/storage-js@2.111.0'
-  - '@supabase/supabase-js@2.111.0'
-  - resend@6.18.1
+
+# Dua paket ini datang sebagai sub-dependensi yang tidak bisa dinaikkan dari
+# package.json: `qs` dibawa googleapis-common, `nanoid` dibawa @sanity/client.
+# Keduanya sudah rilis perbaikan pada versi patch yang API-nya sama, sedangkan
+# paket induknya belum ikut naik, jadi versinya dipaksa di sini.
+#
+# Sengaja rentang `^`, bukan versi mati: yang dibutuhkan cuma lantai minimum,
+# dan menambatkan satu versi persis akan menahan perbaikan berikutnya juga.
+overrides:
+  qs: ^6.16.0
+  nanoid: ^3.3.18

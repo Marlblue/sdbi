@@ -187,6 +187,11 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
       window.snap.pay(data.token, {
         onSuccess: () => {
           clearTimeout(stuckTimeout);
+          // Pemuatan ulang penuh memang yang diinginkan, jadi aturan lint yang
+          // menyarankan router.push() tidak berlaku di sini: status pesanan
+          // baru saja berubah di server, sedangkan transisi klien bisa
+          // menyajikan lagi RSC payload lama dan menampilkan status basi.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = `/e-course/${slug}?status=berhasil`;
         },
         // Land on the order page, not back on the product page: Snap has no
@@ -194,6 +199,9 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
         // the VA entirely even though it stays payable for 24 hours.
         onPending: () => {
           clearTimeout(stuckTimeout);
+          // Alasan yang sama seperti onSuccess: halaman pesanan harus dirender
+          // ulang dari server supaya VA dan tenggatnya yang baru terbit ikut terbaca.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = `/pesanan/${data.orderId}`;
         },
         onError: () => {
