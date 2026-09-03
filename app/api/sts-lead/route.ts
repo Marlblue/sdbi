@@ -18,6 +18,22 @@ const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
 /** Isian bebas yang memang panjang; dibatasi supaya satu kiriman tidak jadi novel di sel sheet. */
 const KEBUTUHAN_MAX_LENGTH = 2000;
 
+/** Pilihan yang membuka isian bebas di formulir. */
+const LAINNYA = 'Lainnya';
+
+/**
+ * "Lainnya" digabung dengan keterangannya di sini, satu kali, bukan di masing-
+ * masing tujuan. Sheet, notifikasi WhatsApp, dan email dari Apps Script jadi
+ * pasti menyebut hal yang sama, dan Apps Script tidak perlu ikut tahu aturan ini.
+ *
+ * Bentuknya "Lainnya - Agrikultur", bukan "Agrikultur" saja, supaya kolomnya
+ * tetap bisa disaring: yang mengisi sendiri masih terkumpul di bawah satu label.
+ */
+function gabungLainnya(pilihan: string, keterangan: string): string {
+  if (pilihan !== LAINNYA) return pilihan;
+  return keterangan ? `${LAINNYA} - ${keterangan}` : LAINNYA;
+}
+
 interface Lead {
   nama: string;
   whatsapp: string;
@@ -80,8 +96,8 @@ export async function POST(request: NextRequest) {
     email: readField(body.email, EMAIL_MAX_LENGTH),
     perusahaan: readField(body.perusahaan),
     ukuran: readField(body.ukuran),
-    industri: readField(body.industri),
-    solusi: readField(body.solusi),
+    industri: gabungLainnya(readField(body.industri), readField(body.industriLainnya)),
+    solusi: gabungLainnya(readField(body.solusi), readField(body.solusiLainnya)),
     kebutuhan: readField(body.kebutuhan, KEBUTUHAN_MAX_LENGTH),
     // Path halaman, bukan URL utuh, tapi query string kampanye masih masuk akal.
     halaman: readField(body.halaman, 300),

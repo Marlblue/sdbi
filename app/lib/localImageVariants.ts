@@ -105,6 +105,7 @@ export const localImageVariants: Record<string, number> = {
   "/portofolio/logo-24.webp": 1080,
   "/portofolio/logo-25.webp": 1080,
   "/portofolio/logo-27.webp": 1080,
+  "/sts/hero.webp": 1600,
   "/thumbnails-transformation/1.webp": 1080,
   "/thumbnails-transformation/10.webp": 1080,
   "/thumbnails-transformation/11.webp": 1080,

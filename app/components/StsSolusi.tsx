@@ -22,7 +22,10 @@ export default function StsSolusi() {
           {STS_KARTU_SOLUSI.map((kartu) => (
             <article
               key={kartu.judul}
-              className="flex w-[340px] flex-shrink-0 flex-col justify-between rounded-lg border border-[#d9d9d9] bg-white p-6 shadow-sts-ambient transition-shadow hover:shadow-sts-ambient-hover"
+              // 340px lebih lebar daripada ruang yang tersisa di layar 360px
+              // (dikurangi padding kiri-kanan tinggal 328px), jadi kartunya
+              // terpotong di ponsel kecil. Menyempit dulu, melebar dari sm.
+              className="flex w-[272px] flex-shrink-0 flex-col justify-between rounded-lg border border-[#d9d9d9] bg-white p-6 shadow-sts-ambient transition-shadow sm:w-[340px] hover:shadow-sts-ambient-hover"
             >
               <div>
                 <h3 className="mb-3 text-2xl font-semibold leading-8 text-sts-on-surface">

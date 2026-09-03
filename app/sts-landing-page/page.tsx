@@ -34,11 +34,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const LOGO_SRC =
-  'https://lh3.googleusercontent.com/aida-public/AB6AXuDhdQLvOqlfChuTiV1_0IWiOpVKwXy_85nCcmj7fL2agejELn6Fv_BG1a0UrjjwJ3xLgsKuBbbHSi5g0svahreixSEBCGJw0FTLEk8XSAMQLbLKI5fbGutGufil3CWw_mjvyyb6tVZeeonEpJuNIHdmyrNdsNHEzl6y8OJ3jS6T0Scn_8QjOvgupWVk6X-5NwHPqKPoiwr_ypiRd0fsKZtseJvsI4JRJZSDKAVbr4r0NyGUb4rlAEIPFOnJ-jRma3CJgWihv4ChpKs-7_Q';
-
-const HERO_SRC =
-  'https://lh3.googleusercontent.com/aida-public/AB6AXuCV2Kc0MU137JgVwrAJ0dn6MuYIt7AJAB8ju894XsieyGffh1hlQy7mf5HpaVhlRVMWM_B1cTJWLNdnwOALC5IYYn2Pyh3OHynUXxbrcA5Z0x-ycoKsedzY6XEC3gTlxMFOLU3cySmJ6AF7riZg0rFNSvxsUu7qv7YANqyB-ZdCOkBlBpwxK6wQ3_NuNHhmoJ1ugDA6_hKfO1UWFw9geOZP4HPiMicrSleHr-nEYHvbHbRX8v1Bwss_WHneBg_ab6C5ktduzJ6SqiXx_Rw';
+/**
+ * Aset lokal, bukan URL alat desain seperti sebelumnya. Dua alasannya:
+ *
+ * Logo aslinya PNG RGB tanpa kanal alpha, jadi latar putihnya ikut terkirim
+ * dan tercetak sebagai kotak yang kelihatan jelas di atas header. Versi di
+ * public/ sudah dibuatkan alpha dengan un-premultiply terhadap putih, jadi
+ * warnanya persis sama tapi kotaknya hilang.
+ *
+ * Dan URL lh3.googleusercontent.com milik alat desain bisa mati kapan saja,
+ * yang artinya logo dan hero halaman produksi ikut mati tanpa peringatan.
+ * Di public/ keduanya juga lewat pipeline `pnpm images:variants`.
+ */
+const LOGO_SRC = '/sts/logo.webp';
+const HERO_SRC = '/sts/hero.webp';
 
 export default function StsLandingPage() {
   return (
@@ -54,11 +63,11 @@ export default function StsLandingPage() {
 
       <StsHeader logoSrc={LOGO_SRC} />
 
-      {/* Sama tingginya dengan header yang `fixed`, supaya hero tidak tertutup. */}
-      <main className="pt-20">
+      {/* Sama persis dengan tinggi header yang `fixed` (h-14 / md:h-16). */}
+      <main className="pt-14 md:pt-16">
         <StsHero latarSrc={HERO_SRC} />
 
-        <section className="bg-white px-4 py-24 md:px-16" id="konsultasi">
+        <section className="bg-white px-4 py-16 md:px-16 md:py-24" id="konsultasi">
           <div className="mx-auto max-w-[850px]">
             <StsKonsultasiForm />
           </div>

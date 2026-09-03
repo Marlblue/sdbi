@@ -6,7 +6,7 @@ function KartuReel({ reel }: { reel: StsReel }) {
     reel.kategoriAksen === 'accent' ? 'bg-sts-accent text-[#642f00]' : 'bg-sts-primary text-white';
 
   return (
-    <figure className="group relative flex h-[515px] w-[290px] flex-shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#171717] p-2 shadow-sts-ambient transition-transform duration-200 hover:scale-[1.02]">
+    <figure className="group relative flex h-[480px] w-[270px] flex-shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-white/10 bg-[#171717] p-2 shadow-sts-ambient transition-transform duration-200 sm:h-[515px] sm:w-[290px] hover:scale-[1.02]">
       <video
         // Latar bergerak tanpa suara dan tanpa kendali: `muted` wajib supaya
         // browser mengizinkan autoplay sama sekali, dan `playsInline` menahan
@@ -85,7 +85,7 @@ function KartuReel({ reel }: { reel: StsReel }) {
 
 export default function StsReels() {
   return (
-    <section className="relative overflow-hidden border-t border-sts-surface-variant bg-white px-4 py-24 md:px-16">
+    <section className="relative overflow-hidden border-t border-sts-surface-variant bg-white px-4 py-16 md:px-16 md:py-24">
       <div className="mx-auto max-w-[1200px]">
         <div className="mb-12 text-center">
           <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-sts-primary/10 px-2 py-1 text-xs font-semibold uppercase leading-4 tracking-[0.1em] text-sts-primary">
@@ -93,8 +93,8 @@ export default function StsReels() {
             Reels Testimoni
           </p>
           <h2 className="mb-3 text-2xl font-bold leading-8 tracking-[-0.01em] text-sts-on-surface md:text-[32px] md:leading-10">
-            Perjalanan <span className="sts-shimmer">Sukses</span> dan Transformasi{' '}
-            <span className="sts-shimmer">Bisnis</span>
+            Perjalanan <span className="sts-kilau">Sukses</span> dan Transformasi{' '}
+            <span className="sts-kilau">Bisnis</span>
           </h2>
           <p className="mx-auto max-w-[720px] text-base leading-6 text-sts-tertiary">
             Temukan bagaimana Sinergi Tuntas Solusi membantu berbagai perusahaan dari beragam

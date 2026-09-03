@@ -434,56 +434,101 @@ body.modal-open .whatsapp-float {
     animation: none;
   }
 }
-
 /* Isian bergaris bawah pada form konsultasi. Border-nya milik input, bukan
    utility Tailwind, karena `:focus` harus mengganti warna garis itu saja
-   sementara ring bawaan browser dimatikan. */
+   sementara ring bawaan browser dimatikan.
+
+   Garisnya menebal jadi 2px saat fokus, dan padding bawah menyerap selisihnya,
+   supaya baris yang sedang diisi tidak bergeser satu piksel ke atas. */
 .sts-input {
   border: 0;
   border-bottom: 1px solid #d9d9d9;
   border-radius: 0;
   background-color: transparent;
-  padding-left: 0;
-  padding-right: 0;
+  padding: 0 0 9px;
   transition: border-color 0.2s ease;
 }
 
 .sts-input:focus {
   outline: none;
   box-shadow: none;
+  border-bottom-width: 2px;
+  border-bottom-color: var(--color-sts-primary);
+  padding-bottom: 8px;
+}
+
+/* Isian yang ditolak browser setelah pengisi sempat menyentuhnya. `:user-invalid`
+   dipakai, bukan `:invalid`, supaya isian yang belum disentuh tidak sudah merah
+   duluan waktu halaman baru dibuka. */
+.sts-input:user-invalid {
   border-bottom-color: var(--color-sts-primary);
 }
 
-/* Sapuan kilau pada dua kata yang ditonjolkan di judul bagian reels.
-   Desain aslinya memanggil animasi ini tapi keyframes-nya tidak pernah ikut
-   terbawa, jadi gradiennya diam di tempat. Ditulis ulang di sini supaya
-   maksudnya jalan. */
-@keyframes sts-shimmer {
-  from { background-position: 100% 50%; }
-  to { background-position: -100% 50%; }
-}
-
-.sts-shimmer {
-  background-image: linear-gradient(
-    100deg,
-    var(--color-sts-primary) 0%,
-    var(--color-sts-primary) 35%,
-    #ff8a8c 50%,
-    var(--color-sts-primary) 65%,
-    var(--color-sts-primary) 100%
-  );
-  background-size: 300% 100%;
+/* Tanpa panah bawaan, <select> terlihat persis seperti kolom teks biasa dan
+   orang tidak tahu itu bisa diklik. Panahnya digambar sebagai background SVG
+   supaya tidak perlu elemen tambahan yang harus ikut diposisikan. */
+.sts-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235c5b5b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  animation: sts-shimmer 3.5s ease-in-out infinite;
+  background-position: right 2px center;
+  background-size: 16px 16px;
+  padding-right: 24px;
 }
 
-/* Tanpa animasi, `color: transparent` akan menyisakan teks yang tetap terbaca
-   lewat gradiennya, jadi yang dimatikan cuma geraknya. */
+/* Selama belum dipilih, tulisannya adalah placeholder, jadi warnanya harus
+   sepucat placeholder input di sebelahnya. Begitu terisi, kelas ini dilepas
+   komponennya dan teksnya kembali sepekat isian lain. */
+.sts-select-kosong {
+  color: #9a9a9a;
+}
+/* Kilau menyapu kiri ke kanan pada dua kata kunci di judul bagian reels.
+   
+   Versi pertama efek ini membuat hurufnya hilang timbul, dan penyebabnya dua
+   hal yang dua-duanya diperbaiki di sini:
+   
+   1. `background-repeat: no-repeat`. Begitu animasi menggeser posisi gradien
+      keluar dari kotak teks, tidak ada lagi latar yang mengisi huruf, dan huruf
+      yang warnanya transparan itu jadi tidak terlihat sama sekali. Sekarang
+      gradiennya berulang, dan karena ujung kiri dan ujung kanannya warna yang
+      sama persis, sambungannya tidak kelihatan.
+   
+   2. `color: transparent`. Kalau background-clip tidak didukung, teksnya hilang
+      permanen. Sekarang warna solid dipasang lebih dulu sebagai jaring pengaman,
+      dan hanya `-webkit-text-fill-color` yang dikosongkan di dalam @supports.
+      Browser yang tidak mengerti keduanya tetap menampilkan teks merah biasa. */
+@keyframes sts-kilau {
+  from { background-position: 0 50%; }
+  to { background-position: -200% 50%; }
+}
+
+.sts-kilau {
+  color: var(--color-sts-primary);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .sts-kilau {
+    background-image: linear-gradient(
+      100deg,
+      var(--color-sts-primary) 0%,
+      var(--color-sts-primary) 40%,
+      #ff7a7d 50%,
+      var(--color-sts-primary) 60%,
+      var(--color-sts-primary) 100%
+    );
+    background-size: 200% 100%;
+    background-repeat: repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: sts-kilau 3.5s linear infinite;
+  }
+}
+
+/* Animasinya berhenti, tapi gradiennya tetap terpasang di posisi diam, jadi
+   yang terlihat kata merah biasa. */
 @media (prefers-reduced-motion: reduce) {
-  .sts-shimmer {
+  .sts-kilau {
     animation: none;
   }
 }

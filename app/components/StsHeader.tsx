@@ -9,7 +9,10 @@ import Image from 'next/image';
  */
 export default function StsHeader({ logoSrc }: { logoSrc: string }) {
   return (
-    <header className="fixed top-0 z-50 flex w-full items-center justify-between border-b border-sts-surface-variant bg-sts-surface/95 px-4 py-2 backdrop-blur-sm md:px-16">
+    // Tingginya dipatok, bukan hasil penjumlahan padding dan tinggi logo, supaya
+    // padding atas <main> di page.tsx bisa memakai angka yang sama persis dan
+    // tidak menyisakan celah yang berubah-ubah tiap logonya diganti.
+    <header className="fixed top-0 z-50 flex h-14 w-full items-center justify-between border-b border-sts-surface-variant bg-sts-surface/95 px-4 backdrop-blur-sm md:h-16 md:px-16">
       <span className="flex items-center">
         <Image
           src={logoSrc}
@@ -19,7 +22,7 @@ export default function StsHeader({ logoSrc }: { logoSrc: string }) {
           // Logo di paksi atas ikut dinilai LCP, dan ukurannya kecil, jadi
           // lebih murah dimuat lebih awal daripada menunggu giliran lazy load.
           priority
-          className="h-10 w-auto object-contain md:h-12"
+          className="h-8 w-auto object-contain md:h-10"
         />
       </span>
       <a

@@ -22,21 +22,16 @@ export default function StsFooter({ logoSrc }: { logoSrc: string }) {
             &copy; {tahun} Sinergi Tuntas Solusi. Seluruh hak cipta dilindungi.
           </p>
         </div>
-        <nav className="flex flex-wrap items-center justify-center gap-6">
-          {[
-            { label: 'Kebijakan Privasi', href: '/kebijakan-privasi' },
-            { label: 'Syarat & Ketentuan', href: '/syarat-ketentuan' },
-            { label: 'Hubungi Kami', href: '#konsultasi' },
-          ].map((tautan) => (
-            <a
-              key={tautan.label}
-              href={tautan.href}
-              className="text-sm leading-5 text-sts-tertiary transition-colors duration-200 hover:text-sts-primary"
-            >
-              {tautan.label}
-            </a>
-          ))}
-        </nav>
+        {/* Sengaja teks biasa, bukan tautan. Dua di antaranya tadi mengarah ke
+            /kebijakan-privasi dan /syarat-ketentuan milik SDBI, dan itu
+            melemparkan pengunjung ke perusahaan yang berbeda dari halaman yang
+            sedang dia baca. Dijadikan tautan lagi kalau STS sudah punya
+            halamannya sendiri. */}
+        <p className="flex flex-wrap items-center justify-center gap-6 text-sm leading-5 text-sts-tertiary">
+          <span>Kebijakan Privasi</span>
+          <span>Syarat &amp; Ketentuan</span>
+          <span>Hubungi Kami</span>
+        </p>
       </div>
     </footer>
   );
