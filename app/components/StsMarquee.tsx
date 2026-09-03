@@ -17,17 +17,20 @@ import type { ReactNode } from 'react';
 export default function StsMarquee({
   durasiDetik,
   jarak = 'gap-6',
+  ratakan = 'items-stretch',
   children,
 }: {
   durasiDetik: number;
   /** Kelas gap Tailwind; tiap marquee punya kerapatan yang berbeda. */
   jarak?: string;
+  /** Kelas items-* Tailwind; bawaan stretch supaya kartu solusi sama tinggi. */
+  ratakan?: string;
   children: ReactNode;
 }) {
   return (
     <div className="relative w-full overflow-hidden">
       <div
-        className={`sts-marquee items-stretch py-2 ${jarak}`}
+        className={`sts-marquee ${ratakan} py-2 ${jarak}`}
         style={{ animationDuration: `${durasiDetik}s` }}
       >
         {children}

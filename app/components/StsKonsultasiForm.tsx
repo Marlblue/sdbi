@@ -78,7 +78,7 @@ function saringNomor(nilai: string): string {
 }
 
 const KELAS_ISIAN =
-  'sts-input w-full text-base leading-6 text-sts-on-surface placeholder:text-[#9a9a9a]';
+  'sts-input w-full text-base leading-6 text-sts-on-surface';
 
 function Bidang({
   id,
@@ -335,7 +335,6 @@ export default function StsKonsultasiForm() {
             name="nama"
             type="text"
             autoComplete="name"
-            placeholder="Nama lengkap Anda"
             maxLength={120}
             value={isian.nama}
             onChange={ubah('nama')}
@@ -358,7 +357,6 @@ export default function StsKonsultasiForm() {
               type="tel"
               inputMode="numeric"
               autoComplete="tel"
-              placeholder="081234567890"
               maxLength={20}
               value={isian.whatsapp}
               onChange={ubah('whatsapp')}
@@ -373,7 +371,6 @@ export default function StsKonsultasiForm() {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="nama@perusahaan.com"
               maxLength={254}
               value={isian.email}
               onChange={ubah('email')}
@@ -391,7 +388,6 @@ export default function StsKonsultasiForm() {
               name="perusahaan"
               type="text"
               autoComplete="organization"
-              placeholder="PT Contoh Sejahtera"
               maxLength={120}
               value={isian.perusahaan}
               onChange={ubah('perusahaan')}
@@ -459,7 +455,6 @@ export default function StsKonsultasiForm() {
                   id={ID.industriLainnya}
                   name="industriLainnya"
                   type="text"
-                  placeholder="Contoh: Agrikultur, Otomotif, Media"
                   maxLength={120}
                   value={isian.industriLainnya}
                   onChange={ubah('industriLainnya')}
@@ -481,7 +476,6 @@ export default function StsKonsultasiForm() {
                   id={ID.solusiLainnya}
                   name="solusiLainnya"
                   type="text"
-                  placeholder="Contoh: Sistem antrean, Dashboard produksi"
                   maxLength={120}
                   value={isian.solusiLainnya}
                   onChange={ubah('solusiLainnya')}
@@ -503,7 +497,6 @@ export default function StsKonsultasiForm() {
             id={ID.kebutuhan}
             name="kebutuhan"
             rows={4}
-            placeholder="Contoh: stok antar cabang sering selisih dan rekapnya masih manual."
             maxLength={KEBUTUHAN_MAX}
             value={isian.kebutuhan}
             onChange={ubah('kebutuhan')}
@@ -535,11 +528,8 @@ export default function StsKonsultasiForm() {
             disabled={mengirim}
             className="w-full rounded-[4px] bg-sts-primary px-6 py-3.5 text-sm font-semibold uppercase leading-5 tracking-[0.02em] text-white transition-all duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 md:w-[60%] md:hover:scale-[1.02]"
           >
-            {mengirim ? 'Mengirim...' : 'Mulai Konsultasi'}
+            {mengirim ? 'Mengirim...' : 'Mulai Konsultasi →'}
           </button>
-          <p className="mt-4 text-xs leading-4 text-sts-tertiary">
-            Data Anda hanya dipakai untuk menindaklanjuti permintaan konsultasi ini.
-          </p>
         </div>
       </form>
     </div>

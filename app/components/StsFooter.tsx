@@ -19,7 +19,7 @@ export default function StsFooter({ logoSrc }: { logoSrc: string }) {
           />
           <span className="hidden text-sts-surface-variant sm:inline-block">|</span>
           <p className="text-sm leading-5 text-sts-tertiary">
-            &copy; {tahun} Sinergi Tuntas Solusi. Seluruh hak cipta dilindungi.
+            &copy; {tahun} Sinergi Tuntas Solusi. All rights reserved.
           </p>
         </div>
         {/* Sengaja teks biasa, bukan tautan. Dua di antaranya tadi mengarah ke

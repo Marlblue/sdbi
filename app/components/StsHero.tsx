@@ -59,7 +59,7 @@ export default function StsHero({ latarSrc }: { latarSrc: string }) {
         <p className="mb-6 text-xs font-semibold uppercase leading-4 tracking-[0.1em] text-white/80">
           Konsultasi Sistem Bisnis
         </p>
-        <h1 className="mb-3 text-2xl font-bold leading-8 tracking-[-0.01em] text-sts-primary md:text-[48px] md:leading-[56px] md:tracking-[-0.02em]">
+        <h1 className="mb-3 text-2xl font-bold uppercase leading-8 tracking-[-0.01em] text-sts-primary md:text-[48px] md:leading-[56px] md:tracking-[-0.02em]">
           Sinergi Tuntas Solusi
         </h1>
         {/* Kalimat penjelas, bukan judul kedua: dibuat <p> supaya urutan heading
