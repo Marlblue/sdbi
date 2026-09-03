@@ -64,6 +64,14 @@ Ada tiga alur yang berdiri sendiri-sendiri.
   efek sampingnya milik route handler.
 - Pembeli masuk ke `/akses/[token]`. Akses berbatas waktu, dicabut oleh cron
   `/api/cron/revoke-expired`.
+- Dua cron menyapu sisa order, keduanya dipanggil cPanel dengan header
+  `Authorization: Bearer $CRON_SECRET`: `/api/cron/expire-pending` (per jam)
+  menandai `failed` order pending yang jendela bayarnya sudah lewat, dan
+  `/api/cron/revoke-expired` (harian) mencabut akses Drive yang habis masa.
+  Sapuan pertama perlu ada karena Midtrans hanya mengirim notifikasi untuk
+  transaksi yang sudah terbentuk: pembeli yang menutup halaman Snap sebelum
+  memilih channel tidak pernah memicu `expire`, jadi tanpa cron ini barisnya
+  duduk di `pending` selamanya.
 
 ### 2. Bootcamp
 

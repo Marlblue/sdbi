@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from './supabase';
+import { stalePendingCutoff } from './orderExpiry';
 
 export type OrderStatus = 'pending' | 'paid' | 'failed';
 
@@ -166,6 +167,40 @@ export async function getExpiredPaidOrdersPendingRevoke(): Promise<Order[]> {
     .lt('access_expires_at', new Date().toISOString());
   if (error) throw new Error(`Gagal mengambil order yang kedaluwarsa: ${error.message}`);
   return (data ?? []).map((row) => fromRow(row as OrderRow));
+}
+
+/**
+ * Marks every pending order whose payment window has closed as 'failed', and
+ * returns the order ids that actually changed.
+ *
+ * This exists because the webhook alone cannot close these rows. Midtrans only
+ * sends notifications (`expire` included) for a transaction that exists, which
+ * it does only once the buyer has picked a payment channel on the Snap page. A
+ * buyer who closes that page without picking anything never creates one, so no
+ * notification is ever coming: without this sweep the order sits at 'pending'
+ * forever.
+ *
+ * A null `payment_expires_at` is handled via `created_at` instead, since with no
+ * stored deadline there is nothing to compare against now.
+ *
+ * `.eq('status', 'pending')` doubles as the race guard: a paid order is never
+ * touched. The other direction is safe too, a late settlement notification can
+ * still lift an order out of 'failed' into 'paid' via `markOrderPaid`, so a
+ * buyer whose money did arrive is not left behind.
+ */
+export async function markExpiredPendingOrdersFailed(now: Date = new Date()): Promise<string[]> {
+  const supabase = getSupabaseAdmin();
+  const nowIso = now.toISOString();
+  const staleIso = stalePendingCutoff(now).toISOString();
+
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ status: 'failed' })
+    .eq('status', 'pending')
+    .or(`payment_expires_at.lt."${nowIso}",and(payment_expires_at.is.null,created_at.lt."${staleIso}")`)
+    .select('order_id');
+  if (error) throw new Error(`Gagal menandai order kedaluwarsa: ${error.message}`);
+  return (data ?? []).map((row) => (row as { order_id: string }).order_id);
 }
 
 export async function recordFailedGrant(input: {

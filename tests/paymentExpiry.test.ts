@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { isAccessExpired, isPaymentExpired } from '../app/lib/orderExpiry.ts';
+import { isAccessExpired, isPaymentExpired, stalePendingCutoff } from '../app/lib/orderExpiry.ts';
 // Type-only: erased before Node resolves it, so this never pulls in Supabase.
 import type { Order } from '../app/lib/orders.ts';
 
@@ -59,5 +59,26 @@ describe('isAccessExpired', () => {
 
   it('is false when no access deadline was recorded', () => {
     assert.equal(isAccessExpired(order()), false);
+  });
+});
+
+describe('stalePendingCutoff', () => {
+  const now = new Date('2026-09-03T10:00:00.000Z');
+
+  it('sits further back than the 24h window sent to Midtrans', () => {
+    const hoursBack = (now.getTime() - stalePendingCutoff(now).getTime()) / 3_600_000;
+    assert.ok(hoursBack > 24, `cutoff hanya ${hoursBack} jam ke belakang`);
+  });
+
+  // The sweep uses this only for rows with no stored deadline, so an order
+  // created inside the window it can still be paid in must stay untouched.
+  it('leaves an order created an hour ago outside the sweep', () => {
+    const created = new Date(now.getTime() - 3_600_000);
+    assert.ok(created > stalePendingCutoff(now));
+  });
+
+  it('catches an order created two days ago', () => {
+    const created = new Date(now.getTime() - 48 * 3_600_000);
+    assert.ok(created < stalePendingCutoff(now));
   });
 });
