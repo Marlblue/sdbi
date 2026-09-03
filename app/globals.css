@@ -378,3 +378,112 @@ body.modal-open .whatsapp-float {
   padding: 0.125rem 0.375rem;
   border-radius: 0.25rem;
 }
+/* ============================================================
+   Landing page Sinergi Tuntas Solusi (/sts-landing-page)
+   ============================================================
+
+   Merek yang berbeda dari SDBI, tapi Tailwind 4 cuma punya satu ruang tema
+   untuk seluruh app: `@theme` menghasilkan utility global, tidak bisa dikurung
+   per halaman. Jadi tokennya diberi awalan `sts-` supaya `bg-sts-primary` tidak
+   pernah bisa tertukar dengan warna SDBI, dan sebaliknya.
+
+   Yang masuk sini hanya yang memang tidak ada padanannya di Tailwind: warna
+   merek dan dua bayangan. Spasi dan ukuran huruf desain aslinya (margin-mobile
+   16px, gutter 24px, section-py 96px, dan seterusnya) semuanya kelipatan 4,
+   jadi dipakai langsung lewat skala bawaan Tailwind daripada menambah selusin
+   nama token yang cuma jadi lapisan terjemahan. */
+@theme {
+  --color-sts-primary: #e31e24;
+  --color-sts-on-surface: #171717;
+  --color-sts-tertiary: #5c5b5b;
+  --color-sts-surface: #fbf9f8;
+  --color-sts-surface-low: #f5f3f3;
+  --color-sts-surface-variant: #e4e2e2;
+  --color-sts-accent: #ff8928;
+  --color-sts-inverse-primary: #ffb4ab;
+
+  --shadow-sts-ambient: 0 4px 20px rgba(23, 23, 23, 0.05);
+  --shadow-sts-ambient-hover: 0 8px 30px rgba(23, 23, 23, 0.1);
+}
+
+/* Isi track digandakan tepat dua kali di StsMarquee, jadi bergeser -50% berarti
+   set kedua mendarat persis di posisi awal set pertama: putarannya tidak
+   pernah kelihatan melompat. */
+@keyframes sts-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.sts-marquee {
+  display: flex;
+  width: max-content;
+  animation: sts-marquee linear infinite;
+  will-change: transform;
+}
+
+/* Berhenti saat disentuh kursor supaya kartu yang sedang dibaca tidak kabur. */
+.sts-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Gerakan tanpa henti selebar layar adalah pemicu mual dan migrain yang
+   diminta tegas oleh setelan ini, jadi jalannya dihentikan, bukan diperlambat.
+   Isinya tetap terbaca karena track-nya bisa digeser manual. */
+@media (prefers-reduced-motion: reduce) {
+  .sts-marquee {
+    animation: none;
+  }
+}
+
+/* Isian bergaris bawah pada form konsultasi. Border-nya milik input, bukan
+   utility Tailwind, karena `:focus` harus mengganti warna garis itu saja
+   sementara ring bawaan browser dimatikan. */
+.sts-input {
+  border: 0;
+  border-bottom: 1px solid #d9d9d9;
+  border-radius: 0;
+  background-color: transparent;
+  padding-left: 0;
+  padding-right: 0;
+  transition: border-color 0.2s ease;
+}
+
+.sts-input:focus {
+  outline: none;
+  box-shadow: none;
+  border-bottom-color: var(--color-sts-primary);
+}
+
+/* Sapuan kilau pada dua kata yang ditonjolkan di judul bagian reels.
+   Desain aslinya memanggil animasi ini tapi keyframes-nya tidak pernah ikut
+   terbawa, jadi gradiennya diam di tempat. Ditulis ulang di sini supaya
+   maksudnya jalan. */
+@keyframes sts-shimmer {
+  from { background-position: 100% 50%; }
+  to { background-position: -100% 50%; }
+}
+
+.sts-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-sts-primary) 0%,
+    var(--color-sts-primary) 35%,
+    #ff8a8c 50%,
+    var(--color-sts-primary) 65%,
+    var(--color-sts-primary) 100%
+  );
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: sts-shimmer 3.5s ease-in-out infinite;
+}
+
+/* Tanpa animasi, `color: transparent` akan menyisakan teks yang tetap terbaca
+   lewat gradiennya, jadi yang dimatikan cuma geraknya. */
+@media (prefers-reduced-motion: reduce) {
+  .sts-shimmer {
+    animation: none;
+  }
+}
