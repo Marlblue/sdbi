@@ -25,6 +25,12 @@ export async function sendCourseAccessEmail({
   const accessUrl = `${SITE_URL}/akses/${accessToken}`;
   const resend = new Resend(apiKey);
   const noun = isEbook ? 'ebook' : 'kelas';
+  // Judul kelas datang dari katalog di kode, bukan dari pembeli, jadi ini bukan
+  // menambal lubang yang sedang menganga. Yang dijaga aturannya: kalau setiap
+  // nilai yang disisipkan ke HTML email dibungkus tanpa kecuali, tidak ada yang
+  // perlu menelusuri asal-usul tiap variabel untuk memastikan berkas ini aman.
+  // Judul yang memuat "&" juga jadi tetap terbaca utuh di inbox.
+  const judul = escapeHtml(courseTitle);
 
   const { error } = await resend.emails.send({
     from: FROM_EMAIL,
@@ -33,7 +39,7 @@ export async function sendCourseAccessEmail({
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; color: #1f2937;">
         <h2 style="color:#0A1E3F;">Pembayaran Dikonfirmasi</h2>
-        <p>Terima kasih telah membeli ${noun} <strong>${courseTitle}</strong> di Sekolah Digital Bisnis Indonesia (SDBI).</p>
+        <p>Terima kasih telah membeli ${noun} <strong>${judul}</strong> di Sekolah Digital Bisnis Indonesia (SDBI).</p>
         <p>Klik tombol di bawah untuk mengakses materi ${noun} Anda:</p>
         <p style="text-align:center; margin: 32px 0;">
           <a href="${accessUrl}" style="background:#F5821F; color:#fff; text-decoration:none; padding:14px 28px; border-radius:8px; font-weight:bold; display:inline-block;">
@@ -136,6 +142,11 @@ export async function sendPendingPaymentEmail({
       })
     : null;
 
+  // Alasan pembungkusan sama seperti di sendCourseAccessEmail: seragam, supaya
+  // tidak ada nilai di berkas ini yang perlu dipercaya diam-diam.
+  const judul = escapeHtml(courseTitle);
+  const nomorPesanan = escapeHtml(orderId);
+
   const resend = new Resend(apiKey);
   const { error } = await resend.emails.send({
     from: FROM_EMAIL,
@@ -144,9 +155,9 @@ export async function sendPendingPaymentEmail({
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; color: #1f2937;">
         <h2 style="color:#0A1E3F;">Pembayaran Belum Selesai</h2>
-        <p>Pesanan Anda untuk <strong>${courseTitle}</strong> sudah kami terima, tetapi pembayarannya belum masuk.</p>
+        <p>Pesanan Anda untuk <strong>${judul}</strong> sudah kami terima, tetapi pembayarannya belum masuk.</p>
         <p style="margin:24px 0; padding:16px; background:#f9fafb; border-radius:8px; font-size:14px;">
-          Nomor Pesanan: <strong>${orderId}</strong><br />
+          Nomor Pesanan: <strong>${nomorPesanan}</strong><br />
           Total: <strong>Rp ${amount.toLocaleString('id-ID')}</strong>
           ${deadline ? `<br />Batas waktu: <strong>${deadline} WIB</strong>` : ''}
         </p>
