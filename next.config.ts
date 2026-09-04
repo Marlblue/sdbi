@@ -29,17 +29,43 @@ const MIDTRANS =
   process.env.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION === "true"
     ? "https://app.midtrans.com"
     : "https://app.sandbox.midtrans.com";
+/**
+ * Tag pemasaran yang memang dimuat halaman publik. GTM hanya pemuatnya: yang
+ * ikut terbawa sesudahnya adalah GA4, Google Ads (remarketing), dan Meta
+ * Pixel, masing-masing dengan host pengumpul sendiri-sendiri. Selama host itu
+ * tidak disebut, sekali muat halaman depan sudah menghasilkan 17 pelanggaran
+ * report-only. Laporannya jadi terlalu berisik untuk dipakai mencari
+ * pelanggaran sungguhan, yaitu satu-satunya alasan header ini dikirim, dan
+ * Lighthouse ikut menghitungnya sebagai temuan `inspector-issues` di kategori
+ * Best Practices.
+ *
+ * `https://*.a.run.app` entri paling longgar di sini dan disebut dengan sadar:
+ * Meta Pixel mengirim event ke host Cloud Run bernomor
+ * (`mpc-prod-<n>-<hash>-<region>.a.run.app`) yang diputar sendiri oleh Meta,
+ * jadi tidak ada bentuk yang lebih sempit yang tetap benar bulan depan.
+ */
+const GTM = "https://www.googletagmanager.com";
+const GOOGLE_TAGS = [
+  "https://www.google.com",
+  "https://www.google.co.id",
+  "https://*.google-analytics.com",
+  "https://*.analytics.google.com",
+  "https://*.doubleclick.net",
+].join(" ");
+const META_PIXEL = "https://connect.facebook.net https://www.facebook.com";
+
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'self'",
-  `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${MIDTRANS}`,
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${MIDTRANS} ${GTM} https://connect.facebook.net https://www.googleadservices.com https://*.doubleclick.net`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://cdn.sanity.io https://lh3.googleusercontent.com https://*.midtrans.com",
-  "connect-src 'self' https://*.sanity.io wss://*.api.sanity.io https://*.midtrans.com",
-  `frame-src 'self' ${MIDTRANS}`,
+  // flagcdn melayani bendera pemilih kode negara di CTAForm, bukan tag apa pun.
+  `img-src 'self' data: blob: https://cdn.sanity.io https://lh3.googleusercontent.com https://*.midtrans.com https://flagcdn.com ${GTM} ${GOOGLE_TAGS} https://www.facebook.com`,
+  `connect-src 'self' https://*.sanity.io wss://*.api.sanity.io https://*.midtrans.com ${GTM} ${GOOGLE_TAGS} ${META_PIXEL} https://*.a.run.app`,
+  `frame-src 'self' ${MIDTRANS} ${GTM} https://*.doubleclick.net https://www.facebook.com`,
   `form-action 'self' ${MIDTRANS}`,
 ].join("; ");
 
