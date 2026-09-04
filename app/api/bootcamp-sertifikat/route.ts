@@ -145,6 +145,11 @@ export async function POST(request: NextRequest) {
         const rows = Array.isArray(body.baris)
           ? body.baris.filter((value): value is number => typeof value === 'number')
           : null;
+        // Alasan dan perilakunya sama persis dengan panel tiket: blast massal
+        // datang terpecah jadi beberapa permintaan, dan bendera ini yang
+        // menjaga potongan-potongan itu tetap melewati peserta yang sudah
+        // tercatat menerima sertifikatnya.
+        const hanyaBelumTerkirim = body.hanyaBelumTerkirim === true;
 
         const registrants = await getRegistrants();
         const antrean = registrants.filter((entry) => {
@@ -154,7 +159,10 @@ export async function POST(request: NextRequest) {
           // kode sertifikatnya sendiri sudah bukti panitia pernah memutuskan
           // orang ini berhak, dan dasar di panel bisa saja sudah digeser sejak
           // sertifikat itu terbit.
-          if (rows) return rows.includes(entry.rowNumber);
+          if (rows) {
+            if (!rows.includes(entry.rowNumber)) return false;
+            return hanyaBelumTerkirim ? !entry.sertifikatTerkirim : true;
+          }
           // Tanpa daftar baris eksplisit, yang dikirim hanya yang masih berhak
           // menurut dasar terpilih DAN belum pernah menerimanya, sehingga menekan
           // tombol dua kali tidak membanjiri peserta.

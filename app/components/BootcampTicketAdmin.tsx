@@ -54,6 +54,22 @@ const KEY_STORAGE = 'sdbi-tiket-admin-key';
  */
 const POLL_MS = 4000;
 
+/**
+ * Berapa peserta yang dikirim dalam satu permintaan ke server.
+ *
+ * Blast dipecah karena satu permintaan untuk seluruh antrean berjalan selama
+ * jumlah peserta dikali jeda anti-spam Fonnte plus perjalanan ke servernya:
+ * pada rombongan besar itu lewat dari batas waktu proxy hosting, dan yang
+ * dilihat browser adalah koneksi terputus padahal sebagian pesan sudah keluar.
+ * Errornya bukan bagian terburuknya. Yang terburuk adalah apa yang dilakukan
+ * admin setelah membacanya: menekan tombol yang sama sekali lagi.
+ *
+ * Delapan menahan tiap permintaan di kisaran belasan detik, jauh di bawah batas
+ * mana pun yang lazim dipasang, sambil menyisakan cukup sedikit perjalanan
+ * bolak-balik supaya angka di layar tetap terlihat bergerak.
+ */
+const UKURAN_POTONGAN = 8;
+
 const jamSekarang = () =>
   new Date().toLocaleTimeString('id-ID', {
     hour: '2-digit',
@@ -116,6 +132,74 @@ export default function BootcampTicketAdmin() {
       } catch {
         setNotice({ tone: 'bad', text: 'Tidak ada koneksi ke server.' });
         return null;
+      } finally {
+        busyRef.current = null;
+        setBusy(null);
+      }
+    },
+    [apply]
+  );
+
+  /**
+   * Blast massal, dijalankan sebagai deretan permintaan kecil.
+   *
+   * Antreannya ditentukan di sini, bukan di server, supaya setiap peserta
+   * dicoba tepat sekali: kalau server yang memilih sendiri "yang belum
+   * terkirim" di tiap potongan, peserta yang pengirimannya gagal tetap
+   * memenuhi syarat itu dan akan terus terpilih lagi selamanya. Server tetap
+   * memeriksa ulang catatan terkirim (`hanyaBelumTerkirim`), jadi yang hilang
+   * cuma pemilihannya, bukan penjagaan kiriman gandanya.
+   *
+   * Sengaja tidak lewat `call`: hasil tiap potongan harus ditumpuk, bukan
+   * saling menimpa, dan status sibuk harus bertahan melintasi seluruh deretan.
+   */
+  const kirimBertahap = useCallback(
+    async (baris: number[]) => {
+      busyRef.current = 'kirim';
+      setBusy('kirim');
+      setNotice(null);
+
+      const kumpulan: SendOutcome[] = [];
+      let terkirim = 0;
+      let gagal = 0;
+
+      try {
+        for (let i = 0; i < baris.length; i += UKURAN_POTONGAN) {
+          const potongan = baris.slice(i, i + UKURAN_POTONGAN);
+          let jawaban;
+          try {
+            jawaban = await postAction({ aksi: 'kirim', baris: potongan, hanyaBelumTerkirim: true });
+          } catch {
+            // Sisanya belum tersentuh, dan yang sudah terkirim sudah tercatat di
+            // sheet, jadi menekan tombol lagi melanjutkan, bukan mengulang.
+            setNotice({
+              tone: 'bad',
+              text: `Koneksi terputus setelah ${terkirim + gagal} dari ${baris.length} peserta. Tekan Kirim lagi untuk melanjutkan sisanya.`,
+            });
+            return;
+          }
+
+          const data = apply(jawaban.status, jawaban.data);
+          // Kunci ditolak, atau server menjawab error: alasannya sudah terpasang
+          // di layar oleh `apply`, dan meneruskan potongan berikutnya cuma akan
+          // menabrak penolakan yang sama berkali-kali.
+          if (!data?.ok) return;
+
+          terkirim += data.terkirim ?? 0;
+          gagal += data.gagal ?? 0;
+          kumpulan.push(...(data.hasil ?? []));
+          // Setelah `apply`, yang baru saja mengisinya dengan hasil satu potongan.
+          setOutcomes([...kumpulan]);
+          setNotice({
+            tone: 'ok',
+            text: `Mengirim… ${terkirim + gagal} dari ${baris.length} peserta.`,
+          });
+        }
+
+        setNotice({
+          tone: gagal ? 'bad' : 'ok',
+          text: `${terkirim} tiket terkirim${gagal ? `, ${gagal} gagal` : ''}.`,
+        });
       } finally {
         busyRef.current = null;
         setBusy(null);
@@ -293,13 +377,7 @@ export default function BootcampTicketAdmin() {
               );
               if (!konfirmasi) return;
 
-              const data = await call({ aksi: 'kirim' }, 'kirim');
-              if (data?.ok) {
-                setNotice({
-                  tone: data.gagal ? 'bad' : 'ok',
-                  text: `${data.terkirim} tiket terkirim${data.gagal ? `, ${data.gagal} gagal` : ''}.`,
-                });
-              }
+              await kirimBertahap(belumTerkirim.map((entry) => entry.rowNumber));
             }}
             className="bg-[#10B981] text-white font-semibold px-5 py-3 rounded-lg hover:bg-[#059669] transition-colors disabled:opacity-50"
           >

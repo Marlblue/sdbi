@@ -172,13 +172,26 @@ export async function POST(request: NextRequest) {
         const rows = Array.isArray(body.baris)
           ? body.baris.filter((value): value is number => typeof value === 'number')
           : null;
+        // Dinyalakan panel saat blast massal, yang datang ke sini sebagai
+        // beberapa permintaan berisi sepotong antrean (lihat komentar ukuran
+        // potongan di BootcampTicketAdmin). Panel yang menentukan siapa saja
+        // yang diantre, tapi sheet dibaca ulang di tiap potongan, jadi bendera
+        // ini yang memastikan peserta yang keburu tercatat menerima tiketnya
+        // dari tab panitia lain tetap dilewati. Tanpanya, memecah blast
+        // berarti melepas satu-satunya penjaga kiriman ganda yang masih hidup
+        // saat dua panitia menekan tombolnya bersamaan.
+        const hanyaBelumTerkirim = body.hanyaBelumTerkirim === true;
 
         const registrants = await getRegistrants();
         const antrean = registrants.filter((entry) => {
           if (!entry.paid || !entry.kodeTiket) return false;
           // Tanpa daftar baris eksplisit, yang dikirim hanya yang belum pernah
           // menerima tiketnya, sehingga menekan tombol dua kali tidak membanjiri peserta.
-          return rows ? rows.includes(entry.rowNumber) : !entry.tiketTerkirim;
+          if (!rows) return !entry.tiketTerkirim;
+          if (!rows.includes(entry.rowNumber)) return false;
+          // Baris yang ditunjuk satu per satu lewat "Kirim ulang" memang
+          // dimaksudkan menembus penjagaan itu, jadi penyaringnya ikut bendera.
+          return hanyaBelumTerkirim ? !entry.tiketTerkirim : true;
         });
 
         const hasil: SendOutcome[] = [];

@@ -60,6 +60,15 @@ const KEY_STORAGE = 'sdbi-tiket-admin-key';
 /** Jeda penyegaran otomatis; server menjawabnya dari snapshot bersama. */
 const POLL_MS = 4000;
 
+/**
+ * Berapa peserta yang dikirim dalam satu permintaan; alasannya sama persis
+ * dengan panel tiket. Satu permintaan untuk seluruh antrean berjalan selama
+ * jumlah peserta dikali jeda anti-spam Fonnte, jadi pada rombongan besar ia
+ * lewat dari batas waktu proxy hosting dan admin melihat koneksi terputus
+ * padahal sebagian pesan sudah keluar, lalu menekan tombolnya lagi.
+ */
+const UKURAN_POTONGAN = 8;
+
 const jamSekarang = () =>
   new Date().toLocaleTimeString('id-ID', {
     hour: '2-digit',
@@ -128,6 +137,69 @@ export default function BootcampCertificateAdmin() {
       }
     },
     [apply]
+  );
+
+  /**
+   * Blast massal, dijalankan sebagai deretan permintaan kecil. Kembaran dari
+   * `kirimBertahap` di panel tiket, termasuk alasan antreannya ditentukan di
+   * sini: kalau server yang memilih sendiri di tiap potongan, peserta yang
+   * pengirimannya gagal akan terus terpilih lagi tanpa henti.
+   */
+  const kirimBertahap = useCallback(
+    async (baris: number[]) => {
+      busyRef.current = 'kirim';
+      setBusy('kirim');
+      setNotice(null);
+
+      const kumpulan: SendOutcome[] = [];
+      let terkirim = 0;
+      let gagal = 0;
+
+      try {
+        for (let i = 0; i < baris.length; i += UKURAN_POTONGAN) {
+          const potongan = baris.slice(i, i + UKURAN_POTONGAN);
+          let jawaban;
+          try {
+            jawaban = await postAction({
+              aksi: 'kirim',
+              dasar,
+              baris: potongan,
+              hanyaBelumTerkirim: true,
+            });
+          } catch {
+            // Yang sudah terkirim sudah tercatat di sheet, jadi menekan tombol
+            // lagi melanjutkan sisanya, bukan mengulang dari awal.
+            setNotice({
+              tone: 'bad',
+              text: `Koneksi terputus setelah ${terkirim + gagal} dari ${baris.length} peserta. Tekan Kirim lagi untuk melanjutkan sisanya.`,
+            });
+            return;
+          }
+
+          const data = apply(jawaban.status, jawaban.data);
+          if (!data?.ok) return;
+
+          terkirim += data.terkirim ?? 0;
+          gagal += data.gagal ?? 0;
+          kumpulan.push(...(data.hasil ?? []));
+          // Setelah `apply`, yang baru saja mengisinya dengan hasil satu potongan.
+          setOutcomes([...kumpulan]);
+          setNotice({
+            tone: 'ok',
+            text: `Mengirim… ${terkirim + gagal} dari ${baris.length} peserta.`,
+          });
+        }
+
+        setNotice({
+          tone: gagal ? 'bad' : 'ok',
+          text: `${terkirim} sertifikat terkirim${gagal ? `, ${gagal} gagal` : ''}.`,
+        });
+      } finally {
+        busyRef.current = null;
+        setBusy(null);
+      }
+    },
+    [apply, dasar]
   );
 
   /**
@@ -316,15 +388,7 @@ export default function BootcampCertificateAdmin() {
               );
               if (!konfirmasi) return;
 
-              const data = await call({ aksi: 'kirim', dasar }, 'kirim');
-              if (data?.ok) {
-                setNotice({
-                  tone: data.gagal ? 'bad' : 'ok',
-                  text: `${data.terkirim} sertifikat terkirim${
-                    data.gagal ? `, ${data.gagal} gagal` : ''
-                  }.`,
-                });
-              }
+              await kirimBertahap(belumTerkirim.map((entry) => entry.rowNumber));
             }}
             className="bg-[#10B981] text-white font-semibold px-5 py-3 rounded-lg hover:bg-[#059669] transition-colors disabled:opacity-50"
           >
