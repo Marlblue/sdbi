@@ -87,4 +87,27 @@ describe('isRateLimited', () => {
 
     mock.timers.reset();
   });
+
+  /**
+   * Kasus yang paling butuh limiter sekaligus yang paling mudah lolos dari uji:
+   * banjir dari ribuan IP baru di dalam satu jendela. Tidak ada satu pun ember
+   * yang kedaluwarsa di situ, jadi pembersihan yang cuma membuang yang
+   * kedaluwarsa menghapus nol entri dan Map-nya tumbuh tanpa batas.
+   *
+   * Ukuran Map tidak diekspor, jadi yang diperiksa akibatnya: kunci lama harus
+   * sudah terbuang, yang cuma mungkin kalau ada pembuangan paksa. Angka
+   * banjirnya sengaja di atas MAX_TRACKED_KEYS supaya uji ini tidak ikut
+   * berubah setiap batasnya disetel ulang.
+   */
+  it('membuang entri terlama saat penampungnya penuh walau belum ada yang kedaluwarsa', () => {
+    const korban = kunciBaru();
+    assert.equal(isRateLimited(korban, 1, 600_000), false);
+    assert.equal(isRateLimited(korban, 1, 600_000), true, 'kunci ini harusnya sedang dihitung');
+
+    for (let i = 0; i < 6000; i++) isRateLimited(`banjir-${i}`, 1, 600_000);
+
+    // Jendelanya masih jauh dari habis, jadi lolos di sini hanya bisa berarti
+    // embernya sudah dibuang, bukan kedaluwarsa.
+    assert.equal(isRateLimited(korban, 1, 600_000), false);
+  });
 });

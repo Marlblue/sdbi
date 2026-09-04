@@ -44,9 +44,23 @@ export function getClientIp(request: { headers: Headers }): string {
 export function isRateLimited(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
 
-  if (buckets.size > MAX_TRACKED_KEYS) {
+  if (buckets.size >= MAX_TRACKED_KEYS) {
     for (const [k, bucket] of buckets) {
       if (now > bucket.resetAt) buckets.delete(k);
+    }
+    // Menyapu yang kedaluwarsa saja tidak cukup, dan yang gagal justru kasus
+    // yang paling butuh limiter: saat ribuan IP baru datang di dalam satu
+    // jendela, TIDAK ADA yang kedaluwarsa, jadi sapuan di atas menghapus nol
+    // entri. Map-nya lalu tumbuh tanpa batas sementara setiap permintaan
+    // berikutnya menyeret seluruh isinya di event loop, dan yang dimaksudkan
+    // sebagai rem malah jadi pengeras beban. Entri terlama dibuang paksa
+    // supaya ukurannya tetap terkurung; korbannya cuma kehilangan hitungan
+    // dan mulai dari nol, dan Map JS mengurutkan sisipan jadi entri pertama
+    // memang yang paling lama diam.
+    while (buckets.size >= MAX_TRACKED_KEYS) {
+      const tertua = buckets.keys().next();
+      if (tertua.done) break;
+      buckets.delete(tertua.value);
     }
   }
 
