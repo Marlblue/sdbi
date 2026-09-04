@@ -57,23 +57,41 @@ export async function grantDriveAccess(fileOrFolderId: string, email: string): P
  * Removes `email`'s permission on the given Drive file or folder. Drive's
  * API has no "delete by email" call, so this lists permissions first to
  * find the matching permission ID.
+ *
+ * Daftarnya WAJIB ditelusuri sampai halaman terakhir. Drive memotong balasan
+ * `permissions.list` per 100 izin, dan folder kelas mengumpulkan satu izin per
+ * pembeli seumur hidupnya. Begitu pembeli ke-101 masuk, versi tanpa paginasi
+ * berhenti di halaman pertama, tidak menemukan siapa pun, lalu pulang seolah
+ * tidak ada yang perlu dicabut. Cron harian menerima itu sebagai sukses dan
+ * menandai `drive_access_revoked`, jadi kegagalannya permanen dan senyap:
+ * aksesnya tidak pernah lepas dan tidak ada satu pun baris yang mencatatnya.
  */
 export async function revokeDriveAccess(fileOrFolderId: string, email: string): Promise<void> {
   const client = getDrive();
-  const { data } = await client.permissions.list({
-    fileId: fileOrFolderId,
-    fields: 'permissions(id, emailAddress, type)',
-  });
+  const target = email.toLowerCase();
+  let pageToken: string | undefined;
 
-  const match = data.permissions?.find(
-    (permission) => permission.type === 'user' && permission.emailAddress?.toLowerCase() === email.toLowerCase()
-  );
-  if (!match?.id) return;
+  do {
+    const { data } = await client.permissions.list({
+      fileId: fileOrFolderId,
+      fields: 'nextPageToken, permissions(id, emailAddress, type)',
+      pageSize: 100,
+      pageToken,
+    });
 
-  await client.permissions.delete({
-    fileId: fileOrFolderId,
-    permissionId: match.id,
-  });
+    const match = data.permissions?.find(
+      (permission) => permission.type === 'user' && permission.emailAddress?.toLowerCase() === target
+    );
+    if (match?.id) {
+      await client.permissions.delete({
+        fileId: fileOrFolderId,
+        permissionId: match.id,
+      });
+      return;
+    }
+
+    pageToken = data.nextPageToken ?? undefined;
+  } while (pageToken);
 }
 
 /**
