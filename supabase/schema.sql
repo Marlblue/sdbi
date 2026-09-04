@@ -35,6 +35,12 @@ create index if not exists orders_access_token_idx on orders (access_token);
 create index if not exists orders_expiry_revoke_idx
   on orders (access_expires_at)
   where status = 'paid' and drive_access_revoked = false;
+-- Sapuan order pending yang jendela bayarnya lewat (0007). Partial `pending`
+-- karena index di atas partial `paid`, jadi tidak satu pun index lain yang bisa
+-- dipakai sapuan itu dan Postgres jatuh ke seq scan tiap jam.
+create index if not exists orders_pending_expiry_idx
+  on orders (payment_expires_at, created_at)
+  where status = 'pending';
 
 create table if not exists failed_grants (
   id uuid primary key default gen_random_uuid(),
