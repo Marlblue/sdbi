@@ -1,4 +1,19 @@
+/**
+ * Nomor admin tujuan notifikasi lead dan pendaftaran.
+ *
+ * Fallback-nya sengaja dipertahankan supaya notifikasi tidak hilang begitu saja
+ * kalau env-nya belum terisi, tapi pemakaiannya diteriakkan ke log. Tanpa itu,
+ * FONNTE_TARGET yang lupa diisi di panel env cPanel berarti nama, nomor, dan
+ * email tiap calon pembeli tetap terkirim ke nomor yang tertulis di berkas ini,
+ * dan semuanya terlihat berjalan normal: persis kelas kegagalan senyap yang
+ * jadi alasan /api/diag/config dibuat.
+ */
 const FONNTE_TARGET = process.env.FONNTE_TARGET || '6285211436032';
+if (!process.env.FONNTE_TARGET) {
+  console.error(
+    `FONNTE_TARGET belum diset: notifikasi admin jatuh ke nomor bawaan ${FONNTE_TARGET}.`
+  );
+}
 
 /**
  * Nomor tujuan dari sheet ditulis manusia: ada yang "0812…", ada yang "+62 812…",

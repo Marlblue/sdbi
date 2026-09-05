@@ -64,6 +64,18 @@ describe('normalizeTicketCode', () => {
       assert.equal(normalizeTicketCode(input), null, `seharusnya ditolak: ${input}`);
     }
   });
+
+  /**
+   * Bentuk ini pernah lolos jadi URIError, bukan null, karena decodeURIComponent
+   * di dalam sini tidak berpenjaga. Yang menerimanya adalah /tiket/[kode] dan
+   * /api/tiket-qr/[kode], keduanya publik tanpa kunci, jadi satu permintaan
+   * cacat cukup untuk memaksa 500 dari luar.
+   */
+  it('rejects a malformed percent-escape instead of throwing', () => {
+    for (const input of ['%', 'abc%', 'SDBI-2345678%', '%E0%A4%A', 'SDBI-%%%%%%%%']) {
+      assert.equal(normalizeTicketCode(input), null, `seharusnya ditolak: ${input}`);
+    }
+  });
 });
 
 describe('normalizeWhatsappNumber', () => {

@@ -13,6 +13,28 @@ ignoredBuiltDependencies:
 #
 # Sengaja rentang `^`, bukan versi mati: yang dibutuhkan cuma lantai minimum,
 # dan menambatkan satu versi persis akan menahan perbaikan berikutnya juga.
+#
+# Rombongan kedua di bawah semuanya dibawa @sanity/cli, dan tidak satu pun ikut
+# ke bundel runtime: `output: standalone` cuma menelusuri yang benar-benar
+# terjangkau server. Jadi advisory-nya tidak mengancam pengunjung situs, yang
+# dirapikan di sini adalah rantai alat build. Semua tetap di major yang sama
+# supaya API-nya tidak bergeser, KECUALI dua yang memang tidak punya perbaikan
+# di major-nya sendiri:
+#
+# - `adm-zip` perbaikannya cuma ada di 0.6.0, dan di rentang 0.x kenaikan minor
+#   memang dihitung breaking. Aman di sini karena yang memakainya cuma
+#   @sanity/runtime-cli waktu membongkar template `sanity init`, perintah yang
+#   tidak pernah dijalankan CI maupun server.
+# - `uuid` hanya versi 10 yang rentan, dan itu dibawa satu paket saja
+#   (typeid-js). Sisa pohonnya sudah memakai 11.1.1 yang bersih, jadi
+#   menyamakannya ke 11 justru mengurangi jumlah salinan, bukan menambah.
 overrides:
   qs: ^6.16.0
   nanoid: ^3.3.18
+  brace-expansion@1: ^1.1.18
+  brace-expansion@2: ^2.1.4
+  brace-expansion@>=4: ^5.0.9
+  js-yaml@3: ^3.15.2
+  js-yaml@4: ^4.3.1
+  adm-zip: ^0.6.0
+  uuid@10: ^11.1.1

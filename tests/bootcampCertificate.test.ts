@@ -55,6 +55,17 @@ describe('normalizeCertificateCode', () => {
       assert.equal(normalizeCertificateCode(input), null, `seharusnya ditolak: "${input}"`);
     }
   });
+
+  /**
+   * Alasan sama seperti kembarannya di bootcampTicket.test.ts, dengan jalur
+   * masuk yang lebih tajam: kode sertifikat dibaca dari body /api/bootcamp-klaim,
+   * endpoint publik tanpa autentikasi sama sekali.
+   */
+  it('rejects a malformed percent-escape instead of throwing', () => {
+    for (const input of ['%', 'abc%', 'SERT-2345678%', '%E0%A4%A', 'SERT-%%%%%%%%']) {
+      assert.equal(normalizeCertificateCode(input), null, `seharusnya ditolak: "${input}"`);
+    }
+  });
 });
 
 describe('nomor sertifikat', () => {

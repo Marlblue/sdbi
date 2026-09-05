@@ -3,13 +3,14 @@ import {
   getRegistrants,
   getRegistrantsFresh,
   issueTicketCodes,
-  markTicketSent,
+  markTicketsSent,
   type Registrant,
 } from '../../lib/bootcampSheet';
 import { buildTicketMessage } from '../../lib/bootcampTicketMessage';
 import { normalizeWhatsappNumber, sendFonnteTo } from '../../lib/fonnte';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { matchesSecret } from '../../lib/secretCompare';
+import { isPublicBase, siteBase } from '../../lib/siteUrl';
 
 /**
  * Panel penerbitan & pengiriman e-tiket, dipakai dari /admin/tiket-bootcamp.
@@ -42,34 +43,9 @@ const SEND_DELAY_MS = 800;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function siteBase(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '');
-}
-
 /** QR-nya dikirim sebagai gambar, jadi peserta tetap punya tiketnya saat sinyal hotel mati. */
 function qrImageUrl(code: string): string {
   return `${siteBase()}/api/tiket-qr/${code}`;
-}
-
-/**
- * Apakah NEXT_PUBLIC_SITE_URL bisa dijangkau server Fonnte.
- *
- * Fonnte mengunduh sendiri URL gambar dari servernya, jadi alamat yang cuma
- * hidup di jaringan kita (localhost saat `pnpm dev`, atau IP LAN) ditolak
- * dengan "url must public url", dan penolakan itu MEMBATALKAN SELURUH PESAN,
- * bukan hanya lampirannya. Lebih baik gambarnya sengaja tidak dikirim daripada
- * tiketnya tidak sampai sama sekali.
- */
-function isPublicBase(base: string): boolean {
-  try {
-    const { hostname } = new URL(base);
-    if (hostname === 'localhost' || hostname === '::1' || hostname.endsWith('.local')) return false;
-    if (/^127\./.test(hostname) || /^10\./.test(hostname) || /^192\.168\./.test(hostname)) return false;
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(hostname)) return false;
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 interface SendOutcome {
@@ -195,23 +171,31 @@ export async function POST(request: NextRequest) {
         });
 
         const hasil: SendOutcome[] = [];
+        // Baris yang stempelnya ditulis sekali di akhir, bukan satu per satu di
+        // dalam loop: tiap penulisan per-baris ikut membaca ulang seluruh sheet,
+        // dan pembacaan itulah yang menghabiskan kuota yang dipakai bersama
+        // check-in di pintu. Lihat markTicketsSent().
+        const terkirimBaris: number[] = [];
+
         for (const entry of antrean) {
           const outcome = await sendTicket(entry);
           hasil.push(outcome);
-
-          if (outcome.ok) {
-            try {
-              await markTicketSent(entry.rowNumber);
-            } catch (err) {
-              // Pesannya sudah sampai ke peserta; yang gagal cuma catatannya.
-              // Dilaporkan apa adanya supaya admin tahu blast berikutnya bisa
-              // mengirim ulang ke orang ini.
-              console.error('Gagal menandai tiket terkirim:', err);
-              outcome.error = 'Terkirim, tapi gagal dicatat di sheet.';
-            }
-          }
+          if (outcome.ok) terkirimBaris.push(entry.rowNumber);
 
           if (entry !== antrean[antrean.length - 1]) await wait(SEND_DELAY_MS);
+        }
+
+        try {
+          await markTicketsSent(terkirimBaris);
+        } catch (err) {
+          // Pesannya sudah sampai ke peserta; yang gagal cuma catatannya. Karena
+          // stempel sepotong ini ditulis sekaligus, yang gagal juga sepotong,
+          // jadi keterangannya dipasang ke semua yang barusan terkirim supaya
+          // admin tahu persis siapa yang bisa terkirim ulang di blast berikutnya.
+          console.error('Gagal menandai tiket terkirim:', err);
+          for (const outcome of hasil) {
+            if (outcome.ok) outcome.error = 'Terkirim, tapi gagal dicatat di sheet.';
+          }
         }
 
         return NextResponse.json({
@@ -227,9 +211,12 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ ok: false, error: `Aksi "${aksi}" tidak dikenal.` }, { status: 400 });
     }
   } catch (err) {
+    // Detailnya cuma ke log. Pesan error Google API memuat spreadsheet ID dan
+    // client_email service account, dan menuliskannya ke balasan membuat satu
+    // kunci admin yang bocor sekalian jadi peta infrastruktur.
     console.error('Panel tiket bootcamp gagal:', err);
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : String(err) },
+      { ok: false, error: 'Terjadi kesalahan di server. Cek log server untuk detailnya.' },
       { status: 500 }
     );
   }

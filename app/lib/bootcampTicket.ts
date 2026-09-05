@@ -54,7 +54,19 @@ export function normalizeTicketCode(input: string): string | null {
     }
   }
 
-  value = decodeURIComponent(value).toUpperCase().replace(/[\s-]/g, '');
+  // decodeURIComponent melempar URIError untuk urutan persen yang cacat
+  // ("SDBI-2345678%"), dan yang dinormalkan di sini datang langsung dari URL
+  // publik: /tiket/[kode], /api/tiket-qr/[kode], dan body /api/bootcamp-klaim.
+  // Dibiarkan melempar, satu permintaan iseng jadi 500 alih-alih jawaban "bukan
+  // kode tiket" yang sudah disiapkan pemanggilnya. Gagal dekode memang berarti
+  // itu, jadi jawabannya null seperti masukan tidak sah lainnya.
+  try {
+    value = decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+
+  value = value.toUpperCase().replace(/[\s-]/g, '');
   if (value.startsWith(PREFIX)) value = value.slice(PREFIX.length);
   if (value.length !== CODE_LENGTH) return null;
 

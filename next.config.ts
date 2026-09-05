@@ -69,6 +69,33 @@ const CSP_REPORT_ONLY = [
   `form-action 'self' ${MIDTRANS}`,
 ].join("; ");
 
+/**
+ * Bagian yang benar-benar ditegakkan, dikirim berdampingan dengan yang
+ * report-only di atas.
+ *
+ * Hanya memuat tiga direktif yang tidak menyentuh jalur pembayaran sama sekali.
+ * Yang membuat kebijakan penuh tidak bisa ditegakkan adalah `frame-src`: Snap
+ * melempar pembayaran kartu ke halaman 3DS milik bank penerbit, dan daftar
+ * domainnya tidak bisa ditulis di depan. Ketiga direktif ini tidak mengatur
+ * frame, skrip, maupun koneksi, jadi tidak ada frame bank yang bisa terblokir
+ * karenanya.
+ *
+ * Justru ketiganya yang disebut catatan di atas sebagai satu-satunya hal yang
+ * benar-benar dibeli kebijakan ini: dengan 'unsafe-inline' dan 'unsafe-eval'
+ * yang terpaksa ada di script-src, nilai report-only terhadap XSS mendekati
+ * nol, sedangkan pembajakan form dan penyuntikan <base> tidak butuh skrip sama
+ * sekali dan ditutup di sini.
+ *
+ * `form-action` menyebut Midtrans karena checkout memang mengirim form ke sana.
+ * Form di dalam iframe Snap tidak terpengaruh: dokumennya beda origin, jadi
+ * yang berlaku kebijakan Midtrans sendiri, bukan yang ini.
+ */
+const CSP_ENFORCED = [
+  "base-uri 'self'",
+  "object-src 'none'",
+  `form-action 'self' ${MIDTRANS}`,
+].join("; ");
+
 const nextConfig: NextConfig = {
   // Self-hosted on cPanel (Passenger). `standalone` emits a self-contained
   // server bundle with only the node_modules actually reachable at runtime,
@@ -101,6 +128,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "Content-Security-Policy", value: CSP_ENFORCED },
           { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
         ],
       },

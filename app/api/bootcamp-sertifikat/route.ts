@@ -4,7 +4,7 @@ import {
   getRegistrantsFresh,
   isCertificateEligible,
   issueCertificates,
-  markCertificateSent,
+  markCertificatesSent,
   type CertificateBasis,
   type Registrant,
 } from '../../lib/bootcampSheet';
@@ -12,6 +12,7 @@ import { buildCertificateMessage } from '../../lib/bootcampCertificateMessage';
 import { normalizeWhatsappNumber, sendFonnteTo } from '../../lib/fonnte';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { matchesSecret } from '../../lib/secretCompare';
+import { isPublicBase, siteBase } from '../../lib/siteUrl';
 
 /**
  * Panel penerbitan & pengiriman e-sertifikat, dipakai dari /admin/sertifikat-bootcamp.
@@ -34,29 +35,12 @@ const SEND_DELAY_MS = 800;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function siteBase(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '');
-}
-
 /**
- * Apakah tautan di dalam pesan bisa dibuka dari HP peserta.
- *
  * Isi pesan sertifikat PADA DASARNYA cuma satu tautan, jadi kalau
  * NEXT_PUBLIC_SITE_URL masih alamat lokal, yang diterima peserta adalah pesan
  * yang tidak bisa diapa-apakan. Tidak diblokir: panel ini memang dipakai
  * mencoba dari laptop dulu, tapi harus terbaca jelas di layar admin.
  */
-function isPublicBase(base: string): boolean {
-  try {
-    const { hostname } = new URL(base);
-    if (hostname === 'localhost' || hostname === '::1' || hostname.endsWith('.local')) return false;
-    if (/^127\./.test(hostname) || /^10\./.test(hostname) || /^192\.168\./.test(hostname)) return false;
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(hostname)) return false;
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 interface SendOutcome {
   rowNumber: number;
@@ -170,23 +154,28 @@ export async function POST(request: NextRequest) {
         });
 
         const hasil: SendOutcome[] = [];
+        // Stempel ditulis sekali di akhir potongan, alasannya sama seperti di
+        // panel tiket: penulisan per-baris ikut membaca ulang seluruh sheet.
+        // Lihat markCertificatesSent().
+        const terkirimBaris: number[] = [];
+
         for (const entry of antrean) {
           const outcome = await sendCertificate(entry);
           hasil.push(outcome);
-
-          if (outcome.ok) {
-            try {
-              await markCertificateSent(entry.rowNumber);
-            } catch (err) {
-              // Pesannya sudah sampai ke peserta; yang gagal cuma catatannya.
-              // Dilaporkan apa adanya supaya admin tahu blast berikutnya bisa
-              // mengirim ulang ke orang ini.
-              console.error('Gagal menandai sertifikat terkirim:', err);
-              outcome.error = 'Terkirim, tapi gagal dicatat di sheet.';
-            }
-          }
+          if (outcome.ok) terkirimBaris.push(entry.rowNumber);
 
           if (entry !== antrean[antrean.length - 1]) await wait(SEND_DELAY_MS);
+        }
+
+        try {
+          await markCertificatesSent(terkirimBaris);
+        } catch (err) {
+          // Pesannya sudah sampai ke peserta; yang gagal cuma catatannya, dan
+          // karena ditulis sekaligus, yang gagal juga sepotong sekaligus.
+          console.error('Gagal menandai sertifikat terkirim:', err);
+          for (const outcome of hasil) {
+            if (outcome.ok) outcome.error = 'Terkirim, tapi gagal dicatat di sheet.';
+          }
         }
 
         return NextResponse.json({
@@ -202,9 +191,11 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ ok: false, error: `Aksi "${aksi}" tidak dikenal.` }, { status: 400 });
     }
   } catch (err) {
+    // Detailnya cuma ke log, alasannya sama seperti di panel tiket: pesan error
+    // Google API memuat spreadsheet ID dan client_email service account.
     console.error('Panel sertifikat bootcamp gagal:', err);
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : String(err) },
+      { ok: false, error: 'Terjadi kesalahan di server. Cek log server untuk detailnya.' },
       { status: 500 }
     );
   }

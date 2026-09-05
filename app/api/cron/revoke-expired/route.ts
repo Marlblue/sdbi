@@ -23,7 +23,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const orders = await getExpiredPaidOrdersPendingRevoke();
+  // Dibungkus dengan alasan yang sama seperti sapuan expire-pending: tanpa ini
+  // Supabase yang tidak terjawab keluar sebagai 500 tanpa satu baris log pun,
+  // jadi pencabutan akses Drive tertunda diam-diam sampai ada yang memeriksa
+  // sendiri kenapa cron hariannya merah.
+  let orders;
+  try {
+    orders = await getExpiredPaidOrdersPendingRevoke();
+  } catch (err) {
+    console.error('Cron revoke: gagal membaca order kedaluwarsa:', err);
+    return NextResponse.json({ error: 'Gagal membaca order kedaluwarsa.' }, { status: 500 });
+  }
 
   let revoked = 0;
   let failed = 0;

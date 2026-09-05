@@ -1,6 +1,13 @@
 import { google, type sheets_v4 } from 'googleapis';
 import { generateTicketCode } from './bootcampTicket';
 import {
+  columnLetter,
+  formatJakarta,
+  isPaidValue,
+  normalizeHeader,
+  parseSheetId,
+} from './bootcampSheetFormat';
+import {
   formatCertificateNumber,
   generateCertificateCode,
   parseCertificateSequence,
@@ -98,48 +105,6 @@ function getSheets(): sheets_v4.Sheets {
   const auth = new google.auth.GoogleAuth({ credentials, scopes: SHEET_SCOPES });
   sheetsClient = google.sheets({ version: 'v4', auth });
   return sheetsClient;
-}
-
-/** 0 -> 'A', 25 -> 'Z', 26 -> 'AA'. */
-export function columnLetter(index: number): string {
-  let letter = '';
-  let n = index;
-  while (n >= 0) {
-    letter = String.fromCharCode((n % 26) + 65) + letter;
-    n = Math.floor(n / 26) - 1;
-  }
-  return letter;
-}
-
-/**
- * Judul kolom disamakan sebelum dicocokkan: admin mengetiknya dengan huruf
- * besar-kecil campur, spasi ganda, dan baris kedua di dalam sel yang sama.
- */
-function normalizeHeader(value: string): string {
-  return value.replace(/\s+/g, ' ').trim().toLowerCase();
-}
-
-/** Yang dianggap lunas. Sengaja longgar: sel ini diisi tangan. */
-function isPaidValue(value: string): boolean {
-  const status = value.replace(/\s+/g, ' ').trim().toLowerCase();
-  return status.includes('sudah bayar') || status.includes('lunas');
-}
-
-/**
- * Menerima ID polos maupun URL spreadsheet yang ditempel apa adanya.
- *
- * Nilai ini disalin manusia dari address bar ke .env.local dan sekali lagi ke
- * panel env cPanel, dan yang tersalin nyaris selalu kelebihan ekor
- * `/edit?hl=id&gid=…`. Google membalas ID begitu dengan 404, yang di layar
- * terbaca sama persis seperti "sheet-nya memang tidak ada", bukan "ada yang
- * kelebihan tersalin".
- */
-export function parseSheetId(raw: string): string {
-  const value = raw.trim();
-  const fromUrl = value.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
-  if (fromUrl) return fromUrl[1];
-  // Ditempel tanpa awalan domain tapi masih berekor: "1r3q…/edit?gid=0".
-  return value.split('/')[0].split('?')[0];
 }
 
 async function loadContext(): Promise<SheetContext> {
@@ -542,15 +507,41 @@ export async function issueTicketCodes(): Promise<{ registrants: Registrant[]; i
   return { registrants, issued: updates.length };
 }
 
-/** Dicatat setelah Fonnte menerima pesannya, supaya blast ulang tidak dobel. */
-export async function markTicketSent(rowNumber: number, at: Date = new Date()): Promise<void> {
+/**
+ * Dicatat setelah Fonnte menerima pesannya, supaya blast ulang tidak dobel.
+ *
+ * Menerima seluruh potongan sekaligus, bukan satu baris per panggilan, karena
+ * loadContext() di baris pertama membaca rentang penuh A1:BZ. Versi per-baris
+ * memanggilnya di dalam loop kirim, jadi satu blast ke 50 peserta menagih 50
+ * pembacaan penuh dalam 40 detik. Kuota baca Sheets API cuma 60 per menit untuk
+ * satu service account, dan yang mati pertama kalau jebol bukan panel ini
+ * melainkan checkInTicket di meja registrasi, yang berbagi kuota yang sama.
+ *
+ * Stempelnya jadi terpasang di akhir potongan, bukan setelah tiap pesan. Panel
+ * memecah blast per delapan orang (UKURAN_POTONGAN di BootcampTicketAdmin),
+ * jadi yang bisa hilang kalau proses mati di tengah paling banyak delapan
+ * catatan, dan janji "yang sudah terkirim sudah tercatat" yang dipasang panel
+ * di pesan pemulihannya tetap benar pada batas potongan.
+ */
+export async function markTicketsSent(
+  rowNumbers: number[],
+  at: Date = new Date()
+): Promise<void> {
+  if (rowNumbers.length === 0) return;
+
   const context = await loadContext();
   const ticketColumns = await ensureTicketColumns(context);
-  await context.sheets.spreadsheets.values.update({
+  const stamp = formatJakarta(at);
+
+  await context.sheets.spreadsheets.values.batchUpdate({
     spreadsheetId: context.spreadsheetId,
-    range: `${context.tab}!${columnLetter(ticketColumns.terkirim)}${rowNumber}`,
-    valueInputOption: 'RAW',
-    requestBody: { values: [[formatJakarta(at)]] },
+    requestBody: {
+      valueInputOption: 'RAW',
+      data: rowNumbers.map((rowNumber) => ({
+        range: `${context.tab}!${columnLetter(ticketColumns.terkirim)}${rowNumber}`,
+        values: [[stamp]],
+      })),
+    },
   });
   invalidateRegistrantSnapshot();
 }
@@ -646,15 +637,26 @@ export async function issueCertificates(
   return { registrants, issued: updates.length / 2 };
 }
 
-/** Dicatat setelah Fonnte menerima pesannya, supaya blast ulang tidak dobel. */
-export async function markCertificateSent(rowNumber: number, at: Date = new Date()): Promise<void> {
+/** Kembaran markTicketsSent untuk sertifikat; alasan batching-nya sama persis. */
+export async function markCertificatesSent(
+  rowNumbers: number[],
+  at: Date = new Date()
+): Promise<void> {
+  if (rowNumbers.length === 0) return;
+
   const context = await loadContext();
   const certColumns = await ensureCertificateColumns(context);
-  await context.sheets.spreadsheets.values.update({
+  const stamp = formatJakarta(at);
+
+  await context.sheets.spreadsheets.values.batchUpdate({
     spreadsheetId: context.spreadsheetId,
-    range: `${context.tab}!${columnLetter(certColumns.terkirim)}${rowNumber}`,
-    valueInputOption: 'RAW',
-    requestBody: { values: [[formatJakarta(at)]] },
+    requestBody: {
+      valueInputOption: 'RAW',
+      data: rowNumbers.map((rowNumber) => ({
+        range: `${context.tab}!${columnLetter(certColumns.terkirim)}${rowNumber}`,
+        values: [[stamp]],
+      })),
+    },
   });
   invalidateRegistrantSnapshot();
 }
@@ -791,24 +793,7 @@ async function prosesCheckIn(code: string): Promise<CheckInResult> {
   return { status: 'ok', registrant, at: stamp };
 }
 
-/**
- * Stempel waktu WIB dalam bentuk teks. Ditulis sebagai teks, bukan tanggal asli,
- * supaya tampilannya di sheet tidak bergantung pada zona waktu spreadsheet dan
- * tidak berubah kalau kolomnya kena format lain.
- */
-export function formatJakarta(date: Date, withSeconds = false): string {
-  const parts = new Intl.DateTimeFormat('id-ID', {
-    timeZone: 'Asia/Jakarta',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    ...(withSeconds ? { second: '2-digit' as const } : {}),
-    hour12: false,
-  }).formatToParts(date);
-
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
-  const time = `${get('hour')}.${get('minute')}${withSeconds ? `.${get('second')}` : ''}`;
-  return `${get('day')}/${get('month')}/${get('year')} ${time}`;
-}
+// columnLetter, parseSheetId, dan formatJakarta pindah ke bootcampSheetFormat.ts
+// supaya bisa diuji tanpa menyeret googleapis. Diteruskan dari sini karena
+// keduanya sudah jadi bagian permukaan modul ini.
+export { columnLetter, formatJakarta, parseSheetId } from './bootcampSheetFormat';

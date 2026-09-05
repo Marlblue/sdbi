@@ -59,7 +59,16 @@ export function normalizeCertificateCode(input: string): string | null {
     }
   }
 
-  value = decodeURIComponent(value).toUpperCase().replace(/[\s-]/g, '');
+  // Alasan sama seperti normalizeTicketCode: kode ini juga datang dari URL
+  // publik (/sertifikat/[kode]) dan dari body /api/bootcamp-klaim, jadi urutan
+  // persen yang cacat harus jadi null, bukan URIError yang lolos jadi 500.
+  try {
+    value = decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+
+  value = value.toUpperCase().replace(/[\s-]/g, '');
   if (value.startsWith(PREFIX)) value = value.slice(PREFIX.length);
   if (value.length !== CODE_LENGTH) return null;
 

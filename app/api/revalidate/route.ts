@@ -21,6 +21,10 @@ export async function POST(req: NextRequest) {
     revalidateTag("article", "max");
     return NextResponse.json({ revalidated: true, now: Date.now() });
   } catch (err) {
-    return new NextResponse(err instanceof Error ? err.message : "Unknown error", { status: 500 });
+    // Alasannya ke log, bukan ke balasan: yang memanggil endpoint ini adalah
+    // webhook Sanity, yang tidak membaca pesannya, sedangkan siapa pun yang
+    // memanggilnya tanpa tanda tangan yang sah tidak perlu tahu kenapa gagal.
+    console.error("Sanity revalidate webhook gagal:", err);
+    return new NextResponse("Revalidate failed", { status: 500 });
   }
 }
