@@ -121,11 +121,92 @@ jobs:
         run: node scripts/build-deploy.mjs --no-zip
 
       - name: Set up SSH
+        # Versi sebelumnya menutup stderr ssh-keyscan dengan 2>/dev/null, jadi
+        # satu kedipan jaringan ke shared host menjatuhkan seluruh deploy dan
+        # meninggalkan log yang isinya cuma "exit code 1", tanpa satu kata pun
+        # soal penyebabnya. Persis itu yang terjadi pada run #87.
+        #
+        # Rahasianya lewat `env:`, bukan ditempel langsung sebagai ${{ }} ke
+        # dalam skrip: nilai yang disisipkan ke badan `run` ikut diurai shell,
+        # dan itu jalur penyuntikan perintah yang tidak perlu ada di sini.
+        env:
+          SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
+          # Opsional. Kalau diisi, host key-nya disematkan dan ssh-keyscan tidak
+          # dipanggil sama sekali: satu ketergantungan jaringan hilang dari
+          # jalur deploy, DAN pemeriksaan host jadi berarti. Dengan keyscan,
+          # `StrictHostKeyChecking=yes` di bawah cuma memercayai kunci apa pun
+          # yang baru saja diserahkan host itu sendiri, jadi yang dijaga
+          # sebenarnya belum ada. Isi dengan keluaran:
+          #   ssh-keyscan -p <port> -H <host>
+          SSH_KNOWN_HOSTS: ${{ secrets.CPANEL_SSH_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.CPANEL_SSH_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p ${{ secrets.CPANEL_SSH_PORT }} -H ${{ secrets.CPANEL_SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+
+          # Kunci yang terpotong saat disalin ke panel Secrets tetap menulis
+          # berkas yang "ada", lalu gagal jauh di belakang sebagai penolakan
+          # otentikasi rsync yang terbaca seperti salah user atau salah izin.
+          if ! grep -q 'BEGIN .*PRIVATE KEY' ~/.ssh/id_ed25519; then
+            echo "::error::CPANEL_SSH_KEY tidak berisi kunci privat yang utuh."
+            echo "::error::Salin ulang SELURUH berkas kunci, termasuk baris BEGIN dan END."
+            exit 1
+          fi
+
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+            echo "known_hosts: disematkan dari CPANEL_SSH_KNOWN_HOSTS"
+            exit 0
+          fi
+
+          # Tanpa host key yang disematkan, host-nya ditanyakan saat itu juga,
+          # dan diulang dengan jeda yang menaik. Yang dilawan pengulangan ini
+          # cuma penolakan sesaat dari shared host (batas koneksi, cPHulk,
+          # jaringan yang tersendat); salah konfigurasi tidak akan membaik
+          # dicoba berapa kali pun, jadi alasannya ikut dicetak tiap kali.
+          #
+          # Keluaran kosong dihitung gagal juga, dan itu bukan kehati-hatian
+          # berlebih: saat koneksi ditolak, ssh-keyscan diam sepenuhnya dan
+          # tetap keluar dengan status 0. Tanpa pemeriksaan `-s`, known_hosts
+          # ditinggal kosong dan kegagalannya baru muncul jauh di belakang, di
+          # langkah rsync, sebagai penolakan host key yang membingungkan.
+          ok=0
+          for attempt in 1 2 3 4 5; do
+            if ssh-keyscan -T 10 -p "$SSH_PORT" -H "$SSH_HOST" > /tmp/keyscan.out 2> /tmp/keyscan.err \
+              && [ -s /tmp/keyscan.out ]; then
+              cat /tmp/keyscan.out >> ~/.ssh/known_hosts
+              echo "known_hosts: terisi lewat ssh-keyscan (percobaan ${attempt})"
+              ok=1
+              break
+            fi
+            echo "ssh-keyscan belum berhasil (percobaan ${attempt}/5)"
+            if [ -s /tmp/keyscan.err ]; then
+              sed 's/^/  /' /tmp/keyscan.err
+            fi
+            if [ "$attempt" != "5" ]; then
+              sleep $(( attempt * 5 ))
+            fi
+          done
+
+          if [ "$ok" != "1" ]; then
+            # ssh-keyscan sudah terbukti tidak mau menyebutkan alasannya, jadi
+            # alasannya ditanyakan ke ssh biasa, yang memang mencetaknya:
+            # "Connection refused", "Connection timed out", "Name or service not
+            # known". Kalau yang keluar justru "Permission denied", itu jawaban
+            # yang sama bergunanya: jaringannya sehat dan masalahnya bukan di sini.
+            echo "Alasan sebenarnya, menurut ssh:"
+            ssh -p "$SSH_PORT" -o ConnectTimeout=10 -o StrictHostKeyChecking=no \
+              -o BatchMode=yes "probe@${SSH_HOST}" true 2>&1 | sed 's/^/  /' || true
+
+            echo "::error::Tidak bisa mengambil host key SSH setelah 5 percobaan."
+            echo "::error::Baris di atas menyebut sebabnya. Yang paling sering:"
+            echo "::error::IP runner GitHub diblokir firewall/cPHulk di cPanel, port SSH berubah,"
+            echo "::error::atau host-nya memang sedang tidak menerima koneksi."
+            echo "::error::Kalau berulang, sematkan host key lewat secret CPANEL_SSH_KNOWN_HOSTS."
+            exit 1
+          fi
 
       - name: Upload bundle
         # --delete keeps the app root an exact mirror, so files removed from a
@@ -133,13 +214,17 @@ jobs:
         # the server and must survive a deploy:
         #   .env  - GOOGLE_SERVICE_ACCOUNT_KEY, never in the repo
         #   tmp/  - Passenger's restart directory
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
+          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
         run: |
           rsync -az --delete \
             --exclude='.env' \
             --exclude='tmp/' \
-            -e "ssh -p ${{ secrets.CPANEL_SSH_PORT }} -o StrictHostKeyChecking=yes" \
+            -e "ssh -p ${SSH_PORT} -o StrictHostKeyChecking=yes" \
             ./deploy/ \
-            "${{ secrets.CPANEL_SSH_USER }}@${{ secrets.CPANEL_SSH_HOST }}:${APP_ROOT}/"
+            "${SSH_USER}@${SSH_HOST}:${APP_ROOT}/"
 
       - name: Clear the server-side route cache
         # rsync replaces .next, but Next keeps its own cache of rendered pages
@@ -150,15 +235,23 @@ jobs:
         #
         # Runs before the restart so the app comes back with nothing stale to
         # serve. Safe to delete outright: Next rebuilds it on first request.
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
+          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
         run: |
-          ssh -p ${{ secrets.CPANEL_SSH_PORT }} \
-            "${{ secrets.CPANEL_SSH_USER }}@${{ secrets.CPANEL_SSH_HOST }}" \
+          ssh -p "${SSH_PORT}" \
+            "${SSH_USER}@${SSH_HOST}" \
             "rm -rf ${APP_ROOT}/.next/cache"
 
       - name: Restart app
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
+          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
         run: |
-          ssh -p ${{ secrets.CPANEL_SSH_PORT }} \
-            "${{ secrets.CPANEL_SSH_USER }}@${{ secrets.CPANEL_SSH_HOST }}" \
+          ssh -p "${SSH_PORT}" \
+            "${SSH_USER}@${SSH_HOST}" \
             "mkdir -p ${APP_ROOT}/tmp && touch ${APP_ROOT}/tmp/restart.txt"
 
       - name: Verify the live site
