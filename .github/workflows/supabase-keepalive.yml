@@ -1,0 +1,46 @@
+name: Supabase keep-alive
+
+# Free-tier Supabase projects auto-pause after 7 days with no API activity.
+# Production traffic already prevents that on its own, but this exists as a
+# safety net for quiet stretches (e.g. between launches). Runs well inside
+# the 7-day window so one missed/failed run still leaves margin.
+#
+# A resumed-from-pause project needs a manual click in the Supabase
+# dashboard regardless, so this only helps if it runs *before* day 7, not
+# after.
+
+on:
+  schedule:
+    - cron: '0 3 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Query Supabase REST API
+        # Reads 1 row from `orders`, the same table production order lookups
+        # already hit, so this looks like real traffic rather than a probe.
+        # Service role key is required: RLS on this project denies anon
+        # reads outright (see .env.example), so an anon key would 401 here.
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY secret is missing."
+            exit 1
+          fi
+
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            "${SUPABASE_URL}/rest/v1/orders?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}")
+
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase REST API returned HTTP ${code}, expected 200."
+            exit 1
+          fi
+
+          echo "Supabase REST API responded 200, project is active."
