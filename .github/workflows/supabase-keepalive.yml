@@ -24,6 +24,12 @@ jobs:
         # already hit, so this looks like real traffic rather than a probe.
         # Service role key is required: RLS on this project denies anon
         # reads outright (see .env.example), so an anon key would 401 here.
+        #
+        # The column is `order_id`, the table's primary key. There is no `id`
+        # column on `orders` (see supabase/schema.sql), and asking for one gets
+        # a PostgREST 400 rather than a row, which the status check below then
+        # reports as a failure. A safety net that is red on every run is a
+        # safety net nobody reads, so the name has to match the schema.
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -34,7 +40,7 @@ jobs:
           fi
 
           code=$(curl -s -o /dev/null -w '%{http_code}' \
-            "${SUPABASE_URL}/rest/v1/orders?select=id&limit=1" \
+            "${SUPABASE_URL}/rest/v1/orders?select=order_id&limit=1" \
             -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
             -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}")
 

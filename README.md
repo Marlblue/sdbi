@@ -21,7 +21,8 @@ Dihosting sendiri di cPanel (Passenger), bukan Vercel. Deploy otomatis setiap pu
 
 ## Mulai
 
-Butuh Node 24 dan pnpm (versinya dikunci lewat `packageManager` di `package.json`).
+Butuh Node 24 dan pnpm. Keduanya dikunci di `package.json`: pnpm lewat `packageManager`,
+Node lewat `engines`.
 
 ```bash
 pnpm install
@@ -144,5 +145,8 @@ dibangun di Windows membawa binary native yang salah.
   `GOOGLE_SERVICE_ACCOUNT_KEY` hanya ada di sana, tidak pernah masuk repo.
 - **Rate limiter bersifat per-instance dan hanya di memori**: cukup untuk meredam spam
   biasa, bukan pengganti store bersama kalau suatu saat butuh tahan gelombang bot.
+  Identitas pemanggilnya diambil dari ruas terakhir `x-forwarded-for`, dan itu cuma benar
+  kalau di depan app hanya ada satu hop yang menambahkan ruas. `/api/diag/config`
+  melaporkan rantai aslinya, jadi asumsi itu bisa dipastikan alih-alih ditebak.
 - **Root `/` di-cache per-host oleh DomaiNesia**, sehingga redirect `next.config.ts` tidak
   pernah kena di sana. Itulah kenapa penanganan `www` duduk di [`proxy.ts`](proxy.ts).

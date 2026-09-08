@@ -10,7 +10,9 @@
  * barisnya tidak pernah ada, dan tidak ada satu pun tanda bahwa itu terjadi.
  */
 
-import { sheetSafePayload } from './formInput';
+// Ekstensi .ts ikut ditulis supaya berkas ini bisa dimuat oleh type stripping
+// bawaan Node saat `pnpm test`, yang meresolusi impor relatif apa adanya.
+import { sheetSafePayload } from './formInput.ts';
 
 /** null kalau barisnya tertulis, atau keterangan singkat kegagalannya. */
 export async function postToSheetWebhook(

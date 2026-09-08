@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { getCourseBySlug } from '../../../lib/courses';
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
+import { getClientIp } from '../../../lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,10 @@ export const dynamic = 'force-dynamic';
 // Reports the SHAPE of each value (present, length, format markers) and never
 // the value itself, then actually exercises Supabase and Drive so a
 // well-formed but wrong credential is caught too. Guarded by CRON_SECRET.
+//
+// Ikut melaporkan rantai proxy di depan app. Itu bukan env var, tapi masuk
+// kelas masalah yang sama persis: cuma terlihat dari dalam server, dan
+// salahnya tidak pernah berisik. Lihat proxy().
 
 function shape(name: string, opts: { jwt?: boolean; prefix?: string; base64Json?: boolean } = {}) {
   const raw = process.env[name];
@@ -84,6 +89,52 @@ async function webhook(name: string) {
   return out;
 }
 
+/**
+ * Rantai `x-forwarded-for` apa adanya, dan ruas mana yang akhirnya dipakai
+ * sebagai identitas pemanggil oleh seluruh rate limiter di app ini.
+ *
+ * getClientIp() mengambil ruas TERAKHIR, dan alasannya benar: ruas pertama
+ * boleh ditulis pemanggil sendiri. Tapi pilihan itu hanya tepat selama yang
+ * menambahkan ruas cuma satu hop. Kalau di depan Passenger ternyata ada dua
+ * (cache LiteSpeed milik host, atau CDN di depannya lagi), ruas terakhir
+ * adalah alamat internal yang SAMA untuk setiap permintaan: semua limiter
+ * runtuh jadi satu ember bersama, dan satu pengirim spam cukup untuk membuat
+ * 429 seluruh pengunjung. Kebalikannya juga tidak kentara: satu ruas berisi
+ * alamat publik berarti pilihan ruas terakhir memang sudah benar.
+ *
+ * Keduanya mustahil dibedakan dari luar, karena yang membedakan cuma header
+ * yang tidak pernah sampai ke browser. Yang dilaporkan di sini adalah header
+ * milik permintaan ini sendiri, jadi alamat yang muncul adalah alamat orang
+ * yang memanggil endpoint ini, bukan data pengunjung lain.
+ */
+function proxy(request: NextRequest) {
+  const raw = request.headers.get('x-forwarded-for');
+  const hops = (raw ?? '')
+    .split(',')
+    .map((hop) => hop.trim())
+    .filter(Boolean);
+
+  const out: Record<string, unknown> = {
+    'x-forwarded-for': raw ?? '(tidak dikirim)',
+    'x-real-ip': request.headers.get('x-real-ip') ?? '(tidak dikirim)',
+    ruas: hops.length,
+    dipakaiRateLimit: getClientIp(request),
+  };
+
+  if (hops.length === 0) {
+    out.problem =
+      'proxy tidak mengirim x-forwarded-for, jadi limiter jatuh ke x-real-ip atau ke "unknown" ' +
+      'yang sama untuk semua orang';
+  } else if (hops.length > 1) {
+    out.problem =
+      `ada ${hops.length} ruas, jadi yang dipakai limiter belum tentu pengunjung. Panggil ulang ` +
+      'dari jaringan lain: kalau dipakaiRateLimit tidak ikut berubah, itu alamat proxy dan ' +
+      'seluruh rate limit di app ini berbagi satu ember';
+  }
+
+  return out;
+}
+
 export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -137,5 +188,5 @@ export async function GET(request: NextRequest) {
     drive = { ok: false, error: (err instanceof Error ? err.message : String(err)).slice(0, 300) };
   }
 
-  return NextResponse.json({ config, sheets, supabase, drive });
+  return NextResponse.json({ config, proxy: proxy(request), sheets, supabase, drive });
 }
