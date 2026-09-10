@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCourseBySlug } from '../../../lib/courses';
-import { getExpiredPaidOrdersPendingRevoke, markDriveAccessRevoked, recordFailedGrant } from '../../../lib/orders';
+import {
+  getExpiredPaidOrdersPendingRevoke,
+  markDriveAccessRevoked,
+  recordFailedGrant,
+  SLUG_TIDAK_DIKENAL,
+} from '../../../lib/orders';
 import { revokeDriveAccess } from '../../../lib/googleDrive';
 import { sendDriveGrantFailureAlert } from '../../../lib/email';
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
@@ -41,7 +46,27 @@ export async function GET(request: NextRequest) {
   for (const order of orders) {
     const course = getCourseBySlug(order.slug);
     if (!course) {
-      console.error(`Cron revoke: course untuk slug ${order.slug} tidak ditemukan (order ${order.orderId}).`);
+      // Dihitung sebagai gagal dan dicatat, bukan dilewati diam-diam. Barisnya
+      // tetap `drive_access_revoked = false`, jadi tiap hari ia muncul lagi di
+      // sapuan ini dan tiap hari hilang lagi tanpa jejak: pembeli memegang
+      // folder kelas selamanya dan tidak ada satu pun angka yang menunjukkannya.
+      failed++;
+      const errorMessage = `Slug "${order.slug}" tidak ada di katalog courses.ts, folder yang harus dicabut tidak diketahui.`;
+      console.error(`Cron revoke: ${errorMessage} (order ${order.orderId})`);
+      await recordFailedGrant({
+        orderId: order.orderId,
+        customerEmail: order.customerEmail,
+        driveFileId: SLUG_TIDAK_DIKENAL,
+        action: 'revoke',
+        errorMessage,
+      }).catch((logErr) => console.error('Gagal mencatat failed_grants:', logErr));
+      await sendDriveGrantFailureAlert({
+        orderId: order.orderId,
+        customerEmail: order.customerEmail,
+        courseTitle: order.courseTitle,
+        action: 'revoke',
+        errorMessage,
+      }).catch((alertErr) => console.error('Gagal mengirim alert admin:', alertErr));
       continue;
     }
 

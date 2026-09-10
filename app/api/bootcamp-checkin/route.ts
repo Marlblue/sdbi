@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkInTicket, getRegistrantsFresh } from '../../lib/bootcampSheet';
+import { urutanCheckin } from '../../lib/bootcampSheetFormat';
 import { normalizeTicketCode } from '../../lib/bootcampTicket';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { matchesSecret } from '../../lib/secretCompare';
@@ -30,19 +31,6 @@ const RATE_LIMIT_WINDOW_MS = 60 * 1000;
  * sungguhan (yang antre di depan meja) justru yang kena 429.
  */
 const OUTER_RATE_LIMIT = 600;
-
-/**
- * Stempel check-in ("25/08/2026 09.14.03") jadi kunci urut yang bisa
- * dibandingkan apa adanya. Dibalik ke tahun-bulan-tanggal karena bentuk aslinya
- * mengurut tanggal 09 di atas tanggal 25 kalau langsung diadu sebagai teks.
- */
-function urutanCheckin(value: string): string {
-  const [tanggal, jam = ''] = value.split(' ');
-  const [d, m, y] = (tanggal ?? '').split('/');
-  if (!y || !m || !d) return '';
-  const [jj = '00', mm = '00', dd = '00'] = jam.split('.');
-  return `${y}${m}${d}${jj}${mm}${dd}`;
-}
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);

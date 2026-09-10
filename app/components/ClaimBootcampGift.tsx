@@ -35,6 +35,7 @@ type Keadaan =
 export default function ClaimBootcampGift({ slug }: { slug: string }) {
   const [terbuka, setTerbuka] = useState(false);
   const [kode, setKode] = useState('');
+  const [wa, setWa] = useState('');
   const [email, setEmail] = useState('');
   const [keadaan, setKeadaan] = useState<Keadaan>({ tahap: 'diam' });
   const kodeInputRef = useRef<HTMLInputElement>(null);
@@ -94,7 +95,7 @@ export default function ClaimBootcampGift({ slug }: { slug: string }) {
       const res = await fetch('/api/bootcamp-klaim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, kode, email }),
+        body: JSON.stringify({ slug, kode, email, wa }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -190,7 +191,8 @@ export default function ClaimBootcampGift({ slug }: { slug: string }) {
               Gratis untuk peserta bootcamp, bukan bagian dari pembelian kelas ini.
             </p>
             <p className="text-xs text-[#6B7280] leading-relaxed mb-4">
-              Masukkan nomor sertifikat dari pesan WhatsApp panitia. Materinya dibuka lewat akun
+              Masukkan nomor sertifikat dari pesan WhatsApp panitia, lalu empat digit terakhir
+              nomor WhatsApp yang Anda isi saat mendaftar bootcamp. Materinya dibuka lewat akun
               Google, jadi isi email Google yang Anda pakai.
             </p>
 
@@ -208,6 +210,28 @@ export default function ClaimBootcampGift({ slug }: { slug: string }) {
                 spellCheck={false}
                 placeholder="SERT-XXXXXXXX"
                 className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-[#F5821F]/40 focus:border-[#F5821F]"
+              />
+
+              {/* Nomor sertifikat tercetak di lembar sertifikat dan ikut
+                  ter-encode di QR-nya, dan lembar itu memang dibuat untuk
+                  dibagikan. Empat digit ini satu-satunya syarat yang TIDAK ikut
+                  terbawa saat sertifikatnya difoto dan diposting. Alasan
+                  lengkapnya di app/lib/bootcampKlaim.ts. */}
+              <label className="block text-xs font-medium text-[#6B7280] mb-1" htmlFor="wa-klaim">
+                4 digit terakhir WhatsApp
+              </label>
+              <input
+                id="wa-klaim"
+                value={wa}
+                onChange={(e) => setWa(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                required
+                // Memunculkan papan angka di HP, tempat hampir semua peserta
+                // membuka tautan ini.
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={4}
+                placeholder="7890"
+                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm mb-3 tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-[#F5821F]/40 focus:border-[#F5821F]"
               />
 
               <label className="block text-xs font-medium text-[#6B7280] mb-1" htmlFor="email-klaim">

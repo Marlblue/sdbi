@@ -84,7 +84,18 @@ di sheet itu, jadi tiket, halaman tiket, dan check-in semuanya membacanya apa ad
 Alasannya ditulis lengkap di kepala [`app/lib/bootcampSheet.ts`](app/lib/bootcampSheet.ts).
 
 Halaman panitia ada di `/admin/*` dan dikunci dengan `BOOTCAMP_ADMIN_KEY` /
-`BOOTCAMP_CHECKIN_KEY`.
+`BOOTCAMP_CHECKIN_KEY`. Kedua panel blast (tiket dan sertifikat) berbagi satu
+kerangka server ([`app/lib/bootcampPanel.ts`](app/lib/bootcampPanel.ts)) dan satu
+mesin layar ([`app/components/usePanelBlast.tsx`](app/components/usePanelBlast.tsx)),
+jadi perbaikan pada gerbang kunci atau pemecahan blast tidak bisa lagi mendarat
+di satu panel saja.
+
+**Klaim hadiah butuh dua hal, bukan satu.** Nomor sertifikat tercetak di lembar
+sertifikat dan ikut ter-encode di QR-nya, dan lembar itu memang dibuat untuk
+dibagikan, jadi ia tidak bisa berdiri sendiri sebagai bukti kepemilikan.
+Penukaran juga menanyakan empat digit terakhir nomor WhatsApp pendaftar, yaitu
+satu-satunya hal yang tidak ikut terbawa saat sertifikatnya difoto. Alasan
+lengkapnya di [`app/lib/bootcampKlaim.ts`](app/lib/bootcampKlaim.ts).
 
 ### 3. Konten & SEO
 
@@ -148,5 +159,11 @@ dibangun di Windows membawa binary native yang salah.
   Identitas pemanggilnya diambil dari ruas terakhir `x-forwarded-for`, dan itu cuma benar
   kalau di depan app hanya ada satu hop yang menambahkan ruas. `/api/diag/config`
   melaporkan rantai aslinya, jadi asumsi itu bisa dipastikan alih-alih ditebak.
+- **Kekuatan kunci tidak dijaga apa pun selain nilainya sendiri.** Semua rahasia
+  dibandingkan konstan-waktu, jadi tidak ada yang bisa dikorek lewat waktu
+  balasan, tapi kunci yang isinya tebakan tetap lolos setiap pemeriksaan lain.
+  `/api/diag/config` melaporkan panjang dan ragam karakter `CRON_SECRET`,
+  `BOOTCAMP_ADMIN_KEY`, dan `BOOTCAMP_CHECKIN_KEY` (tidak pernah nilainya), dan
+  ikut memberi tahu kalau dua kunci bootcamp ternyata diisi sama.
 - **Root `/` di-cache per-host oleh DomaiNesia**, sehingga redirect `next.config.ts` tidak
   pernah kena di sana. Itulah kenapa penanganan `www` duduk di [`proxy.ts`](proxy.ts).

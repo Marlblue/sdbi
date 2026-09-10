@@ -203,6 +203,16 @@ export async function markExpiredPendingOrdersFailed(now: Date = new Date()): Pr
   return (data ?? []).map((row) => (row as { order_id: string }).order_id);
 }
 
+/**
+ * Nilai `drive_file_id` untuk kegagalan yang penyebabnya justru tidak adanya
+ * folder tujuan: order yang slug-nya sudah tidak ada di katalog courses.ts.
+ *
+ * Kolomnya not null dan tidak ada ID yang jujur bisa ditulis di sana, jadi yang
+ * ditulis adalah keterangannya. Satu konstanta yang dibagi webhook dan cron
+ * pencabutan supaya laporan failed_grants bisa disaring dengan satu nilai.
+ */
+export const SLUG_TIDAK_DIKENAL = '(slug tidak dikenal)';
+
 export async function recordFailedGrant(input: {
   orderId: string;
   customerEmail: string;

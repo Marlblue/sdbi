@@ -21,10 +21,15 @@ ignoredBuiltDependencies:
 # supaya API-nya tidak bergeser, KECUALI dua yang memang tidak punya perbaikan
 # di major-nya sendiri:
 #
-# - `adm-zip` perbaikannya cuma ada di 0.6.0, dan di rentang 0.x kenaikan minor
-#   memang dihitung breaking. Aman di sini karena yang memakainya cuma
-#   @sanity/runtime-cli waktu membongkar template `sanity init`, perintah yang
-#   tidak pernah dijalankan CI maupun server.
+# - `adm-zip` DIBIARKAN RENTAN, dan itu keputusan sadar. Lantai ^0.6.0 ini
+#   dipasang waktu 0.6.0 memang versi perbaikannya; advisory GHSA-vwc7-r8mq-g2x9
+#   kemudian diperluas sampai ikut mencakup 0.6.0 dan menunjuk 0.6.1 sebagai
+#   yang aman, TAPI 0.6.1 belum pernah dirilis: 0.6.0 masih yang terbaru di
+#   registry, jadi menaikkan lantainya cuma membuat `pnpm install` gagal.
+#   Ditahan di sini karena yang memakainya cuma @sanity/runtime-cli waktu
+#   membongkar template `sanity init`, perintah yang tidak pernah dijalankan CI
+#   maupun server, dan `output: standalone` tidak pernah membawanya ke bundel
+#   runtime. Naikkan begitu 0.6.1 benar-benar terbit.
 # - `uuid` hanya versi 10 yang rentan, dan itu dibawa satu paket saja
 #   (typeid-js). Sisa pohonnya sudah memakai 11.1.1 yang bersih, jadi
 #   menyamakannya ke 11 justru mengurangi jumlah salinan, bukan menambah.

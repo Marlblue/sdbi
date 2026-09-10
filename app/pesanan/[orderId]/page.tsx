@@ -3,6 +3,7 @@ import Link from 'next/link';
 import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
 import { getOrderById } from '../../lib/orders';
+import { halamanDibatasi } from '../../lib/pageRateLimit';
 import { isPaymentExpired } from '../../lib/orderExpiry';
 import { maskEmail, whatsappHref } from '../../lib/support';
 
@@ -33,6 +34,34 @@ export default async function PesananPage({
   params: Promise<{ orderId: string }>;
 }) {
   const { orderId } = await params;
+
+  // Dihitung sebelum Supabase disentuh: itulah gunanya. Lihat pageRateLimit.ts.
+  if (await halamanDibatasi('pesanan')) {
+    return (
+      <>
+        <StickyHeader />
+        <main className="bg-white min-h-[70vh]">
+          <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-40 pb-24 text-center">
+            <h1 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">
+              Terlalu Banyak Permintaan
+            </h1>
+            <p className="text-[#6B7280] mb-8">
+              Halaman ini dibuka terlalu sering dari jaringan Anda. Tunggu beberapa menit, lalu
+              muat ulang. Pesanan Anda tidak terpengaruh.
+            </p>
+            <Link
+              href={WHATSAPP_SUPPORT_HREF}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block bg-[#0A1E3F] text-white font-bold rounded-xl px-6 py-3"
+            >
+              Hubungi Admin via WhatsApp
+            </Link>
+          </div>
+        </main>
+      </>
+    );
+  }
 
   let order = null;
   try {

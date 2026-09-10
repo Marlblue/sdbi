@@ -40,15 +40,26 @@ export async function GET(
     return NextResponse.json({ error: 'Kode tiket tidak valid.' }, { status: 400 });
   }
 
-  const png = await QRCode.toBuffer(ticketUrl(code), {
-    type: 'png',
-    width: 720,
-    margin: 2,
-    // Level Q menahan sekitar 25% kerusakan modul: QR ini akan dipindai dari
-    // layar HP yang buram, retak, atau menyala terlalu terang di meja registrasi.
-    errorCorrectionLevel: 'Q',
-    color: { dark: '#01072bff', light: '#ffffffff' },
-  });
+  // Dibungkus karena kegagalannya tidak berhenti di sini: Fonnte mengunduh URL
+  // ini sendiri, dan 500 tanpa bentuk membuatnya membatalkan SELURUH pesan
+  // tiket, bukan cuma lampirannya. Dengan balasan yang jelas, jalur mundur di
+  // sendTicket() bisa mengirim ulang tanpa gambar dan peserta tetap dapat
+  // tautan tiketnya.
+  let png: Buffer;
+  try {
+    png = await QRCode.toBuffer(ticketUrl(code), {
+      type: 'png',
+      width: 720,
+      margin: 2,
+      // Level Q menahan sekitar 25% kerusakan modul: QR ini akan dipindai dari
+      // layar HP yang buram, retak, atau menyala terlalu terang di meja registrasi.
+      errorCorrectionLevel: 'Q',
+      color: { dark: '#01072bff', light: '#ffffffff' },
+    });
+  } catch (err) {
+    console.error(`Gagal merender QR tiket ${code}:`, err);
+    return NextResponse.json({ error: 'QR tiket gagal dibuat.' }, { status: 500 });
+  }
 
   return new NextResponse(new Uint8Array(png), {
     headers: {

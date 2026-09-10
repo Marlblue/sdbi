@@ -50,6 +50,27 @@ export function parseSheetId(raw: string): string {
 }
 
 /**
+ * Stempel check-in ("25/08/2026 09.14.03") jadi kunci urut yang bisa
+ * dibandingkan apa adanya.
+ *
+ * Dibalik ke tahun-bulan-tanggal karena bentuk aslinya mengurut tanggal 09 di
+ * atas tanggal 25 kalau langsung diadu sebagai teks, dan yang diurutkan dengan
+ * ini adalah daftar "hadir terbaru" di layar panitia.
+ *
+ * Duduk di sini, bukan di dalam route check-in seperti sebelumnya, karena
+ * bentuk teksnya datang dari formatJakarta() di berkas yang sama: keduanya
+ * harus berubah bersamaan, dan versi yang tertanam di route tidak bisa diuji
+ * sama sekali.
+ */
+export function urutanCheckin(value: string): string {
+  const [tanggal, jam = ''] = value.split(' ');
+  const [d, m, y] = (tanggal ?? '').split('/');
+  if (!y || !m || !d) return '';
+  const [jj = '00', mm = '00', dd = '00'] = jam.split('.');
+  return `${y}${m}${d}${jj}${mm}${dd}`;
+}
+
+/**
  * Stempel waktu WIB dalam bentuk teks. Ditulis sebagai teks, bukan tanggal asli,
  * supaya tampilannya di sheet tidak bergantung pada zona waktu spreadsheet dan
  * tidak berubah kalau kolomnya kena format lain.

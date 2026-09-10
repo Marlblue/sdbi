@@ -31,8 +31,10 @@ export function buildCertificateMessage(
     `Sertifikat dapat diunduh dalam format PDF dan tautan tersebut dapat ` +
     `digunakan kembali untuk keperluan verifikasi.\n\n` +
     `*Hadiah Bootcamp* juga dapat diklaim melalui tautan E-Sertifikat di atas. ` +
-    `Silakan ikuti petunjuk klaim yang tersedia pada halaman tersebut untuk ` +
-    `mendapatkan akses materi hadiah.\n\n` +
+    `Saat mengklaim, Bapak/Ibu akan diminta *empat digit terakhir nomor WhatsApp ini* ` +
+    `beserta email Google yang akan dipakai membuka materinya.\n\n` +
+    `Empat digit itu yang memastikan hadiahnya sampai ke Bapak/Ibu: nomor sertifikatnya ` +
+    `tercetak di lembar sertifikat, jadi siapa pun yang melihat fotonya bisa membacanya.\n\n` +
     `Semoga ilmu dan materi yang diperoleh dapat diimplementasikan serta ` +
     `membawa manfaat dan keberkahan.\n\n` +
     `Kami menantikan kesempatan untuk kembali belajar bersama di program berikutnya.\n\n\n` +

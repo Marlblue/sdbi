@@ -1,4 +1,6 @@
 import { google, type sheets_v4 } from 'googleapis';
+import { buatAntrean } from './antrean';
+import { cocokEmpatDigit } from './bootcampKlaim';
 import { generateTicketCode } from './bootcampTicket';
 import {
   columnLetter,
@@ -507,43 +509,71 @@ export async function issueTicketCodes(): Promise<{ registrants: Registrant[]; i
   return { registrants, issued: updates.length };
 }
 
+/** Kolom stempel mana yang ditulis satu sesi blast. */
+export type JenisBlast = 'tiket' | 'sertifikat';
+
+export interface SesiBlast {
+  /** Isi sheet saat sesi dibuka. Boleh diubah pemanggil; ikut diperbarui stempel. */
+  registrants: Registrant[];
+  /** Menstempel "terkirim" pada baris yang benar-benar berhasil dikirim. */
+  tandaiTerkirim(jenis: JenisBlast, rowNumbers: number[], at?: Date): Promise<void>;
+}
+
 /**
- * Dicatat setelah Fonnte menerima pesannya, supaya blast ulang tidak dobel.
+ * Satu pembacaan sheet yang dipakai untuk MEMILIH antrean sekaligus MENSTEMPEL
+ * hasilnya.
  *
- * Menerima seluruh potongan sekaligus, bukan satu baris per panggilan, karena
- * loadContext() di baris pertama membaca rentang penuh A1:BZ. Versi per-baris
- * memanggilnya di dalam loop kirim, jadi satu blast ke 50 peserta menagih 50
- * pembacaan penuh dalam 40 detik. Kuota baca Sheets API cuma 60 per menit untuk
- * satu service account, dan yang mati pertama kalau jebol bukan panel ini
- * melainkan checkInTicket di meja registrasi, yang berbagi kuota yang sama.
+ * Ini yang menggantikan pasangan getRegistrants() + markTicketsSent(). Bentuk
+ * lama membaca rentang penuh A1:BZ tiga kali per potongan blast: sekali untuk
+ * menyusun antrean, sekali lagi di dalam penstempelan (yang memuat konteksnya
+ * sendiri), dan sekali lagi untuk balasan ke panel. Blast ke 50 peserta terpecah
+ * jadi tujuh potongan, jadi 21 pembacaan penuh dalam waktu sekitar satu menit,
+ * sementara kuota baca Sheets API cuma 60 per menit untuk satu service account.
+ * Yang mati duluan kalau jebol bukan panel ini melainkan checkInTicket di meja
+ * registrasi, yang berbagi kuota yang sama.
  *
- * Stempelnya jadi terpasang di akhir potongan, bukan setelah tiap pesan. Panel
- * memecah blast per delapan orang (UKURAN_POTONGAN di BootcampTicketAdmin),
- * jadi yang bisa hilang kalau proses mati di tengah paling banyak delapan
- * catatan, dan janji "yang sudah terkirim sudah tercatat" yang dipasang panel
- * di pesan pemulihannya tetap benar pada batas potongan.
+ * Balasan ke panel dilayani dari salinan di memori yang ikut diperbarui, bukan
+ * dari pembacaan keempat: yang berubah sejak sesi dibuka cuma stempel yang
+ * ditulis sesi ini sendiri.
  */
-export async function markTicketsSent(
-  rowNumbers: number[],
-  at: Date = new Date()
-): Promise<void> {
-  if (rowNumbers.length === 0) return;
+export async function bukaSesiBlast(): Promise<SesiBlast> {
+  const { context, registrants } = await readAll();
+  const perBaris = new Map(registrants.map((entry) => [entry.rowNumber, entry]));
 
-  const context = await loadContext();
-  const ticketColumns = await ensureTicketColumns(context);
-  const stamp = formatJakarta(at);
+  return {
+    registrants,
+    async tandaiTerkirim(jenis, rowNumbers, at = new Date()) {
+      if (rowNumbers.length === 0) return;
 
-  await context.sheets.spreadsheets.values.batchUpdate({
-    spreadsheetId: context.spreadsheetId,
-    requestBody: {
-      valueInputOption: 'RAW',
-      data: rowNumbers.map((rowNumber) => ({
-        range: `${context.tab}!${columnLetter(ticketColumns.terkirim)}${rowNumber}`,
-        values: [[stamp]],
-      })),
+      // Jalur tulis, jadi di sinilah kolomnya dibuat kalau memang belum ada.
+      // Tidak ada permintaan tambahan ke Google saat ketiganya sudah ada:
+      // ensureColumns hanya menulis untuk kolom yang benar-benar kurang.
+      const kolom =
+        jenis === 'tiket'
+          ? (await ensureTicketColumns(context)).terkirim
+          : (await ensureCertificateColumns(context)).terkirim;
+      const stamp = formatJakarta(at);
+
+      await context.sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId: context.spreadsheetId,
+        requestBody: {
+          valueInputOption: 'RAW',
+          data: rowNumbers.map((rowNumber) => ({
+            range: `${context.tab}!${columnLetter(kolom)}${rowNumber}`,
+            values: [[stamp]],
+          })),
+        },
+      });
+
+      for (const rowNumber of rowNumbers) {
+        const entry = perBaris.get(rowNumber);
+        if (!entry) continue;
+        if (jenis === 'tiket') entry.tiketTerkirim = stamp;
+        else entry.sertifikatTerkirim = stamp;
+      }
+      invalidateRegistrantSnapshot();
     },
-  });
-  invalidateRegistrantSnapshot();
+  };
 }
 
 /**
@@ -637,67 +667,107 @@ export async function issueCertificates(
   return { registrants, issued: updates.length / 2 };
 }
 
-/** Kembaran markTicketsSent untuk sertifikat; alasan batching-nya sama persis. */
-export async function markCertificatesSent(
-  rowNumbers: number[],
-  at: Date = new Date()
-): Promise<void> {
-  if (rowNumbers.length === 0) return;
+export type GiftClaimResult =
+  | { status: 'ok'; registrant: Registrant; sudahPernah: boolean }
+  | { status: 'tidak-ditemukan' }
+  | { status: 'wa-tidak-cocok' }
+  | { status: 'email-lain' };
 
-  const context = await loadContext();
-  const certColumns = await ensureCertificateColumns(context);
-  const stamp = formatJakarta(at);
-
-  await context.sheets.spreadsheets.values.batchUpdate({
-    spreadsheetId: context.spreadsheetId,
-    requestBody: {
-      valueInputOption: 'RAW',
-      data: rowNumbers.map((rowNumber) => ({
-        range: `${context.tab}!${columnLetter(certColumns.terkirim)}${rowNumber}`,
-        values: [[stamp]],
-      })),
-    },
-  });
-  invalidateRegistrantSnapshot();
-}
+/** Penukaran yang sedang dikerjakan, per nomor sertifikat. Lihat claimGift. */
+const klaimBerjalan = buatAntrean<GiftClaimResult>();
 
 /**
- * Mencatat satu penukaran hadiah: mengikat email ke kode (sekali, pada
- * penukaran pertama) dan menambahkan slug ke daftar yang sudah ditukarkan.
+ * Menukarkan satu hadiah bootcamp: memeriksa kepemilikan, mengikat email ke
+ * nomor sertifikat, lalu mencatat slug yang ditukarkan.
  *
- * Daftar slug ditulis utuh setiap kali, bukan ditambahkan di ujung sel, supaya
- * satu penukaran yang gagal separuh jalan tidak meninggalkan sel berisi koma
- * menggantung yang harus dibersihkan tangan.
+ * SELURUHNYA di sini, bukan sepotong-sepotong di route handler, karena ini
+ * baca-lalu-tulis di atas spreadsheet yang tidak punya transaksi. Versi
+ * sebelumnya membaca kondisi terikat/belum lewat snapshot bersama yang boleh
+ * basi delapan detik, lalu menulis jauh sesudahnya: dua permintaan di dalam
+ * jendela itu sama-sama melihat kolom email kosong dan sama-sama lolos, jadi
+ * satu nomor sertifikat bisa menukarkan hadiah ke dua email berbeda. Dua hal
+ * yang menutupnya: antrean per kode di bawah, dan readAll() yang membaca sheet
+ * sungguhan alih-alih snapshot.
+ *
+ * Pencatatan dilakukan SEBELUM akses Drive diberikan, dan itu urutan yang
+ * disengaja: hak yang tercatat tapi belum terkirim masih bisa diulang peserta
+ * yang sama, karena emailnya sudah cocok sehingga permintaan kedua lolos dan
+ * mengulang pemberian aksesnya. Akses yang terkirim tapi belum tercatat tidak
+ * bisa ditarik lagi dari orang yang salah.
  */
-export async function saveGiftClaim(
-  rowNumber: number,
-  email: string,
-  slugs: string[],
-  at: Date = new Date()
-): Promise<void> {
-  const context = await loadContext();
+export function claimGift(input: {
+  kode: string;
+  email: string;
+  empatDigit: string;
+  slug: string;
+}): Promise<GiftClaimResult> {
+  return klaimBerjalan(input.kode, () => prosesKlaim(input));
+}
+
+async function prosesKlaim({
+  kode,
+  email,
+  empatDigit,
+  slug,
+}: {
+  kode: string;
+  email: string;
+  empatDigit: string;
+  slug: string;
+}): Promise<GiftClaimResult> {
+  const { context, registrants } = await readAll();
+  const registrant = registrants.find((entry) => entry.kodeSertifikat.toUpperCase() === kode);
+
+  // Nomor sertifikat yang belum terbit tidak menukarkan apa pun, dan kode yang
+  // tidak terdaftar dijawab sama persis: yang bertanya tidak perlu tahu bedanya.
+  if (!registrant || !registrant.nomorSertifikat) return { status: 'tidak-ditemukan' };
+
+  // Satu-satunya syarat yang TIDAK ada di lembar sertifikat. Alasan lengkapnya
+  // ada di kepala bootcampKlaim.ts.
+  if (!cocokEmpatDigit(registrant.whatsapp, empatDigit)) return { status: 'wa-tidak-cocok' };
+
+  // Satu kode terikat ke satu email pada penukaran pertama. Kode dikirim lewat
+  // WhatsApp ke satu orang; kode yang sama datang dengan email lain lebih
+  // mungkin diteruskan daripada peserta yang berganti alamat.
+  const terikat = registrant.emailKlaim.trim().toLowerCase();
+  if (terikat && terikat !== email) return { status: 'email-lain' };
+
+  const sudah = registrant.hadiahDiklaim
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const sudahPernah = sudah.includes(slug);
+  const daftarBaru = sudahPernah ? sudah : [...sudah, slug];
+
   const claim = await ensureClaimColumns(context);
+  // Daftar slug ditulis utuh setiap kali, bukan ditambahkan di ujung sel, supaya
+  // satu penukaran yang gagal separuh jalan tidak meninggalkan sel berisi koma
+  // menggantung yang harus dibersihkan tangan.
   await context.sheets.spreadsheets.values.batchUpdate({
     spreadsheetId: context.spreadsheetId,
     requestBody: {
       valueInputOption: 'RAW',
       data: [
         {
-          range: `${context.tab}!${columnLetter(claim.email)}${rowNumber}`,
+          range: `${context.tab}!${columnLetter(claim.email)}${registrant.rowNumber}`,
           values: [[email]],
         },
         {
-          range: `${context.tab}!${columnLetter(claim.hadiah)}${rowNumber}`,
-          values: [[slugs.join(', ')]],
+          range: `${context.tab}!${columnLetter(claim.hadiah)}${registrant.rowNumber}`,
+          values: [[daftarBaru.join(', ')]],
         },
         {
-          range: `${context.tab}!${columnLetter(claim.waktu)}${rowNumber}`,
-          values: [[formatJakarta(at)]],
+          range: `${context.tab}!${columnLetter(claim.waktu)}${registrant.rowNumber}`,
+          values: [[formatJakarta(new Date())]],
         },
       ],
     },
   });
   invalidateRegistrantSnapshot();
+
+  registrant.emailKlaim = email;
+  registrant.hadiahDiklaim = daftarBaru.join(', ');
+  return { status: 'ok', registrant, sudahPernah };
 }
 
 export type CheckInResult =
@@ -707,7 +777,7 @@ export type CheckInResult =
   | { status: 'tidak-ditemukan' };
 
 /** Pemindaian yang sedang dikerjakan, per kode tiket. Lihat checkInTicket. */
-const checkinBerjalan = new Map<string, Promise<CheckInResult>>();
+const checkinBerjalan = buatAntrean<CheckInResult>();
 
 /**
  * Menandai satu tiket hadir, dan menolak tiket yang sudah dipakai.
@@ -715,11 +785,12 @@ const checkinBerjalan = new Map<string, Promise<CheckInResult>>();
  * Dua panitia bisa memindai tiket yang sama nyaris bersamaan, dan keduanya lolos
  * pemeriksaan "masih kosong" di awal. Ada dua lapis yang menahannya:
  *
- * 1. Antrean di sini. Pemindaian kode yang sama dikerjakan berurutan, jadi yang
- *    kedua baru mulai membaca setelah yang pertama selesai menulis, dan langsung
- *    berhenti di pemeriksaan `waktuCheckin` seperti pemindaian ulang biasa.
- *    Inilah yang benar-benar menutup kasus nyatanya: Passenger menjalankan satu
- *    proses Node, dan seluruh HP panitia di ruangan itu bicara ke proses yang sama.
+ * 1. Antrean per kode (lihat antrean.ts). Pemindaian kode yang sama dikerjakan
+ *    berurutan, jadi yang kedua baru mulai membaca setelah yang pertama selesai
+ *    menulis, dan langsung berhenti di pemeriksaan `waktuCheckin` seperti
+ *    pemindaian ulang biasa. Inilah yang benar-benar menutup kasus nyatanya:
+ *    Passenger menjalankan satu proses Node, dan seluruh HP panitia di ruangan
+ *    itu bicara ke proses yang sama.
  * 2. Pembacaan ulang di bawah, untuk penulis di luar proses ini (instance kedua,
  *    atau panitia yang mengetik langsung di spreadsheet).
  *
@@ -729,25 +800,7 @@ const checkinBerjalan = new Map<string, Promise<CheckInResult>>();
  * mengaku menang.
  */
 export function checkInTicket(code: string): Promise<CheckInResult> {
-  const berjalan = checkinBerjalan.get(code);
-  // Kegagalan pemindaian sebelumnya tidak boleh ikut menjatuhkan yang mengantre
-  // di belakangnya: yang diwarisi cuma urutannya, bukan hasilnya.
-  const berikutnya = (berjalan ?? Promise.resolve())
-    .catch(() => undefined)
-    .then(() => prosesCheckIn(code));
-
-  checkinBerjalan.set(code, berikutnya);
-  // Dihapus hanya kalau tidak ada pemindaian lain yang sudah mengantre di
-  // belakang, supaya peta ini tidak menyimpan satu entri per tiket sepanjang acara.
-  berikutnya
-    .finally(() => {
-      if (checkinBerjalan.get(code) === berikutnya) checkinBerjalan.delete(code);
-    })
-    .catch(() => {
-      // Alasannya sudah diteruskan lewat `berikutnya` ke pemanggil aslinya.
-    });
-
-  return berikutnya;
+  return checkinBerjalan(code, () => prosesCheckIn(code));
 }
 
 async function prosesCheckIn(code: string): Promise<CheckInResult> {

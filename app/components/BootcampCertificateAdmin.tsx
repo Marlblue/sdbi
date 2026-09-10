@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { readStoredKey, useStoredKey, writeStoredKey } from './useStoredKey';
+import { useState } from 'react';
+import { GerbangKunciPanel, usePanelBlast } from './usePanelBlast';
 
 /**
  * Panel admin penerbitan e-sertifikat bootcamp.
@@ -11,280 +11,31 @@ import { readStoredKey, useStoredKey, writeStoredKey } from './useStoredKey';
  * selalu lewat konfirmasi yang menyebut jumlah persisnya, karena pesan WhatsApp
  * yang sudah keluar tidak bisa ditarik kembali.
  *
- * Yang tidak ada di panel tiket: pemilihan DASAR kepesertaan. Siapa yang berhak
- * menerima sertifikat adalah keputusan panitia, bukan keputusan kode ini.
+ * Seluruh mesinnya (gerbang kunci, penyegaran otomatis, pemecahan blast) dipakai
+ * bersama lewat usePanelBlast. Yang tidak ada di panel tiket, dan karena itu
+ * tetap tinggal di sini: pemilihan DASAR kepesertaan. Siapa yang berhak menerima
+ * sertifikat adalah keputusan panitia, bukan keputusan kode ini.
  */
-
-interface Registrant {
-  rowNumber: number;
-  nama: string;
-  whatsapp: string;
-  statusPembayaran: string;
-  paid: boolean;
-  kodeTiket: string;
-  tiketTerkirim: string;
-  waktuCheckin: string;
-  kodeSertifikat: string;
-  nomorSertifikat: string;
-  sertifikatTerkirim: string;
-}
-
-interface SendOutcome {
-  rowNumber: number;
-  nama: string;
-  target: string;
-  ok: boolean;
-  error?: string;
-  catatan?: string;
-}
-
-interface ApiResponse {
-  ok: boolean;
-  error?: string;
-  issued?: number;
-  terkirim?: number;
-  gagal?: number;
-  hasil?: SendOutcome[];
-  registrants?: Registrant[];
-}
 
 type Dasar = 'hadir' | 'lunas';
 
-/**
- * Kunci yang sama dengan panel tiket: di server memang satu rahasia yang sama
- * (BOOTCAMP_ADMIN_KEY), jadi menyimpannya dua kali cuma memaksa panitia
- * mengetik ulang kunci yang sudah dia masukkan sepuluh menit lalu.
- */
-const KEY_STORAGE = 'sdbi-tiket-admin-key';
-
-/** Jeda penyegaran otomatis; server menjawabnya dari snapshot bersama. */
-const POLL_MS = 4000;
-
-/**
- * Berapa peserta yang dikirim dalam satu permintaan; alasannya sama persis
- * dengan panel tiket. Satu permintaan untuk seluruh antrean berjalan selama
- * jumlah peserta dikali jeda anti-spam Fonnte, jadi pada rombongan besar ia
- * lewat dari batas waktu proxy hosting dan admin melihat koneksi terputus
- * padahal sebagian pesan sudah keluar, lalu menekan tombolnya lagi.
- */
-const UKURAN_POTONGAN = 8;
-
-const jamSekarang = () =>
-  new Date().toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-
-async function postAction(payload: Record<string, unknown>): Promise<{
-  status: number;
-  data: ApiResponse;
-}> {
-  const response = await fetch('/api/bootcamp-sertifikat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...payload, kunci: readStoredKey(KEY_STORAGE) ?? '' }),
-  });
-  return { status: response.status, data: (await response.json()) as ApiResponse };
-}
-
 export default function BootcampCertificateAdmin() {
-  const storedKey = useStoredKey(KEY_STORAGE);
-  const keyReady = storedKey !== null;
-  const [keyInput, setKeyInput] = useState('');
-  const [registrants, setRegistrants] = useState<Registrant[]>([]);
+  const {
+    keyReady,
+    keluar,
+    registrants,
+    busy,
+    notice,
+    setNotice,
+    outcomes,
+    lastSync,
+    syncFailed,
+    call,
+    kirimBertahap,
+  } = usePanelBlast({ endpoint: '/api/bootcamp-sertifikat', namaKiriman: 'sertifikat' });
   const [dasar, setDasar] = useState<Dasar>('hadir');
-  const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
-  const [outcomes, setOutcomes] = useState<SendOutcome[]>([]);
-  const [lastSync, setLastSync] = useState<string | null>(null);
-  const [syncFailed, setSyncFailed] = useState(false);
-  // Cermin dari `busy` yang bisa dibaca loop poll tanpa ikut memicu pemasangan
-  // ulang interval tiap kali tombol ditekan.
-  const busyRef = useRef<string | null>(null);
 
-  const apply = useCallback((status: number, data: ApiResponse): ApiResponse | null => {
-    // Kunci ditolak server: buang yang tersimpan supaya layarnya kembali ke
-    // gerbang kunci, bukan diam-diam gagal di setiap tombol berikutnya.
-    if (status === 401) {
-      writeStoredKey(KEY_STORAGE, null);
-      return null;
-    }
-    if (data.registrants) {
-      setRegistrants(data.registrants);
-      setLastSync(jamSekarang());
-      setSyncFailed(false);
-    }
-    if (data.hasil) setOutcomes(data.hasil);
-    if (!data.ok && data.error) setNotice({ tone: 'bad', text: data.error });
-    return data;
-  }, []);
-
-  const call = useCallback(
-    async (payload: Record<string, unknown>, label: string) => {
-      busyRef.current = label;
-      setBusy(label);
-      setNotice(null);
-      try {
-        const { status, data } = await postAction(payload);
-        return apply(status, data);
-      } catch {
-        setNotice({ tone: 'bad', text: 'Tidak ada koneksi ke server.' });
-        return null;
-      } finally {
-        busyRef.current = null;
-        setBusy(null);
-      }
-    },
-    [apply]
-  );
-
-  /**
-   * Blast massal, dijalankan sebagai deretan permintaan kecil. Kembaran dari
-   * `kirimBertahap` di panel tiket, termasuk alasan antreannya ditentukan di
-   * sini: kalau server yang memilih sendiri di tiap potongan, peserta yang
-   * pengirimannya gagal akan terus terpilih lagi tanpa henti.
-   */
-  const kirimBertahap = useCallback(
-    async (baris: number[]) => {
-      busyRef.current = 'kirim';
-      setBusy('kirim');
-      setNotice(null);
-
-      const kumpulan: SendOutcome[] = [];
-      let terkirim = 0;
-      let gagal = 0;
-
-      try {
-        for (let i = 0; i < baris.length; i += UKURAN_POTONGAN) {
-          const potongan = baris.slice(i, i + UKURAN_POTONGAN);
-          let jawaban;
-          try {
-            jawaban = await postAction({
-              aksi: 'kirim',
-              dasar,
-              baris: potongan,
-              hanyaBelumTerkirim: true,
-            });
-          } catch {
-            // Yang sudah terkirim sudah tercatat di sheet, jadi menekan tombol
-            // lagi melanjutkan sisanya, bukan mengulang dari awal.
-            setNotice({
-              tone: 'bad',
-              text: `Koneksi terputus setelah ${terkirim + gagal} dari ${baris.length} peserta. Tekan Kirim lagi untuk melanjutkan sisanya.`,
-            });
-            return;
-          }
-
-          const data = apply(jawaban.status, jawaban.data);
-          if (!data?.ok) return;
-
-          terkirim += data.terkirim ?? 0;
-          gagal += data.gagal ?? 0;
-          kumpulan.push(...(data.hasil ?? []));
-          // Setelah `apply`, yang baru saja mengisinya dengan hasil satu potongan.
-          setOutcomes([...kumpulan]);
-          setNotice({
-            tone: 'ok',
-            text: `Mengirim… ${terkirim + gagal} dari ${baris.length} peserta.`,
-          });
-        }
-
-        setNotice({
-          tone: gagal ? 'bad' : 'ok',
-          text: `${terkirim} sertifikat terkirim${gagal ? `, ${gagal} gagal` : ''}.`,
-        });
-      } finally {
-        busyRef.current = null;
-        setBusy(null);
-      }
-    },
-    [apply, dasar]
-  );
-
-  /**
-   * Pemuatan awal + penyegaran otomatis, dengan alasan yang sama seperti di
-   * panel tiket: angka di layar berubah karena orang lain menekan tombol di
-   * tempat lain, dan tidak ada apa pun di layar yang memberi tahu kalau yang
-   * terbaca sudah basi.
-   */
-  useEffect(() => {
-    if (!keyReady) return;
-    let alive = true;
-
-    const tarik = (aksi: 'daftar' | 'pantau') => {
-      postAction({ aksi })
-        .then(({ status, data }) => {
-          if (!alive) return;
-          if (status === 401) {
-            writeStoredKey(KEY_STORAGE, null);
-            return;
-          }
-          if (data.registrants) {
-            setRegistrants(data.registrants);
-            setLastSync(jamSekarang());
-          }
-          setSyncFailed(!data.ok);
-        })
-        .catch(() => {
-          if (alive) setSyncFailed(true);
-        });
-    };
-
-    tarik('daftar');
-
-    const timer = setInterval(() => {
-      // Tab di belakang, atau ada aksi yang sedang jalan: lewati giliran ini.
-      // Blast punya jawabannya sendiri yang lebih lengkap, dan poll yang balapan
-      // dengannya cuma menimpa daftar peserta dengan versi yang lebih tua.
-      if (document.hidden || busyRef.current !== null) return;
-      tarik('pantau');
-    }, POLL_MS);
-
-    const onVisible = () => {
-      if (!document.hidden && busyRef.current === null) tarik('pantau');
-    };
-    document.addEventListener('visibilitychange', onVisible);
-
-    return () => {
-      alive = false;
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [keyReady]);
-
-  if (!keyReady) {
-    return (
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          const value = keyInput.trim();
-          if (!value) return;
-          writeStoredKey(KEY_STORAGE, value);
-        }}
-        className="bg-white rounded-2xl border border-[#01072b]/15 shadow-sm p-6 md:p-8 max-w-md"
-      >
-        <h2 className="text-lg leading-7 font-bold text-[#01072b] mb-2">Kunci Admin</h2>
-        <p className="text-sm leading-5 text-[#46464e] mb-5">
-          Panel ini bisa mengirim WhatsApp ke seluruh peserta. Masukkan kunci admin untuk lanjut.
-        </p>
-        <input
-          type="password"
-          value={keyInput}
-          onChange={(event) => setKeyInput(event.target.value)}
-          autoComplete="off"
-          placeholder="Kunci admin"
-          className="w-full border border-[#CBD5E1] rounded-lg px-4 py-3 text-base mb-4 focus:outline-none focus:border-[#01072b]"
-        />
-        <button
-          type="submit"
-          className="w-full bg-[#01072b] text-white font-semibold py-3.5 rounded-lg hover:bg-[#01072b]/90 transition-colors"
-        >
-          Masuk
-        </button>
-      </form>
-    );
-  }
+  if (!keyReady) return <GerbangKunciPanel />;
 
   const lunas = registrants.filter((entry) => entry.paid);
   const hadir = registrants.filter((entry) => entry.waktuCheckin);
@@ -388,7 +139,7 @@ export default function BootcampCertificateAdmin() {
               );
               if (!konfirmasi) return;
 
-              await kirimBertahap(belumTerkirim.map((entry) => entry.rowNumber));
+              await kirimBertahap(belumTerkirim.map((entry) => entry.rowNumber), { dasar });
             }}
             className="bg-[#10B981] text-white font-semibold px-5 py-3 rounded-lg hover:bg-[#059669] transition-colors disabled:opacity-50"
           >
@@ -521,10 +272,7 @@ export default function BootcampCertificateAdmin() {
 
       <button
         type="button"
-        onClick={() => {
-          writeStoredKey(KEY_STORAGE, null);
-          setRegistrants([]);
-        }}
+        onClick={keluar}
         className="text-sm leading-5 text-[#46464e] underline underline-offset-4 hover:text-[#01072b] py-2"
       >
         Keluar

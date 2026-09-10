@@ -140,9 +140,9 @@ export default async function SertifikatPage({
                     <p className="text-base leading-6 text-[#46464e] mb-6">
                       Selain mendapatkan <strong>Sertifikat Exclusive Bootcamp AI SEO &amp; Digital Marketing</strong>, Anda juga berkesempatan mendapatkan <strong>hadiah eksklusif senilai Rp1.250.000</strong>.
                       <br /><br />
-                      Cukup <strong>masukkan email Anda</strong> untuk mendapatkan akses ke seluruh hadiah dan materi eksklusif yang telah kami siapkan.
+                      Untuk menukarkannya, siapkan <strong>empat digit terakhir nomor WhatsApp</strong> yang Anda isi saat mendaftar bootcamp, dan <strong>email Google</strong> yang akan dipakai membuka materinya.
                       <br /><br />
-                      <strong>Masukkan email Anda sekarang dan klaim hadiah GRATIS!</strong>
+                      <strong>Tukarkan sekarang dan klaim hadiah GRATIS!</strong>
                     </p>
 
                     <ul className="flex flex-col gap-3">

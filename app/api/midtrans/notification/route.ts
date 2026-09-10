@@ -6,6 +6,7 @@ import {
   updateOrderStatus,
   markOrderPaid,
   recordFailedGrant,
+  SLUG_TIDAK_DIKENAL,
 } from '../../../lib/orders';
 import {
   sendCourseAccessEmail,
@@ -127,7 +128,30 @@ export async function POST(request: NextRequest) {
           }).catch((alertErr) => console.error('Gagal mengirim alert admin:', alertErr));
         }
       } else {
-        console.error(`Midtrans webhook: course untuk slug ${order.slug} tidak ditemukan, akses Drive dilewati.`);
+        // Sama beratnya dengan grant yang gagal, dan sebelumnya cuma jadi satu
+        // baris log: pembeli sudah berstatus 'paid' dan sudah memegang email
+        // tautan aksesnya, tapi tidak ada satu pun baris yang bisa dipakai
+        // menyusulinya. Slug bisa hilang dari katalog karena kelas ditarik atau
+        // slug-nya diubah sementara order lama masih pending, dan itu justru
+        // saat catatannya paling dibutuhkan.
+        const errorMessage = `Slug "${order.slug}" tidak ada di katalog courses.ts, akses Drive tidak bisa diberikan.`;
+        console.error(`Midtrans webhook: ${errorMessage} (order ${orderId})`);
+        await recordFailedGrant({
+          orderId,
+          customerEmail: order.customerEmail,
+          // Folder tujuannya memang tidak diketahui: itu inti masalahnya, dan
+          // kolomnya not null, jadi yang ditulis adalah keterangannya.
+          driveFileId: SLUG_TIDAK_DIKENAL,
+          action: 'grant',
+          errorMessage,
+        }).catch((logErr) => console.error('Gagal mencatat failed_grants:', logErr));
+        await sendDriveGrantFailureAlert({
+          orderId,
+          customerEmail: order.customerEmail,
+          courseTitle: order.courseTitle,
+          action: 'grant',
+          errorMessage,
+        }).catch((alertErr) => console.error('Gagal mengirim alert admin:', alertErr));
       }
     } else if (outcome === 'failed') {
       await updateOrderStatus(orderId, 'failed');

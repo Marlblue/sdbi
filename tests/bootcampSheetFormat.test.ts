@@ -6,7 +6,47 @@ import {
   isPaidValue,
   normalizeHeader,
   parseSheetId,
+  urutanCheckin,
 } from '../app/lib/bootcampSheetFormat.ts';
+
+/**
+ * Yang diurutkan dengan ini adalah daftar "hadir terbaru" yang ditatap panitia
+ * di meja registrasi, dan formatnya datang dari formatJakarta() di berkas yang
+ * sama, jadi keduanya harus tetap sejalan.
+ */
+describe('urutanCheckin', () => {
+  it('mengurutkan tanggal dengan benar, bukan menurut abjad', () => {
+    const stempel = [
+      formatJakarta(new Date('2026-08-25T02:14:03Z'), true),
+      formatJakarta(new Date('2026-09-09T02:14:03Z'), true),
+      formatJakarta(new Date('2026-08-09T02:14:03Z'), true),
+    ];
+    const urut = stempel.slice().sort((a, b) => urutanCheckin(a).localeCompare(urutanCheckin(b)));
+    assert.deepEqual(urut, [stempel[2], stempel[0], stempel[1]]);
+  });
+
+  /** Dua pemindaian beruntun dalam menit yang sama harus tetap bisa dibedakan. */
+  it('ikut membandingkan detik', () => {
+    const lebihDulu = urutanCheckin('25/08/2026 09.14.03');
+    const berikutnya = urutanCheckin('25/08/2026 09.14.41');
+    assert.ok(lebihDulu < berikutnya, lebihDulu + ' harusnya sebelum ' + berikutnya);
+  });
+
+  /** Stempel lama tanpa detik tidak boleh melompat ke urutan yang salah. */
+  it('menganggap stempel tanpa detik sebagai detik ke-nol', () => {
+    assert.equal(urutanCheckin('25/08/2026 09.14'), '20260825091400');
+  });
+
+  /**
+   * Sel yang isinya catatan panitia, bukan stempel, harus jatuh ke bawah dan
+   * tidak boleh mengacaukan pembandingnya.
+   */
+  it('menjawab string kosong untuk sel yang bukan stempel', () => {
+    assert.equal(urutanCheckin(''), '');
+    assert.equal(urutanCheckin('hadir'), '');
+    assert.equal(urutanCheckin('25/08'), '');
+  });
+});
 
 /**
  * Salah satu huruf di sini berarti stempel check-in atau kode tiket mendarat di

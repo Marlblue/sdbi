@@ -2,7 +2,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabase';
 import { getCourseBySlug } from '../../../lib/courses';
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
-import { getClientIp } from '../../../lib/rateLimit';
+import { keysCollide, MIN_CHECKIN_KEY_LENGTH, secretWeakness } from '../../../lib/adminKey';
+import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
+
+/**
+ * Batas laju, dihitung sebelum CRON_SECRET diperiksa.
+ *
+ * Endpoint ini satu-satunya yang tidak punya penjaga selain rahasia itu, dan
+ * yang dibalasnya adalah peta infrastruktur. Ketat karena tidak ada pemakaian
+ * sah yang butuh lebih: ini dipanggil manusia dari terminal saat ada yang
+ * dicurigai, bukan oleh cron atau halaman mana pun.
+ */
+const RATE_LIMIT = 10;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
 export const dynamic = 'force-dynamic';
 
@@ -20,11 +32,22 @@ export const dynamic = 'force-dynamic';
 // kelas masalah yang sama persis: cuma terlihat dari dalam server, dan
 // salahnya tidak pernah berisik. Lihat proxy().
 
-function shape(name: string, opts: { jwt?: boolean; prefix?: string; base64Json?: boolean } = {}) {
+function shape(
+  name: string,
+  opts: { jwt?: boolean; prefix?: string; base64Json?: boolean; secret?: boolean | number } = {}
+) {
   const raw = process.env[name];
   if (!raw) return { set: false, problem: 'tidak di-set (atau nama variabelnya salah tulis)' };
 
   const out: Record<string, unknown> = { set: true, length: raw.length };
+
+  // Rahasia yang bentuknya sempurna tapi isinya tebakan tetap lolos semua
+  // pemeriksaan lain di berkas ini. Panjang dan ragam karakternya dilaporkan
+  // tanpa pernah menyebut nilainya. Lihat adminKey.ts.
+  if (opts.secret) {
+    const lemah = secretWeakness(raw, typeof opts.secret === 'number' ? opts.secret : undefined);
+    if (lemah) out.problem = `rahasianya lemah: ${lemah}`;
+  }
 
   if (raw !== raw.trim()) out.problem = 'ada spasi/baris baru di awal atau akhir';
 
@@ -136,6 +159,10 @@ function proxy(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  if (isRateLimited(`diag-config:${getClientIp(request)}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
+    return NextResponse.json({ error: 'Terlalu banyak permintaan.' }, { status: 429 });
+  }
+
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (!isAuthorizedCronRequest(request, cronSecret)) {
@@ -147,6 +174,11 @@ export async function GET(request: NextRequest) {
     SUPABASE_SERVICE_ROLE_KEY: shape('SUPABASE_SERVICE_ROLE_KEY', { jwt: true }),
     MIDTRANS_SERVER_KEY: shape('MIDTRANS_SERVER_KEY', { prefix: 'Mid-server-' }),
     RESEND_API_KEY: shape('RESEND_API_KEY', { prefix: 're_' }),
+    // Ketiganya adalah seluruh kendali akses yang dimiliki app ini.
+    CRON_SECRET: shape('CRON_SECRET', { secret: true }),
+    BOOTCAMP_ADMIN_KEY: shape('BOOTCAMP_ADMIN_KEY', { secret: true }),
+    // Batasnya lebih rendah, dan itu memang disengaja: lihat MIN_CHECKIN_KEY_LENGTH.
+    BOOTCAMP_CHECKIN_KEY: shape('BOOTCAMP_CHECKIN_KEY', { secret: MIN_CHECKIN_KEY_LENGTH }),
     GOOGLE_SERVICE_ACCOUNT_KEY: shape('GOOGLE_SERVICE_ACCOUNT_KEY', { base64Json: true }),
     ADMIN_NOTIFICATION_EMAIL: shape('ADMIN_NOTIFICATION_EMAIL'),
   };
@@ -188,5 +220,26 @@ export async function GET(request: NextRequest) {
     drive = { ok: false, error: (err instanceof Error ? err.message : String(err)).slice(0, 300) };
   }
 
-  return NextResponse.json({ config, proxy: proxy(request), sheets, supabase, drive });
+  // .env.example sudah meminta kedua kunci bootcamp dibedakan, dan sampai
+  // sekarang permintaan itu tidak pernah diperiksa siapa pun. Kunci check-in
+  // dipegang setiap panitia di ruangan; kunci admin membuka tombol blast.
+  const kunciBentrok = keysCollide(
+    process.env.BOOTCAMP_ADMIN_KEY,
+    process.env.BOOTCAMP_CHECKIN_KEY
+  );
+
+  return NextResponse.json({
+    config,
+    ...(kunciBentrok
+      ? {
+          problem:
+            'BOOTCAMP_ADMIN_KEY sama persis dengan BOOTCAMP_CHECKIN_KEY, jadi setiap panitia ' +
+            'yang bisa memindai tiket juga bisa mem-blast WhatsApp ke seluruh peserta',
+        }
+      : {}),
+    proxy: proxy(request),
+    sheets,
+    supabase,
+    drive,
+  });
 }

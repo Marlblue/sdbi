@@ -10,6 +10,21 @@ const buckets = new Map<string, Bucket>();
 const MAX_TRACKED_KEYS = 5000;
 
 /**
+ * Jarak minimum antar sapuan penuh isi Map.
+ *
+ * Sapuannya dijadwal, bukan dipicu ukuran, karena begitu Map menyentuh batas ia
+ * TIDAK pernah turun lagi: pembuangan paksa di bawah menyisakan tepat satu slot,
+ * yang langsung terisi permintaan yang sedang diproses. Versi sebelumnya menyapu
+ * seluruh 5000 entri di SETIAP permintaan berikutnya, jadi remnya berubah jadi
+ * beban persis saat paling dibutuhkan: bentuk yang lebih ringan dari masalah
+ * yang diceritakan komentar di bawah, cuma lewat pintu lain.
+ */
+const SWEEP_INTERVAL_MS = 60 * 1000;
+
+/** Epoch ms paling awal sapuan penuh berikutnya boleh jalan. */
+let sapuanBerikutnya = 0;
+
+/**
  * IP pemanggil menurut proxy di depan aplikasi.
  *
  * Diambil dari ruas TERAKHIR `x-forwarded-for`, bukan yang pertama. Klien boleh
@@ -44,24 +59,27 @@ export function getClientIp(request: { headers: Headers }): string {
 export function isRateLimited(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
 
-  if (buckets.size >= MAX_TRACKED_KEYS) {
+  // Membuang yang kedaluwarsa lebih murah daripada membuang yang masih
+  // menghitung, jadi ini didahulukan. Dijadwal karena biayanya sebanding dengan
+  // isi Map: lihat SWEEP_INTERVAL_MS.
+  if (buckets.size >= MAX_TRACKED_KEYS && now >= sapuanBerikutnya) {
+    sapuanBerikutnya = now + SWEEP_INTERVAL_MS;
     for (const [k, bucket] of buckets) {
       if (now > bucket.resetAt) buckets.delete(k);
     }
-    // Menyapu yang kedaluwarsa saja tidak cukup, dan yang gagal justru kasus
-    // yang paling butuh limiter: saat ribuan IP baru datang di dalam satu
-    // jendela, TIDAK ADA yang kedaluwarsa, jadi sapuan di atas menghapus nol
-    // entri. Map-nya lalu tumbuh tanpa batas sementara setiap permintaan
-    // berikutnya menyeret seluruh isinya di event loop, dan yang dimaksudkan
-    // sebagai rem malah jadi pengeras beban. Entri terlama dibuang paksa
-    // supaya ukurannya tetap terkurung; korbannya cuma kehilangan hitungan
-    // dan mulai dari nol, dan Map JS mengurutkan sisipan jadi entri pertama
-    // memang yang paling lama diam.
-    while (buckets.size >= MAX_TRACKED_KEYS) {
-      const tertua = buckets.keys().next();
-      if (tertua.done) break;
-      buckets.delete(tertua.value);
-    }
+  }
+
+  // Menyapu yang kedaluwarsa saja tidak cukup, dan yang gagal justru kasus yang
+  // paling butuh limiter: saat ribuan IP baru datang di dalam satu jendela,
+  // TIDAK ADA yang kedaluwarsa, jadi sapuan di atas menghapus nol entri. Entri
+  // terlama dibuang paksa supaya ukurannya tetap terkurung; korbannya cuma
+  // kehilangan hitungan dan mulai dari nol, dan Map JS mengurutkan sisipan jadi
+  // entri pertama memang yang paling lama diam. Ongkosnya O(1) per permintaan,
+  // jadi yang ini justru aman dijalankan tanpa jadwal.
+  while (buckets.size >= MAX_TRACKED_KEYS) {
+    const tertua = buckets.keys().next();
+    if (tertua.done) break;
+    buckets.delete(tertua.value);
   }
 
   const bucket = buckets.get(key);
