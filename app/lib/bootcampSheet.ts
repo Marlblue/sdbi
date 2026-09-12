@@ -1,6 +1,6 @@
 import { google, type sheets_v4 } from 'googleapis';
 import { buatAntrean } from './antrean';
-import { cocokEmpatDigit } from './bootcampKlaim';
+import { putuskanCheckIn, putuskanKlaim, stempelDirebut } from './bootcampKeputusan';
 import { generateTicketCode } from './bootcampTicket';
 import {
   columnLetter,
@@ -718,27 +718,15 @@ async function prosesKlaim({
   const { context, registrants } = await readAll();
   const registrant = registrants.find((entry) => entry.kodeSertifikat.toUpperCase() === kode);
 
-  // Nomor sertifikat yang belum terbit tidak menukarkan apa pun, dan kode yang
-  // tidak terdaftar dijawab sama persis: yang bertanya tidak perlu tahu bedanya.
-  if (!registrant || !registrant.nomorSertifikat) return { status: 'tidak-ditemukan' };
+  // Seluruh aturannya ada di putuskanKlaim(), yang murni dan diuji langsung.
+  // Yang tersisa di sini cuma efeknya: menulis sel dan menjawab pemanggil.
+  const keputusan = putuskanKlaim(registrant, { email, empatDigit, slug });
+  if (keputusan.status !== 'ok') return { status: keputusan.status };
+  // putuskanKlaim hanya menjawab 'ok' kalau barisnya ada, tapi TypeScript tidak
+  // bisa menyimpulkan itu lewat batas fungsi.
+  if (!registrant) return { status: 'tidak-ditemukan' };
 
-  // Satu-satunya syarat yang TIDAK ada di lembar sertifikat. Alasan lengkapnya
-  // ada di kepala bootcampKlaim.ts.
-  if (!cocokEmpatDigit(registrant.whatsapp, empatDigit)) return { status: 'wa-tidak-cocok' };
-
-  // Satu kode terikat ke satu email pada penukaran pertama. Kode dikirim lewat
-  // WhatsApp ke satu orang; kode yang sama datang dengan email lain lebih
-  // mungkin diteruskan daripada peserta yang berganti alamat.
-  const terikat = registrant.emailKlaim.trim().toLowerCase();
-  if (terikat && terikat !== email) return { status: 'email-lain' };
-
-  const sudah = registrant.hadiahDiklaim
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const sudahPernah = sudah.includes(slug);
-  const daftarBaru = sudahPernah ? sudah : [...sudah, slug];
-
+  const { sudahPernah, selHadiah } = keputusan;
   const claim = await ensureClaimColumns(context);
   // Daftar slug ditulis utuh setiap kali, bukan ditambahkan di ujung sel, supaya
   // satu penukaran yang gagal separuh jalan tidak meninggalkan sel berisi koma
@@ -754,7 +742,7 @@ async function prosesKlaim({
         },
         {
           range: `${context.tab}!${columnLetter(claim.hadiah)}${registrant.rowNumber}`,
-          values: [[daftarBaru.join(', ')]],
+          values: [[selHadiah]],
         },
         {
           range: `${context.tab}!${columnLetter(claim.waktu)}${registrant.rowNumber}`,
@@ -766,7 +754,7 @@ async function prosesKlaim({
   invalidateRegistrantSnapshot();
 
   registrant.emailKlaim = email;
-  registrant.hadiahDiklaim = daftarBaru.join(', ');
+  registrant.hadiahDiklaim = selHadiah;
   return { status: 'ok', registrant, sudahPernah };
 }
 
@@ -807,13 +795,17 @@ async function prosesCheckIn(code: string): Promise<CheckInResult> {
   const { context, registrants, ticketColumns } = await readAll();
   const registrant = registrants.find((entry) => entry.kodeTiket.toUpperCase() === code);
 
-  if (!registrant) return { status: 'tidak-ditemukan' };
-  // Tidak terjangkau: registrant di atas hanya ketemu lewat kode tiket, dan kode
-  // tiket cuma ada kalau kolomnya ada. Ditulis supaya TypeScript ikut tahu itu.
-  if (!ticketColumns) return { status: 'tidak-ditemukan' };
-  if (!registrant.paid) return { status: 'belum-lunas', registrant };
-  if (registrant.waktuCheckin) {
-    return { status: 'sudah-checkin', registrant, at: registrant.waktuCheckin };
+  // Aturannya ada di putuskanCheckIn(), yang murni dan diuji langsung. Yang
+  // tersisa di sini efeknya: menstempel sel lalu membacanya kembali.
+  const keputusan = putuskanCheckIn(registrant, ticketColumns !== null);
+  if (keputusan.status === 'tidak-ditemukan') return { status: 'tidak-ditemukan' };
+  // Kedua cabang di bawah butuh barisnya, dan putuskanCheckIn tidak pernah
+  // sampai ke sana tanpa itu. TypeScript tidak bisa menyimpulkannya lewat batas
+  // fungsi, jadi dinyatakan di sini.
+  if (!registrant || !ticketColumns) return { status: 'tidak-ditemukan' };
+  if (keputusan.status === 'belum-lunas') return { status: 'belum-lunas', registrant };
+  if (keputusan.status === 'sudah-checkin') {
+    return { status: 'sudah-checkin', registrant, at: keputusan.at };
   }
 
   const range = `${context.tab}!${columnLetter(ticketColumns.checkin)}${registrant.rowNumber}`;
@@ -838,7 +830,7 @@ async function prosesCheckIn(code: string): Promise<CheckInResult> {
   });
   const landed = String(verify.data.values?.[0]?.[0] ?? '').trim();
 
-  if (landed && landed !== stamp) {
+  if (stempelDirebut(landed, stamp)) {
     return { status: 'sudah-checkin', registrant, at: landed };
   }
 
