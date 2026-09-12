@@ -15,6 +15,7 @@ import {
   getCourseVideoCount,
   formatRupiah,
   discountPercent,
+  hadiahBootcampTersedia,
 } from "../../lib/courses";
 
 export async function generateStaticParams() {
@@ -224,7 +225,7 @@ export default async function CourseDetailPage({
                     of the card. Now it's the first thing in the card besides
                     the price, so it can't be missed without needing to make
                     it visually louder than "Beli Sekarang". */}
-                {course.bootcampGift && (
+                {hadiahBootcampTersedia(course) && (
                   <div className="mb-6">
                     <ClaimBootcampGift slug={course.slug} />
                   </div>

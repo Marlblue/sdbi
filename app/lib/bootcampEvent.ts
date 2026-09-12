@@ -23,6 +23,26 @@ export const BOOTCAMP_EVENT = {
    * spreadsheet setelah tim berhenti memantaunya.
    */
   registrationClosed: true,
+  /**
+   * Penukaran hadiah bootcamp ditutup.
+   *
+   * Terpisah dari `registrationClosed` karena keduanya menutup hal yang
+   * berbeda pada waktu yang berbeda: pendaftaran berhenti sebelum acara,
+   * penukaran masih berjalan lama sesudahnya. Menutup pendaftaran TIDAK
+   * menyentuh penukaran, karena nomor sertifikat yang sudah terbit tetap ada di
+   * tangan peserta dan tetap bisa ditukarkan.
+   *
+   * Sebelum ini jendelanya tidak punya penutup sama sekali: formulirnya berdiri
+   * terus di halaman kelas, sementara tidak ada lagi yang memantau sheet setiap
+   * hari seperti saat hari-H. Yang dijaga bukan cuma tiga kelas berbayar yang
+   * bisa diambil gratis, tapi juga pengikatan email di penukaran pertama, yang
+   * membuat penukaran keliru menolak pemilik sahnya.
+   *
+   * Dibaca lewat hadiahBootcampTersedia() di courses.ts, bukan langsung dari
+   * sini, supaya route klaim dan ketiga tempat yang memajangnya tidak bisa
+   * berbeda pendapat: menyembunyikan formulir saja tidak menutup apa pun.
+   */
+  klaimHadiahDitutup: false,
   quota: 50,
   price: 149000,
   priceLabel: 'Rp149.000',

@@ -9,7 +9,7 @@ import BootcampCertificate from '../../components/BootcampCertificate';
 import { BOOTCAMP_EVENT } from '../../lib/bootcampEvent';
 import { certificateUrl, normalizeCertificateCode } from '../../lib/bootcampCertificate';
 import { getRegistrantByCertificateCode, type Registrant } from '../../lib/bootcampSheet';
-import { courses } from '../../lib/courses';
+import { hadiahBootcampAktif } from '../../lib/courses';
 
 const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
 
@@ -50,7 +50,7 @@ export default async function SertifikatPage({
   }
 
   const valid = Boolean(code && registrant?.nomorSertifikat);
-  const hadiah = courses.filter((kelas) => kelas.bootcampGift);
+  const hadiah = hadiahBootcampAktif();
   const qrSvg = valid
     ? await QRCode.toString(certificateUrl(code as string), {
       type: 'svg',

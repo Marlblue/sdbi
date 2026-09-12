@@ -92,13 +92,40 @@ describe('isPaidValue', () => {
   });
 
   /**
-   * Batas yang sudah diketahui dan sengaja dibiarkan: penyaringnya berbasis
-   * "mengandung", jadi "belum lunas" ikut terbaca lunas. Dikunci di sini supaya
-   * kalau suatu saat itu diperketat, keputusannya diambil sadar, bukan tanpa
-   * ada yang sadar perilakunya berubah.
+   * Ini dulunya batasan yang sengaja dibiarkan dan dikunci di sini apa adanya:
+   * penyaringnya berbasis "mengandung", jadi "belum lunas" ikut terbaca lunas.
+   * Uji itu memang meminta perubahannya diambil sadar, dan inilah keputusannya.
+   *
+   * Yang membalikkannya adalah arah gagalnya. Sel ini memutuskan siapa yang
+   * menerima tiket, siapa yang boleh masuk pintu, dan siapa yang ikut terbit
+   * sertifikat atas dasar 'lunas'. Membaca kalimat negatif sebagai sudah bayar
+   * berarti gagal ke arah yang memberi barang gratis tanpa satu baris pun yang
+   * menunjukkannya, sementara gagal ke arah sebaliknya cuma berarti panitia
+   * merapikan tulisan di satu sel.
    */
-  it('documents that a negation still reads as paid', () => {
-    assert.equal(isPaidValue('belum lunas'), true);
+  it('menolak kalimat negatif walau memuat kata "lunas"', () => {
+    for (const value of [
+      'belum lunas',
+      'Belum Lunas',
+      'BELUM LUNAS',
+      'blm lunas',
+      'belm lunas',
+      'tidak lunas',
+      'batal, sudah bayar tapi minta refund',
+    ]) {
+      assert.equal(isPaidValue(value), false, `seharusnya TIDAK lunas: "${value}"`);
+    }
+  });
+
+  /**
+   * Penolakan di atas dibatasi pada batas kata, supaya keterangan yang kebetulan
+   * memuat rangkaian hurufnya tidak ikut membatalkan baris yang sah.
+   */
+  it('tidak ikut menolak keterangan yang cuma memuat huruf yang sama', () => {
+    // "Bukalapak" memuat "buka", bukan kata "bukan"; "Tidakah" bukan kata
+    // "tidak". Tanpa batas kata, keduanya membatalkan baris yang sah.
+    assert.equal(isPaidValue('lunas, tf via Bukalapak'), true);
+    assert.equal(isPaidValue('sudah bayar, Tidakah Jaya Store'), true);
   });
 });
 

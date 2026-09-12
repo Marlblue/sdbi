@@ -26,9 +26,27 @@ export function normalizeHeader(value: string): string {
   return value.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-/** Yang dianggap lunas. Sengaja longgar: sel ini diisi tangan. */
+/**
+ * Kata yang membatalkan sel ini, diperiksa SEBELUM bentuk positifnya.
+ *
+ * "lunas" adalah sub-string dari "belum lunas", dan sebelum ini pencarian
+ * sub-string polos membaca sel itu sebagai sudah bayar. Akibatnya bukan cuma
+ * angka di layar admin: `paid` menerbitkan kode tiket, meloloskan orangnya di
+ * meja registrasi, dan ikut menerbitkan sertifikat atas dasar 'lunas'.
+ *
+ * Dibatasi pada batas kata (`\b`) supaya tidak ada nama atau keterangan yang
+ * kebetulan memuat rangkaian huruf yang sama ikut membatalkan barisnya.
+ */
+const PEMBATAL = /\b(belum|blm|belom|belm|tidak|tdk|bukan|batal|gagal)\b/;
+
+/**
+ * Yang dianggap lunas. Sengaja longgar soal bentuk positifnya, karena sel ini
+ * diisi tangan, tapi bentuk negatifnya ditolak lebih dulu: longgar tidak boleh
+ * berarti membaca "Belum Lunas" sebagai sudah bayar.
+ */
 export function isPaidValue(value: string): boolean {
   const status = value.replace(/\s+/g, ' ').trim().toLowerCase();
+  if (PEMBATAL.test(status)) return false;
   return status.includes('sudah bayar') || status.includes('lunas');
 }
 

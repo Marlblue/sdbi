@@ -1,3 +1,8 @@
+// Ekstensi .ts ikut ditulis supaya berkas ini tetap bisa dimuat oleh type
+// stripping bawaan Node saat `pnpm test`, yang meresolusi impor relatif apa
+// adanya. Alasan yang sama seperti di sheetWebhook.ts.
+import { BOOTCAMP_EVENT } from "./bootcampEvent.ts";
+
 export interface CourseModule {
   title: string;
   videoCount: number;
@@ -340,4 +345,26 @@ export function discountPercent(price: number, originalPrice: number): number {
 /** Builds the Drive folder URL a buyer opens after being granted per-email access. */
 export function getCourseDriveUrl(driveFileId: string): string {
   return `https://drive.google.com/drive/folders/${driveFileId}`;
+}
+
+/**
+ * Apakah kelas ini sedang bisa ditukarkan peserta bootcamp dengan nomor
+ * sertifikatnya.
+ *
+ * Satu-satunya tempat `bootcampGift` dan `klaimHadiahDitutup` dipertemukan,
+ * dan itu disengaja. Hadiah bootcamp dipajang di EMPAT tempat: badge di katalog,
+ * formulir di halaman kelas, daftar tautan di halaman sertifikat, dan gerbang
+ * di /api/bootcamp-klaim. Kalau masing-masing membaca sendiri, menutup jendela
+ * penukaran berarti mengingat keempatnya, dan yang terlewat bukan sekadar tidak
+ * rapi: badge yang tertinggal menjanjikan gratis pada kelas yang sudah tidak
+ * bisa ditukar, dan route yang tertinggal tetap melayani penukaran setelah
+ * formulirnya hilang dari layar.
+ */
+export function hadiahBootcampTersedia(course: Course): boolean {
+  return Boolean(course.bootcampGift) && !BOOTCAMP_EVENT.klaimHadiahDitutup;
+}
+
+/** Kelas hadiah yang masih bisa ditukarkan; kosong begitu jendelanya ditutup. */
+export function hadiahBootcampAktif(): Course[] {
+  return courses.filter(hadiahBootcampTersedia);
 }

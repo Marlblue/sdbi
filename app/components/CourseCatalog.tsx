@@ -3,7 +3,13 @@
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { courseCategories, formatRupiah, getCourseVideoCount, type Course } from '../lib/courses';
+import {
+  courseCategories,
+  formatRupiah,
+  getCourseVideoCount,
+  hadiahBootcampTersedia,
+  type Course,
+} from '../lib/courses';
 
 interface CourseCatalogProps {
   courses: Course[];
@@ -132,7 +138,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                     bukan label promosi, tapi penanda bahwa peserta bootcamp tidak
                     perlu membayarnya, dan itu harus terbaca sekilas dari daftar,
                     bukan setelah membuka halamannya satu per satu. */}
-                {course.bootcampGift && (
+                {hadiahBootcampTersedia(course) && (
                   <div className="absolute top-4 right-4">
                     <span className="px-3 py-1 rounded-full font-semibold text-xs uppercase tracking-wider shadow-sm bg-emerald-600 text-white">
                       Hadiah Bootcamp

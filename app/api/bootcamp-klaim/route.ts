@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCourseBySlug } from '../../lib/courses';
+import { getCourseBySlug, hadiahBootcampTersedia } from '../../lib/courses';
 import { normalizeCertificateCode } from '../../lib/bootcampCertificate';
 import { normalizeEmpatDigit } from '../../lib/bootcampKlaim';
-import { claimGift } from '../../lib/bootcampSheet';
+import { catatGagal, lupakan, terkunci } from '../../lib/klaimPercobaan';
+import { claimGift, type Registrant } from '../../lib/bootcampSheet';
 import { grantDriveAccess } from '../../lib/googleDrive';
+import { sendFonnteMessage } from '../../lib/fonnte';
+import { oneLine } from '../../lib/formInput';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 
 /**
@@ -34,6 +37,36 @@ function bad(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
+/**
+ * Kabar ke nomor admin saat yang menukarkan TIDAK tercatat lunas di sheet.
+ *
+ * Sengaja tidak menolak penukarannya. Sertifikatnya sudah terbit dan sudah ada
+ * di tangan orangnya, sheet-nya tidak lagi dipantau setiap hari seperti saat
+ * hari-H, dan sel status itu diisi tangan dengan kalimat bebas. Menolak di sini
+ * berarti sesekali menahan hak peserta yang benar-benar membayar, sementara
+ * yang bisa membetulkannya tidak sedang melihat. Jadi haknya tetap diberikan
+ * dan yang dikirim adalah kabarnya, ke tempat yang memang dibaca manusia.
+ *
+ * Ini juga satu-satunya yang tersisa dari rantai lama: kode sertifikat pernah
+ * bisa terbit untuk baris bertulis "belum lunas", karena isPaidValue membaca
+ * kalimat negatif itu sebagai sudah bayar. Penyaringnya sudah diperbaiki, tapi
+ * nomor yang terlanjur terbit tetap ada di tangan orangnya.
+ */
+function pesanKlaimBelumLunas(entry: Registrant, judul: string, email: string): string {
+  const f = (nilai: string) => oneLine(nilai) || '-';
+  return (
+    `*Klaim Hadiah dari Peserta Belum Lunas*\n\n` +
+    `Nama: ${f(entry.nama)}\n` +
+    `WhatsApp: ${f(entry.whatsapp)}\n` +
+    `Nomor Sertifikat: ${f(entry.nomorSertifikat)}\n` +
+    `Status di sheet: ${f(entry.statusPembayaran)}\n` +
+    `Kelas diambil: ${f(judul)}\n` +
+    `Email tujuan: ${f(email)}\n\n` +
+    `Aksesnya SUDAH diberikan. Periksa barisnya di sheet; kalau memang belum bayar, ` +
+    `cabut akses Drive untuk email di atas.`
+  );
+}
+
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   if (isRateLimited(`bootcamp-klaim:${ip}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
@@ -53,6 +86,17 @@ export async function POST(request: NextRequest) {
     return bad('Kelas ini tidak termasuk hadiah bootcamp.');
   }
 
+  // Dijawab terpisah dari "bukan hadiah" di atas: peserta yang datang terlambat
+  // harus tahu jendelanya sudah tutup, bukan disangka salah kelas. Gerbangnya
+  // di sini, bukan cuma di formulir, karena halaman kelas dirender statis dan
+  // tetap ada di tab dan cache browser setelah formulirnya hilang.
+  if (!hadiahBootcampTersedia(course)) {
+    return bad(
+      'Masa penukaran hadiah bootcamp sudah ditutup. Hubungi panitia lewat WhatsApp kalau Anda belum sempat menukarkannya.',
+      403
+    );
+  }
+
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   if (!EMAIL_PATTERN.test(email)) {
     return bad('Masukkan alamat email yang benar.');
@@ -66,6 +110,18 @@ export async function POST(request: NextRequest) {
   const empatDigit = normalizeEmpatDigit(body.wa);
   if (!empatDigit) {
     return bad('Masukkan empat digit terakhir nomor WhatsApp yang Anda daftarkan.');
+  }
+
+  // Diperiksa SEBELUM claimGift, bukan sesudah: penukaran membaca seluruh sheet
+  // sungguhan, jadi kode yang sedang dihujani tebakan tidak boleh menagih satu
+  // pembacaan Sheets per tebakan. Batas laju di atas berkunci IP, dan itu habis
+  // dilewati cukup dengan berganti alamat. Lihat klaimPercobaan.ts.
+  if (terkunci(kode)) {
+    return bad(
+      'Terlalu banyak percobaan untuk nomor sertifikat ini. Penukarannya dijeda sementara. ' +
+        'Coba lagi nanti, atau hubungi panitia lewat WhatsApp.',
+      429
+    );
   }
 
   let hasil;
@@ -82,6 +138,11 @@ export async function POST(request: NextRequest) {
     return bad('Nomor sertifikat ini tidak ditemukan. Pastikan memakai tautan terbaru dari panitia.');
   }
   if (hasil.status === 'wa-tidak-cocok') {
+    // HANYA di sini hitungannya naik, bukan di setiap penukaran yang gagal.
+    // Ada tiga kelas hadiah, jadi satu peserta yang sah memang memanggil route
+    // ini tiga kali dengan kode yang sama, dan email salah ketik atau kelas yang
+    // sudah pernah ditukarkan bukan tebakan terhadap siapa pun.
+    catatGagal(kode);
     // Sengaja tidak menyebut nomor mana pun, bahkan sebagian. Yang bertanya
     // belum tentu peserta, dan halaman ini bisa dibuka siapa saja.
     return bad(
@@ -90,10 +151,25 @@ export async function POST(request: NextRequest) {
       403
     );
   }
+  // Lolos dari cabang di atas berarti empat digitnya cocok, jadi yang mengetik
+  // memang pemiliknya. Salah ketik sebelumnya tidak boleh ikut terbawa dan
+  // memakan jatah penukaran dua kelas hadiah berikutnya.
+  lupakan(kode);
+
   if (hasil.status === 'email-lain') {
     return bad(
       'Nomor sertifikat ini sudah ditukarkan dengan email lain. Kalau ini milik Anda, hubungi panitia lewat WhatsApp.',
       409
+    );
+  }
+
+  // Hanya pada penukaran yang benar-benar baru: tanpa ini, peserta yang menekan
+  // tombolnya dua kali mengirim kabar yang sama dua kali ke nomor admin.
+  // Best-effort seperti notifikasi lain di app ini, karena haknya sudah tercatat
+  // di sheet dan kegagalan mengabari tidak boleh jadi kegagalan penukaran.
+  if (!hasil.registrant.paid && !hasil.sudahPernah) {
+    sendFonnteMessage(pesanKlaimBelumLunas(hasil.registrant, course.title, email)).catch((err) =>
+      console.error('Gagal mengabari admin soal klaim dari peserta belum lunas:', err)
     );
   }
 
