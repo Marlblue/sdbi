@@ -19,6 +19,31 @@ export const DEFAULT_MAX_LENGTH = 120;
 export const EMAIL_MAX_LENGTH = 254;
 
 /**
+ * Bentuk alamat email yang diterima setiap formulir di app ini.
+ *
+ * Dikumpulkan di sini karena sebelumnya ditulis ulang di EMPAT tempat dengan
+ * dua pola yang berbeda: checkout, tombol beli, formulir konsultasi STS, dan
+ * penukaran hadiah bootcamp. Bedanya halus dan justru itu masalahnya, karena
+ * dua di antaranya adalah sisi klien dan sisi server dari satu formulir yang
+ * sama: pola yang lebih longgar di server berarti tombol belinya menolak
+ * alamat yang sebenarnya diterima, atau sebaliknya.
+ *
+ * Yang dipakai adalah pola paling ketat dari keempatnya, yang meminta ekor
+ * domain minimal dua huruf. Tidak ada TLD satu huruf, jadi tidak ada alamat
+ * sah yang hilang karenanya.
+ *
+ * Sengaja tidak mencoba menegakkan RFC 5322: validasi email yang benar-benar
+ * lengkap tidak mungkin lewat regex, dan yang menentukan alamatnya sungguhan
+ * atau bukan tetap email yang dikirim ke sana.
+ */
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Apakah `value` berbentuk alamat email. Dipangkas dulu di pemanggil. */
+export function isEmail(value: string): boolean {
+  return EMAIL_PATTERN.test(value);
+}
+
+/**
  * Nilai form yang sudah dipangkas dan dibatasi panjangnya, atau string kosong
  * kalau yang datang bukan teks.
  */

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
+import { isEmail } from '../lib/formInput';
 
 declare global {
   interface Window {
@@ -26,7 +27,6 @@ const SNAP_SRC =
 
 const MIDTRANS_CLIENT_KEY = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? '';
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^(\+62|62|0)8[0-9]{7,11}$/;
 const FETCH_TIMEOUT_MS = 15_000;
 const SNAP_STUCK_TIMEOUT_MS = 20_000;
@@ -119,7 +119,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
   const [error, setError] = useState<string | null>(null);
 
   const nameValid = name.trim().length >= 2;
-  const emailValid = EMAIL_REGEX.test(email.trim());
+  const emailValid = isEmail(email.trim());
   const phoneValid = PHONE_REGEX.test(phone.trim().replace(/[\s-]/g, ''));
   const formValid = nameValid && emailValid && phoneValid;
 

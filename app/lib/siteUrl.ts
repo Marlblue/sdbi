@@ -15,6 +15,25 @@ export function siteBase(): string {
 }
 
 /**
+ * Alamat yang dipakai kalau NEXT_PUBLIC_SITE_URL belum terisi.
+ *
+ * Ada karena sebagian pemanggil TIDAK boleh menghasilkan tautan kosong: tautan
+ * "lanjutkan pembayaran" di email dan alamat balik Snap sama-sama diklik orang
+ * di luar aplikasi, dan `/pesanan/xxx` tanpa domain di depannya bukan tautan
+ * yang bisa dibuka dari inbox.
+ *
+ * Yang TIDAK memakainya adalah pemanggil yang justru perlu tahu alamatnya belum
+ * benar: lampiran QR Fonnte lebih baik sengaja tidak dikirim daripada dikirim
+ * menunjuk localhost. Lihat isPublicBase().
+ */
+export const SITE_URL_BAWAAN = 'https://sekolahdigitalbisnis.com';
+
+/** siteBase(), tapi tidak pernah kosong. */
+export function siteBaseAtauBawaan(): string {
+  return siteBase() || SITE_URL_BAWAAN;
+}
+
+/**
  * Apakah `base` bisa dijangkau server Fonnte.
  *
  * Fonnte mengunduh sendiri URL gambar dari servernya, jadi alamat yang cuma

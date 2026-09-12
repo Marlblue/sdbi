@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   DEFAULT_MAX_LENGTH,
+  isEmail,
   oneLine,
   readField,
   sheetSafe,
@@ -81,5 +82,36 @@ describe('oneLine', () => {
 
   it('membiarkan teks satu baris apa adanya', () => {
     assert.equal(oneLine('Toko Maju Jaya'), 'Toko Maju Jaya');
+  });
+});
+
+/**
+ * Satu pola untuk seluruh formulir. Sebelumnya ditulis ulang di empat tempat
+ * dengan dua varian, dua di antaranya sisi klien dan sisi server dari formulir
+ * yang sama, sehingga tombol beli bisa menolak alamat yang diterima server.
+ */
+describe('isEmail', () => {
+  it('menerima bentuk alamat yang wajar', () => {
+    for (const value of [
+      'orang@contoh.com',
+      'nama.belakang+tag@sub.contoh.co.id',
+      'a@b.id',
+    ]) {
+      assert.equal(isEmail(value), true, `seharusnya diterima: "${value}"`);
+    }
+  });
+
+  it('menolak yang jelas bukan alamat', () => {
+    for (const value of ['', 'orang', 'orang@', '@contoh.com', 'orang contoh@x.com', 'orang@contoh']) {
+      assert.equal(isEmail(value), false, `seharusnya ditolak: "${value}"`);
+    }
+  });
+
+  /**
+   * Ekor domain minimal dua huruf, bagian paling ketat dari keempat pola lama.
+   * Tidak ada TLD satu huruf, jadi tidak ada alamat sah yang hilang.
+   */
+  it('menolak ekor domain satu huruf', () => {
+    assert.equal(isEmail('orang@contoh.c'), false);
   });
 });

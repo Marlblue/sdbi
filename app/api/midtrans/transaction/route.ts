@@ -4,6 +4,8 @@ import { attachSnapPaymentDetails, createOrder, updateOrderStatus } from '../../
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { buildOrderId } from '../../../lib/orderId';
 import { buildPaymentWindow } from '../../../lib/paymentWindow';
+import { siteBaseAtauBawaan } from '../../../lib/siteUrl';
+import { isEmail } from '../../../lib/formInput';
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
@@ -33,7 +35,6 @@ const SNAP_API_URL = IS_PRODUCTION
 // (fixed: the caveat on /pesanan/[orderId]).
 const PAYMENT_EXPIRY_HOURS = 24;
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^(\+62|62|0)8[0-9]{7,11}$/;
 
 export async function POST(request: NextRequest) {
@@ -69,7 +70,7 @@ export async function POST(request: NextRequest) {
   }
 
   const email = typeof body.email === 'string' ? body.email.trim() : '';
-  if (!EMAIL_REGEX.test(email)) {
+  if (!isEmail(email)) {
     return NextResponse.json({ error: 'Email tidak valid.' }, { status: 400 });
   }
 
@@ -132,7 +133,10 @@ export async function POST(request: NextRequest) {
           duration: PAYMENT_EXPIRY_HOURS,
         },
         callbacks: {
-          finish: `https://sekolahdigitalbisnis.com/pesanan/${orderId}`,
+          // Lewat siteBaseAtauBawaan(), bukan domain yang ditulis literal di
+          // sini: dengan literal, checkout di sandbox melempar pembeli uji ke
+          // halaman pesanan PRODUKSI, yang tentu saja tidak mengenal order itu.
+          finish: `${siteBaseAtauBawaan()}/pesanan/${orderId}`,
         },
       }),
     });

@@ -6,7 +6,7 @@ import { catatGagal, lupakan, terkunci } from '../../lib/klaimPercobaan';
 import { claimGift, type Registrant } from '../../lib/bootcampSheet';
 import { grantDriveAccess } from '../../lib/googleDrive';
 import { sendFonnteMessage } from '../../lib/fonnte';
-import { oneLine } from '../../lib/formInput';
+import { isEmail, oneLine } from '../../lib/formInput';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 
 /**
@@ -29,9 +29,6 @@ import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 
 const RATE_LIMIT = 8;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-
-/** Cukup ketat untuk menolak salah ketik, cukup longgar untuk alamat yang sah. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function bad(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
@@ -98,7 +95,7 @@ export async function POST(request: NextRequest) {
   }
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-  if (!EMAIL_PATTERN.test(email)) {
+  if (!isEmail(email)) {
     return bad('Masukkan alamat email yang benar.');
   }
 

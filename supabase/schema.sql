@@ -31,7 +31,10 @@ create table if not exists orders (
   pending_notified_at timestamptz
 );
 
-create index if not exists orders_access_token_idx on orders (access_token);
+-- Tidak ada index terpisah untuk `access_token`: deklarasi `unique` di atas
+-- sudah membuatkan satu, dan itu yang melayani getOrderByAccessToken(). Yang
+-- pernah berdiri di sini (orders_access_token_idx) dibuang di 0008 karena cuma
+-- menggandakan index yang sama dan ikut dipelihara tiap insert.
 create index if not exists orders_expiry_revoke_idx
   on orders (access_expires_at)
   where status = 'paid' and drive_access_revoked = false;

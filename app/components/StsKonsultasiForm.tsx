@@ -7,6 +7,7 @@ import {
   STS_UKURAN_PERUSAHAAN,
   type StsPilihan,
 } from '../lib/stsLanding';
+import { isEmail } from '../lib/formInput';
 
 interface Isian {
   nama: string;
@@ -58,8 +59,6 @@ const ID: Record<Kolom, string> = {
   solusiLainnya: 'sts-solusi-lainnya',
   kebutuhan: 'sts-kebutuhan',
 };
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Sama dengan pemeriksaan di app/api/midtrans/transaction: 08xx, 628xx, atau +628xx. */
 const WHATSAPP_REGEX = /^(\+62|62|0)8[0-9]{7,11}$/;
@@ -184,7 +183,7 @@ export default function StsKonsultasiForm() {
     if (!WHATSAPP_REGEX.test(isian.whatsapp.replace(/\s/g, ''))) {
       hasil.whatsapp = 'Nomor belum benar. Contoh: 081234567890.';
     }
-    if (!EMAIL_REGEX.test(isian.email.trim())) hasil.email = 'Format email belum benar.';
+    if (!isEmail(isian.email.trim())) hasil.email = 'Format email belum benar.';
     if (!isian.perusahaan.trim()) hasil.perusahaan = 'Nama perusahaan wajib diisi.';
     if (!isian.ukuran) hasil.ukuran = 'Pilih ukuran perusahaan.';
     if (!isian.industri) hasil.industri = 'Pilih industri.';
