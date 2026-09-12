@@ -37,40 +37,54 @@ function shape(
   opts: { jwt?: boolean; prefix?: string; base64Json?: boolean; secret?: boolean | number } = {}
 ) {
   const raw = process.env[name];
-  if (!raw) return { set: false, problem: 'tidak di-set (atau nama variabelnya salah tulis)' };
+  if (!raw) {
+    return { set: false, problems: ['tidak di-set (atau nama variabelnya salah tulis)'] };
+  }
 
   const out: Record<string, unknown> = { set: true, length: raw.length };
+
+  // Dikumpulkan, bukan ditimpa. Versi sebelumnya menugaskan `out.problem` di
+  // sembilan tempat berbeda, jadi variabel yang punya dua masalah hanya
+  // melaporkan yang kebetulan diperiksa terakhir: nilai yang terpotong DAN
+  // berspasi cuma mengaku berspasi, lalu orang membetulkan spasinya dan
+  // bertanya-tanya kenapa masih gagal. Alat ini ada persis untuk menyebutkan
+  // apa yang salah, jadi ia harus bisa menyebutkan semuanya sekaligus.
+  const problems: string[] = [];
 
   // Rahasia yang bentuknya sempurna tapi isinya tebakan tetap lolos semua
   // pemeriksaan lain di berkas ini. Panjang dan ragam karakternya dilaporkan
   // tanpa pernah menyebut nilainya. Lihat adminKey.ts.
   if (opts.secret) {
     const lemah = secretWeakness(raw, typeof opts.secret === 'number' ? opts.secret : undefined);
-    if (lemah) out.problem = `rahasianya lemah: ${lemah}`;
+    if (lemah) problems.push(`rahasianya lemah: ${lemah}`);
   }
 
-  if (raw !== raw.trim()) out.problem = 'ada spasi/baris baru di awal atau akhir';
+  if (raw !== raw.trim()) problems.push('ada spasi/baris baru di awal atau akhir');
 
   if (opts.jwt) {
     const parts = raw.split('.').length;
     out.jwtParts = parts;
     if (parts !== 3) {
-      out.problem = `JWT harus 3 bagian dipisah titik, ini ${parts}: nilainya terpotong`;
+      problems.push(`JWT harus 3 bagian dipisah titik, ini ${parts}: nilainya terpotong`);
     }
   }
   if (opts.prefix) {
     out.prefix = raw.slice(0, opts.prefix.length);
-    if (!raw.startsWith(opts.prefix)) out.problem = `harusnya diawali "${opts.prefix}"`;
+    if (!raw.startsWith(opts.prefix)) problems.push(`harusnya diawali "${opts.prefix}"`);
   }
   if (opts.base64Json) {
     try {
       const parsed = JSON.parse(Buffer.from(raw, 'base64').toString('utf-8'));
       out.clientEmail = parsed.client_email ?? '(tidak ada field client_email)';
       out.hasPrivateKey = Boolean(parsed.private_key);
+      if (!parsed.client_email) problems.push('JSON-nya tidak punya field client_email');
+      if (!parsed.private_key) problems.push('JSON-nya tidak punya field private_key');
     } catch {
-      out.problem = 'tidak bisa di-decode base64 menjadi JSON, kemungkinan terpotong';
+      problems.push('tidak bisa di-decode base64 menjadi JSON, kemungkinan terpotong');
     }
   }
+
+  if (problems.length > 0) out.problems = problems;
   return out;
 }
 
@@ -181,11 +195,28 @@ export async function GET(request: NextRequest) {
     BOOTCAMP_CHECKIN_KEY: shape('BOOTCAMP_CHECKIN_KEY', { secret: MIN_CHECKIN_KEY_LENGTH }),
     GOOGLE_SERVICE_ACCOUNT_KEY: shape('GOOGLE_SERVICE_ACCOUNT_KEY', { base64Json: true }),
     ADMIN_NOTIFICATION_EMAIL: shape('ADMIN_NOTIFICATION_EMAIL'),
+    // Enam di bawah ini sebelumnya tidak diperiksa sama sekali, dan justru
+    // itulah yang menyatukan mereka: kegagalannya paling sunyi.
+    //
+    // BOOTCAMP_SHEET_ID kosong mematikan seluruh jalur bootcamp. FONNTE_TOKEN
+    // kosong membuat blast tiket berhenti, dan FONNTE_TARGET kosong mengirim
+    // nama serta nomor tiap calon pembeli ke nomor bawaan yang tertulis di
+    // kode. RESEND_FROM_EMAIL kosong memakai pengirim onboarding@resend.dev,
+    // yang sampai tapi rawan mendarat di spam, dan email itulah satu-satunya
+    // cara pembeli menerima tautan aksesnya. SANITY_REVALIDATE_SECRET kosong
+    // membuat artikel baru tidak pernah muncul sampai deploy berikutnya.
+    BOOTCAMP_SHEET_ID: shape('BOOTCAMP_SHEET_ID'),
+    FONNTE_TOKEN: shape('FONNTE_TOKEN'),
+    FONNTE_TARGET: shape('FONNTE_TARGET'),
+    RESEND_FROM_EMAIL: shape('RESEND_FROM_EMAIL'),
+    SANITY_REVALIDATE_SECRET: shape('SANITY_REVALIDATE_SECRET', { secret: true }),
   };
 
   const sheets = {
     GOOGLE_SHEET_WEBHOOK_URL: await webhook('GOOGLE_SHEET_WEBHOOK_URL'),
     BOOTCAMP_SHEET_WEBHOOK_URL: await webhook('BOOTCAMP_SHEET_WEBHOOK_URL'),
+    // Merek lain, sheet lain, dan sama-sama menerima lead dari formulir publik.
+    STS_SHEET_WEBHOOK_URL: await webhook('STS_SHEET_WEBHOOK_URL'),
   };
 
   // A value can be perfectly shaped and still be the wrong credential, so hit

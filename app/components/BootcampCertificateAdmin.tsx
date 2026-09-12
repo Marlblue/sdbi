@@ -35,7 +35,7 @@ export default function BootcampCertificateAdmin() {
   } = usePanelBlast({ endpoint: '/api/bootcamp-sertifikat', namaKiriman: 'sertifikat' });
   const [dasar, setDasar] = useState<Dasar>('hadir');
 
-  if (!keyReady) return <GerbangKunciPanel />;
+  if (!keyReady) return <GerbangKunciPanel endpoint="/api/bootcamp-sertifikat" />;
 
   const lunas = registrants.filter((entry) => entry.paid);
   const hadir = registrants.filter((entry) => entry.waktuCheckin);

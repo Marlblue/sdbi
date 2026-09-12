@@ -28,7 +28,7 @@ export default function BootcampTicketAdmin() {
     kirimBertahap,
   } = usePanelBlast({ endpoint: '/api/bootcamp-tiket', namaKiriman: 'tiket' });
 
-  if (!keyReady) return <GerbangKunciPanel />;
+  if (!keyReady) return <GerbangKunciPanel endpoint="/api/bootcamp-tiket" />;
 
   const lunas = registrants.filter((entry) => entry.paid);
   const berkode = lunas.filter((entry) => entry.kodeTiket);

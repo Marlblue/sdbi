@@ -99,6 +99,19 @@ export async function tanganiPanelBlast(
     return NextResponse.json({ ok: false, error: 'Kunci admin salah.' }, { status: 401 });
   }
 
+  // Gerbang kunci di panel memanggil ini tanpa aksi apa pun, hanya untuk
+  // memastikan kuncinya benar sebelum disimpan di browser panitia. Dijawab di
+  // sini, sebelum menyentuh spreadsheet: yang ditanyakan cuma kunci, dan
+  // 'daftar' akan membaca rentang penuh A1:BZ demi satu jawaban ya atau tidak.
+  //
+  // Mengikuti `periksaKunci` yang sudah lama ada di /api/bootcamp-checkin.
+  // Tanpa ini, panel menyimpan apa pun yang diketik, lalu poll berikutnya
+  // dijawab 401 dan kunci itu dibuang diam-diam: yang salah ketik kembali ke
+  // layar gerbang tanpa satu kata pun soal apa yang terjadi.
+  if (body.periksaKunci === true) {
+    return NextResponse.json({ ok: true, status: 'kunci-ok' });
+  }
+
   const aksi = typeof body.aksi === 'string' ? body.aksi : '';
 
   try {

@@ -328,17 +328,51 @@ export function usePanelBlast(opsi: {
   };
 }
 
-/** Layar gerbang kunci, sama persis untuk kedua panel. */
-export function GerbangKunciPanel() {
+/**
+ * Layar gerbang kunci, sama persis untuk kedua panel.
+ *
+ * Kuncinya diperiksa ke server DULU, baru disimpan. Versi sebelumnya menyimpan
+ * apa pun yang diketik, dan yang memberitahu bahwa kuncinya salah adalah poll
+ * empat detik kemudian yang dijawab 401, yang lalu membuang kunci itu diam-diam
+ * dan mengembalikan layar ini. Buat panitia yang salah ketik satu huruf, itu
+ * terbaca sebagai tombol Masuk yang tidak melakukan apa-apa.
+ */
+export function GerbangKunciPanel({ endpoint }: { endpoint: string }) {
   const [keyInput, setKeyInput] = useState('');
+  const [memeriksa, setMemeriksa] = useState(false);
+  const [galat, setGalat] = useState<string | null>(null);
 
   return (
     <form
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
         const value = keyInput.trim();
-        if (!value) return;
-        writeStoredKey(KUNCI_PANEL_ADMIN, value);
+        if (!value || memeriksa) return;
+
+        setMemeriksa(true);
+        setGalat(null);
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ periksaKunci: true, kunci: value }),
+          });
+          if (response.ok) {
+            writeStoredKey(KUNCI_PANEL_ADMIN, value);
+            return;
+          }
+          setGalat(
+            response.status === 401
+              ? 'Kunci admin salah.'
+              : 'Server tidak bisa memeriksa kunci. Coba lagi sebentar lagi.'
+          );
+        } catch {
+          setGalat('Tidak ada koneksi ke server.');
+        } finally {
+          // Komponen ini hilang dari layar begitu kuncinya benar, jadi
+          // penyetelan state setelah itu tidak pernah sampai ke mana-mana.
+          setMemeriksa(false);
+        }
       }}
       className="bg-white rounded-2xl border border-[#01072b]/15 shadow-sm p-6 md:p-8 max-w-md"
     >
@@ -349,16 +383,26 @@ export function GerbangKunciPanel() {
       <input
         type="password"
         value={keyInput}
-        onChange={(event) => setKeyInput(event.target.value)}
+        onChange={(event) => {
+          setKeyInput(event.target.value);
+          setGalat(null);
+        }}
         autoComplete="off"
         placeholder="Kunci admin"
-        className="w-full border border-[#CBD5E1] rounded-lg px-4 py-3 text-base mb-4 focus:outline-none focus:border-[#01072b]"
+        disabled={memeriksa}
+        className="w-full border border-[#CBD5E1] rounded-lg px-4 py-3 text-base mb-4 focus:outline-none focus:border-[#01072b] disabled:opacity-60"
       />
+      {galat && (
+        <p role="alert" className="text-sm leading-5 text-[#b3261e] -mt-2 mb-4">
+          {galat}
+        </p>
+      )}
       <button
         type="submit"
-        className="w-full bg-[#01072b] text-white font-semibold py-3.5 rounded-lg hover:bg-[#01072b]/90 transition-colors"
+        disabled={memeriksa || !keyInput.trim()}
+        className="w-full bg-[#01072b] text-white font-semibold py-3.5 rounded-lg hover:bg-[#01072b]/90 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        Masuk
+        {memeriksa ? 'Memeriksa...' : 'Masuk'}
       </button>
     </form>
   );
