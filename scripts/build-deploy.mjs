@@ -4,9 +4,17 @@
 // run `next build` itself.
 //
 // Before extracting the zip into the app root, delete the `node_modules`
-// symlink cPanel creates there (it points into the Node virtualenv, so
-// extracting over it writes the bundle into the wrong place) and leave
-// `.htaccess` alone: Passenger needs it.
+// symlink cPanel creates there: it points into the Node virtualenv, so
+// extracting over it writes the bundle into the wrong place.
+//
+// `.htaccess` bukan urusan app root, walau catatan di sini pernah menyuruh
+// membiarkannya. Pada aplikasi Node cPanel berkas itu duduk di DOCUMENT ROOT
+// domainnya, dan di sanalah cPanel menulis `SetEnv` yang jadi satu-satunya
+// jalan env var sampai ke proses Node (lihat blok CRON_SECRET di .env.example).
+// App root produksi memang tidak memuatnya, dan bundel ini juga tidak, jadi
+// rsync di deploy.yml yang memakai `--delete` akan menghapusnya kalau suatu
+// saat ada yang menaruhnya di sana. Kalau nanti benar-benar dibutuhkan di app
+// root, tambahkan `--exclude='.htaccess'` di workflow itu juga.
 
 import { execSync, spawn } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'

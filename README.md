@@ -152,13 +152,28 @@ dibangun di Windows membawa binary native yang salah.
   harus lewat GitHub Actions Variables/Secrets.
 - **`supabase/schema.sql` harus memuat hasil akhir seluruh migration.** Kalau tertinggal,
   project baru lahir dengan skema lebih tua dan fiturnya mati diam-diam, tanpa crash.
-- **`.env` di server tidak ikut ter-overwrite** saat deploy (di-exclude dari rsync).
-  `GOOGLE_SERVICE_ACCOUNT_KEY` hanya ada di sana, tidak pernah masuk repo.
+- **Rahasia produksi hidup di panel env cPanel, bukan di `.env`.** Ketujuh belas
+  variabel sisi server (termasuk `GOOGLE_SERVICE_ACCOUNT_KEY`) di-set di Setup Node.js
+  App, dan Passenger menyuntikkannya ke proses sebelum Node hidup. `.env` di app root
+  memang dikecualikan dari rsync sehingga selamat melewati deploy, tapi isinya tidak
+  pernah terbaca: `@next/env` melewati kunci yang sudah ada di `process.env`, jadi nilai
+  panel selalu menang. Yang ada di sana sekarang cuma salinan kedua kunci service
+  account yang menganggur, dan salinan kedua kunci yang sama adalah jebakan saat
+  kuncinya diputar. Pembagian lengkap ketiga tempat penyimpanan ada di kepala
+  [`.env.example`](.env.example).
 - **Rate limiter bersifat per-instance dan hanya di memori**: cukup untuk meredam spam
   biasa, bukan pengganti store bersama kalau suatu saat butuh tahan gelombang bot.
   Identitas pemanggilnya diambil dari ruas terakhir `x-forwarded-for`, dan itu cuma benar
-  kalau di depan app hanya ada satu hop yang menambahkan ruas. `/api/diag/config`
-  melaporkan rantai aslinya, jadi asumsi itu bisa dipastikan alih-alih ditebak.
+  kalau di depan app hanya ada satu hop yang menambahkan ruas. **Sudah diperiksa, dan
+  asumsinya benar**: dipanggil dari jaringan luar, `/api/diag/config` menjawab `ruas: 1`
+  dengan alamat publik, jadi yang dihitung limiter memang pengunjung, bukan proxy.
+  Yang membuatnya konklusif ada dua: satu ruas berarti ruas pertama dan terakhir adalah
+  nilai yang sama, dan alamat publik (bukan `10.x` atau `172.16-31.x`) berarti yang
+  terbaca bukan hop internal. Berlaku selama susunan di depan app tidak berubah:
+  memasang CDN atau cache di depannya membuat ruasnya jadi dua dan membalik kesimpulan
+  ini tanpa tanda apa pun dari luar, jadi periksa ulang dengan endpoint yang sama.
+  Panggil dari LUAR, bukan dari dalam server: permintaan dari host ke domainnya sendiri
+  belum tentu melewati pintu depan yang sama, jadi jawabannya bisa meyakinkan dan keliru.
 - **Kekuatan kunci tidak dijaga apa pun selain nilainya sendiri.** Semua rahasia
   dibandingkan konstan-waktu, jadi tidak ada yang bisa dikorek lewat waktu
   balasan, tapi kunci yang isinya tebakan tetap lolos setiap pemeriksaan lain.
