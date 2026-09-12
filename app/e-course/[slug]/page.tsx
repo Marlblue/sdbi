@@ -17,6 +17,7 @@ import {
   discountPercent,
   hadiahBootcampTersedia,
 } from "../../lib/courses";
+import { whatsappHref } from "../../lib/support";
 
 export async function generateStaticParams() {
   return getAllCourses().map((course) => ({ slug: course.slug }));
@@ -96,9 +97,7 @@ export default async function CourseDetailPage({
       : "File PDF yang bisa Anda baca begitu pembayaran dikonfirmasi.";
   const discount = discountPercent(course.price, course.originalPrice);
   const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
-  const whatsappHref = `https://wa.me/6285211436032?text=${encodeURIComponent(
-    `Halo, saya tertarik dengan kelas "${course.title}"`
-  )}`;
+  const hrefWhatsapp = whatsappHref(`Halo, saya tertarik dengan kelas "${course.title}"`);
 
   return (
     <>
@@ -244,7 +243,7 @@ export default async function CourseDetailPage({
                   </div>
                 ) : (
                   <Link
-                    href={whatsappHref}
+                    href={hrefWhatsapp}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block w-full text-center bg-[#F5821F] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition-all mb-6 shadow-md"
@@ -459,7 +458,7 @@ export default async function CourseDetailPage({
                 </Link>
               ) : (
                 <Link
-                  href={whatsappHref}
+                  href={hrefWhatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="relative z-10 inline-block bg-[#F5821F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F]/90 transition-all duration-300 text-sm shadow-sm"

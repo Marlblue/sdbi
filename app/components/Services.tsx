@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import AnimateOnScroll from './AnimateOnScroll';
+import { SUPPORT_WHATSAPP_URL } from '../lib/support';
 
 interface ServicesProps {
   showHeading?: boolean;
@@ -141,7 +142,7 @@ export default function Services({
 
                   {/* CTA */}
                   <Link
-                    href="https://wa.me/6285211436032"
+                    href={SUPPORT_WHATSAPP_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="bg-[#25D366] hover:bg-[#20BD5A] text-white text-center py-2 sm:py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-colors w-full"

@@ -5,6 +5,7 @@ import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import CourseCatalog from "../components/CourseCatalog";
 import { getAllCourses } from "../lib/courses";
+import { SUPPORT_WHATSAPP_URL } from "../lib/support";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/e-course" },
@@ -99,7 +100,7 @@ export default function ECoursePage() {
                   Konsultasikan kebutuhan bisnis Anda dengan tim kurikulum kami secara gratis.
                 </p>
                 <Link
-                  href="https://wa.me/6285211436032"
+                  href={SUPPORT_WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 bg-[#F5821F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition-all duration-200 text-sm shadow-md"

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Counter from './Counter';
 import HeroImageSlider from './HeroImageSlider';
+import { SUPPORT_WHATSAPP_URL } from '../lib/support';
 
 export default function Hero() {
   const [sparkInView, setSparkInView] = useState(false);
@@ -174,7 +175,7 @@ export default function Hero() {
               style={{ animationDelay: '0.45s' }}
             >
               <Link
-                href="https://wa.me/6285211436032"
+                href={SUPPORT_WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 // flex-1 + a shared basis makes both buttons the same width:

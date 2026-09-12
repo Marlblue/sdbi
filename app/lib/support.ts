@@ -7,9 +7,29 @@
  */
 export const SUPPORT_WHATSAPP_NUMBER = '6285211436032';
 
+/**
+ * Tautan polos, tanpa pesan yang sudah terisi.
+ *
+ * Ada di samping whatsappHref() karena sebagian besar tautan di situs ini
+ * memang tidak membawa pesan apa pun, dan memaksanya lewat whatsappHref('')
+ * akan menempelkan `?text=` kosong ke setiap tombol Hubungi Kami.
+ */
+export const SUPPORT_WHATSAPP_URL = `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}`;
+
+/**
+ * Nomor yang sama dalam bentuk yang dibaca manusia, untuk halaman yang
+ * mencetaknya sebagai teks (footer, halaman kontak, halaman kebijakan).
+ *
+ * Dikumpulkan di sini karena inilah setengah yang paling mudah tertinggal:
+ * mengganti nomor tanpa ini memperbarui semua tautannya dan meninggalkan lima
+ * tempat yang tetap MENAMPILKAN nomor lama, dan yang dibaca orang sebelum
+ * menelepon adalah yang tercetak, bukan yang ada di balik tautan.
+ */
+export const SUPPORT_WHATSAPP_DISPLAY = '+62 852-1143-6032';
+
 /** WhatsApp deep link with the message the buyer will send pre-filled. */
 export function whatsappHref(message: string): string {
-  return `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  return `${SUPPORT_WHATSAPP_URL}?text=${encodeURIComponent(message)}`;
 }
 
 /**

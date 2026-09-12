@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { SUPPORT_WHATSAPP_URL } from '../lib/support';
 
 interface NavbarProps {
   className?: string;
@@ -147,7 +148,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
             </div>
 
             <Link
-              href="https://wa.me/6285211436032"
+              href={SUPPORT_WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="animate-cta-pulse bg-[#0A1E3F] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-[#0A1E3F]/90 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-sm shadow-md whitespace-nowrap ml-4"
@@ -217,7 +218,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
 
               <div className="pt-6">
                 <Link
-                  href="https://wa.me/6285211436032"
+                  href={SUPPORT_WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="animate-cta-pulse block bg-[#0A1E3F] text-white px-6 py-3.5 rounded-xl font-medium text-center hover:bg-[#0A1E3F]/90 transition-colors text-sm shadow-md"

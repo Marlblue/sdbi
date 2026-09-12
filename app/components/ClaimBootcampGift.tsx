@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { whatsappHref } from '../lib/support';
 
 /**
  * Formulir penukaran hadiah bootcamp, dipasang di kartu pembelian halaman
@@ -22,9 +23,7 @@ import { useEffect, useRef, useState } from 'react';
  * memisahkan dua alur ini dengan jelas.
  */
 
-const WHATSAPP_PANITIA =
-  'https://wa.me/6285211436032?text=' +
-  encodeURIComponent('Halo, saya butuh bantuan menukarkan hadiah bootcamp saya.');
+const WHATSAPP_PANITIA = whatsappHref('Halo, saya butuh bantuan menukarkan hadiah bootcamp saya.');
 
 type Keadaan =
   | { tahap: 'diam' }

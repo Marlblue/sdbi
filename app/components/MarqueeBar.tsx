@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SUPPORT_WHATSAPP_URL } from '../lib/support';
 
 interface MarqueeItem {
   text: string;
@@ -16,27 +17,27 @@ interface MarqueeBarProps {
 const defaultItems: MarqueeItem[] = [
   {
     text: 'Free Business Consultation',
-    cta: { label: 'Konsultasi Sekarang', href: 'https://wa.me/6285211436032' },
+    cta: { label: 'Konsultasi Sekarang', href: SUPPORT_WHATSAPP_URL },
   },
   {
     text: 'Social Media Specialist Academy',
-    cta: { label: 'Hubungi Kami', href: 'https://wa.me/6285211436032' },
+    cta: { label: 'Hubungi Kami', href: SUPPORT_WHATSAPP_URL },
   },
   {
     text: 'Corporate Training',
-    cta: { label: 'Hubungi Kami', href: 'https://wa.me/6285211436032' },
+    cta: { label: 'Hubungi Kami', href: SUPPORT_WHATSAPP_URL },
   },
   {
     text: 'Business Speaker',
-    cta: { label: 'Hubungi Kami', href: 'https://wa.me/6285211436032' },
+    cta: { label: 'Hubungi Kami', href: SUPPORT_WHATSAPP_URL },
   },
   {
     text: 'Digital Marketing Workshop',
-    cta: { label: 'Hubungi Kami', href: 'https://wa.me/6285211436032' },
+    cta: { label: 'Hubungi Kami', href: SUPPORT_WHATSAPP_URL },
   },
   {
     text: 'Business Seminar',
-    cta: { label: 'Hubungi Kami', href: 'https://wa.me/6285211436032' },
+    cta: { label: 'Hubungi Kami', href: SUPPORT_WHATSAPP_URL },
   },
 ];
 

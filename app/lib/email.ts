@@ -1,10 +1,11 @@
 import { Resend } from 'resend';
-import { escapeHtml } from './support';
-import { siteBaseAtauBawaan } from './siteUrl';
+// Ekstensi .ts, alasan yang sama seperti di fonnte.ts: berkas ini bisa ikut
+// tertarik ke dalam `pnpm test` lewat modul yang mengimpornya.
+import { escapeHtml, SUPPORT_WHATSAPP_URL } from './support.ts';
+import { siteBaseAtauBawaan } from './siteUrl.ts';
 
 const SITE_URL = siteBaseAtauBawaan();
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'SDBI E-Course <onboarding@resend.dev>';
-const WHATSAPP_SUPPORT_URL = 'https://wa.me/6285211436032';
 
 export async function sendCourseAccessEmail({
   to,
@@ -49,7 +50,7 @@ export async function sendCourseAccessEmail({
         </p>
         <p style="font-size:12px; color:#6B7280;">Jika tombol tidak berfungsi, salin tautan berikut ke browser Anda:<br />${accessUrl}</p>
         <hr style="border:none; border-top:1px solid #eee; margin:24px 0;" />
-        <p style="font-size:13px; color:#6B7280;">Ada kendala mengakses ${noun}? Hubungi kami via WhatsApp: <a href="${WHATSAPP_SUPPORT_URL}">${WHATSAPP_SUPPORT_URL}</a></p>
+        <p style="font-size:13px; color:#6B7280;">Ada kendala mengakses ${noun}? Hubungi kami via WhatsApp: <a href="${SUPPORT_WHATSAPP_URL}">${SUPPORT_WHATSAPP_URL}</a></p>
       </div>
     `,
   });
@@ -171,7 +172,7 @@ export async function sendPendingPaymentEmail({
         <p style="font-size:12px; color:#6B7280;">Jika tombol tidak berfungsi, salin tautan berikut ke browser Anda:<br />${orderUrl}</p>
         <p style="font-size:12px; color:#6B7280;">Sudah membayar? Abaikan email ini, karena akses materi akan dikirim otomatis setelah pembayaran terkonfirmasi.</p>
         <hr style="border:none; border-top:1px solid #eee; margin:24px 0;" />
-        <p style="font-size:13px; color:#6B7280;">Butuh bantuan? Hubungi kami via WhatsApp: <a href="${WHATSAPP_SUPPORT_URL}">${WHATSAPP_SUPPORT_URL}</a></p>
+        <p style="font-size:13px; color:#6B7280;">Butuh bantuan? Hubungi kami via WhatsApp: <a href="${SUPPORT_WHATSAPP_URL}">${SUPPORT_WHATSAPP_URL}</a></p>
       </div>
     `,
   });

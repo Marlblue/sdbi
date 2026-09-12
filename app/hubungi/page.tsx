@@ -5,6 +5,7 @@ import StickyHeader from "../components/StickyHeader";
 import CTAForm from "../components/CTAForm";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
+import { SUPPORT_WHATSAPP_URL, SUPPORT_WHATSAPP_DISPLAY } from "../lib/support";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/hubungi" },
@@ -30,8 +31,8 @@ export const metadata: Metadata = {
 const contactPoints = [
   {
     label: "WhatsApp",
-    value: "+62 852-1143-6032",
-    href: "https://wa.me/6285211436032",
+    value: SUPPORT_WHATSAPP_DISPLAY,
+    href: SUPPORT_WHATSAPP_URL,
     icon: "/svg/whatsapp-svgrepo-com.svg",
   },
   {

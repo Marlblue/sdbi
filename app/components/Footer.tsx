@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import ChatWidget from './ChatWidget';
+import { SUPPORT_WHATSAPP_DISPLAY } from '../lib/support';
 
 export default function Footer() {
   const layanan = [
@@ -96,7 +97,7 @@ export default function Footer() {
             <div className="space-y-5">
               <div>
                 <p className="font-semibold text-sm mb-1">WhatsApp</p>
-                <p className="text-gray-300 text-sm">+62 852-1143-6032</p>
+                <p className="text-gray-300 text-sm">{SUPPORT_WHATSAPP_DISPLAY}</p>
               </div>
               <div>
                 <p className="font-semibold text-sm mb-1">Email</p>

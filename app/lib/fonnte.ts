@@ -1,3 +1,8 @@
+// Ekstensi .ts ikut ditulis supaya berkas ini tetap bisa dimuat oleh type
+// stripping bawaan Node saat `pnpm test`, yang meresolusi impor relatif apa
+// adanya. Alasan yang sama seperti di sheetWebhook.ts dan courses.ts.
+import { SUPPORT_WHATSAPP_NUMBER } from './support.ts';
+
 /**
  * Nomor admin tujuan notifikasi lead dan pendaftaran.
  *
@@ -8,7 +13,7 @@
  * dan semuanya terlihat berjalan normal: persis kelas kegagalan senyap yang
  * jadi alasan /api/diag/config dibuat.
  */
-const FONNTE_TARGET = process.env.FONNTE_TARGET || '6285211436032';
+const FONNTE_TARGET = process.env.FONNTE_TARGET || SUPPORT_WHATSAPP_NUMBER;
 if (!process.env.FONNTE_TARGET) {
   console.error(
     `FONNTE_TARGET belum diset: notifikasi admin jatuh ke nomor bawaan ${FONNTE_TARGET}.`

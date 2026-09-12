@@ -1,7 +1,9 @@
+import { SUPPORT_WHATSAPP_URL } from '../lib/support';
+
 export default function ChatWidget() {
   return (
     <a
-      href="https://wa.me/6285211436032"
+      href={SUPPORT_WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
       className="whatsapp-float"

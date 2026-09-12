@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import StickyHeader from '../components/StickyHeader';
 import Footer from '../components/Footer';
 import HubungiServiceScroller from '../components/HubungiServiceScroller';
+import { SUPPORT_WHATSAPP_URL } from '../lib/support';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/contact-us' },
@@ -58,7 +59,7 @@ const socialLinks = [
   },
   {
     name: 'WhatsApp',
-    href: 'https://wa.me/6285211436032',
+    href: SUPPORT_WHATSAPP_URL,
     icon: (
       <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
         <path d="M12.04 2c-5.52 0-10 4.48-10 10 0 1.77.46 3.45 1.32 4.94L2 22l5.2-1.35a9.94 9.94 0 004.84 1.24h.01c5.52 0 10-4.48 10-10S17.56 2 12.04 2zm0 18.15h-.01c-1.51 0-2.98-.4-4.26-1.17l-.3-.18-3.09.8.83-3-.2-.32a8.13 8.13 0 01-1.25-4.31c0-4.49 3.66-8.15 8.16-8.15 2.18 0 4.22.85 5.76 2.39a8.09 8.09 0 012.39 5.76c0 4.49-3.66 8.18-8.03 8.18zm4.47-6.13c-.24-.12-1.44-.71-1.67-.79-.22-.08-.38-.12-.55.12-.16.24-.63.79-.77.95-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.43-1.35-1.67-.14-.24-.02-.37.11-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.42-.55-.42-.14-.01-.3-.01-.46-.01a.9.9 0 00-.65.3c-.22.24-.85.83-.85 2.02 0 1.19.87 2.34.99 2.5.12.16 1.71 2.61 4.14 3.66.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.44-.59 1.64-1.16.2-.57.2-1.06.14-1.16-.06-.11-.22-.17-.46-.29z" />
@@ -102,7 +103,7 @@ export default function HubungiPage() {
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-extrabold text-[#01072b]">Layanan Unggulan Kami</h3>
               <Link
-                href="https://wa.me/6285211436032"
+                href={SUPPORT_WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-1.5 bg-[#feba42] text-[#171f42] rounded-full font-bold text-[10px] shadow-sm hover:opacity-90 transition-opacity uppercase tracking-wider"
@@ -116,7 +117,7 @@ export default function HubungiPage() {
           {/* Main Buttons Section */}
           <section className="flex flex-col gap-3">
             <Link
-              href="https://wa.me/6285211436032"
+              href={SUPPORT_WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex items-center justify-between p-5 bg-[#01072b] text-white rounded-xl shadow-md border-2 border-[#feba42] active:scale-[0.98] transition-transform"
