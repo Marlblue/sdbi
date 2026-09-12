@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllArticles } from "./lib/articles";
+import { getArticleSitemapEntries } from "./lib/articles";
 import { courses } from "./lib/courses";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -88,7 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  const allArticles = await getAllArticles();
+  const allArticles = await getArticleSitemapEntries();
   const articleRoutes: MetadataRoute.Sitemap = allArticles.map((article) => ({
     url: `${baseUrl}/${article.slug}`,
     lastModified: new Date(article.date),

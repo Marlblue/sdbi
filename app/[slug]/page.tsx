@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { PortableText, type PortableTextComponents } from "@portabletext/react";
-import { getAllArticles, getArticleBySlug, formatTanggal, formatWaktuRelatif, getLatestArticles, type ArticleFaq } from "../lib/articles";
+import { getArticleSlugs, getArticleBySlug, formatTanggal, formatWaktuRelatif, getRelatedArticles, type ArticleFaq } from "../lib/articles";
 import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import TanggalArtikel from "../components/TanggalArtikel";
@@ -28,8 +28,7 @@ const portableTextComponents: PortableTextComponents = {
 };
 
 export async function generateStaticParams() {
-  const articles = await getAllArticles();
-  return articles.map((article) => ({ slug: article.slug }));
+  return (await getArticleSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -86,16 +85,10 @@ export default async function ArticlePage({
     notFound();
   }
 
-  const allArticles = await getAllArticles();
-  const related = allArticles
-    .filter((a) => a.slug !== article.slug)
-    .filter((a) => a.category === article.category)
-    .slice(0, 3);
-
-  const fallbackRelated =
-    related.length > 0
-      ? related
-      : (await getLatestArticles(4)).filter((a) => a.slug !== article.slug).slice(0, 3);
+  // Satu query berbatas, bukan seluruh katalog lalu disaring di sini. Cadangan
+  // "artikel terbaru" ikut dibawa dalam perjalanan yang sama; lihat
+  // getRelatedArticles().
+  const fallbackRelated = await getRelatedArticles(article.slug, article.category, 3);
 
   return (
     <>
