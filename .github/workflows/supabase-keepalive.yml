@@ -20,29 +20,46 @@ jobs:
     timeout-minutes: 2
     steps:
       - name: Query Supabase REST API
-        # Reads 1 row from `orders`, the same table production order lookups
-        # already hit, so this looks like real traffic rather than a probe.
-        # Service role key is required: RLS on this project denies anon
-        # reads outright (see .env.example), so an anon key would 401 here.
+        # Menembak `orders` lewat PostgREST, jalur yang sama dengan pencarian
+        # order di produksi, jadi ini aktivitas API sungguhan dan bukan sekadar
+        # ketukan di pintu.
         #
-        # The column is `order_id`, the table's primary key. There is no `id`
-        # column on `orders` (see supabase/schema.sql), and asking for one gets
-        # a PostgREST 400 rather than a row, which the status check below then
-        # reports as a failure. A safety net that is red on every run is a
-        # safety net nobody reads, so the name has to match the schema.
+        # Anon key, BUKAN service role key. Catatan yang dulu berdiri di sini
+        # menyatakan service role wajib karena RLS menolak pembacaan anon, dan
+        # alasan itu mencampur dua hal: RLS menolak BARIS, bukan permintaannya.
+        # Anon key tetap dilayani, dibalas 200 dengan array kosong, dan tetap
+        # terhitung aktivitas. Sudah diuji langsung ke project ini sebelum
+        # ditukar.
+        #
+        # Layak ditukar karena kedua kunci itu jauh dari setara. Service role
+        # key menembus RLS sepenuhnya dan bisa membaca serta menulis seluruh
+        # tabel, dan ia duduk di GitHub semata-mata untuk menjaga project tidak
+        # tertidur. Anon key justru kunci yang memang dirancang Supabase untuk
+        # dibagikan.
+        #
+        # Kolomnya `order_id`, primary key tabel itu. Tidak ada kolom `id` di
+        # `orders` (lihat supabase/schema.sql), dan meminta kolom yang tidak ada
+        # dibalas 400 oleh PostgREST alih-alih sebaris data, yang lalu dilaporkan
+        # pemeriksaan di bawah sebagai kegagalan. Itu tetap berlaku di bawah anon
+        # key: PostgREST memeriksa nama kolom terhadap skema sebelum RLS menyaring
+        # apa pun. Jaring pengaman yang merah di setiap jalannya adalah jaring
+        # yang berhenti dibaca orang, jadi namanya harus cocok dengan skema.
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
-            echo "::error::SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY secret is missing."
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::SUPABASE_URL or SUPABASE_ANON_KEY secret is missing."
             exit 1
           fi
 
-          code=$(curl -s -o /dev/null -w '%{http_code}' \
+          # -sS, bukan -s: tanpa itu kegagalan di lapisan koneksi (DNS salah,
+          # TLS putus, timeout) muncul sebagai http_code 000 tanpa satu kata pun
+          # soal sebabnya, dan log seperti itu tidak menolong siapa pun.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 \
             "${SUPABASE_URL}/rest/v1/orders?select=order_id&limit=1" \
-            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}")
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
 
           if [ "$code" != "200" ]; then
             echo "::error::Supabase REST API returned HTTP ${code}, expected 200."
