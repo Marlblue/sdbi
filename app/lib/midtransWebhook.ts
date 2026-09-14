@@ -100,3 +100,61 @@ export function classifyTransaction(
   }
   return 'pending';
 }
+
+export type KeputusanRekonsiliasi = 'lunas' | 'gagal' | 'biarkan';
+
+/**
+ * Apa yang harus dilakukan pada order pending yang jendela bayarnya sudah lewat,
+ * menurut jawaban API status Midtrans (`GET /v2/{order_id}/status`).
+ *
+ * Ini yang menutup notifikasi yang hilang. Sapuan cron dulu langsung menandai
+ * setiap order kedaluwarsa sebagai `failed`, padahal order yang notifikasi
+ * lunasnya tidak pernah sampai (Supabase sedang tidur, proses restart) juga
+ * terlihat persis begitu dari database. Pembeli yang sudah membayar lalu
+ * diberi tahu "tidak ada biaya yang tertagih".
+ *
+ * Aturannya sengaja asimetris, sama seperti webhook:
+ * - `lunas` hanya kalau jawabannya bertanda tangan sah, untuk order ini, dan
+ *   nominalnya cocok. Jawaban ini datang dari permintaan kita sendiri lewat
+ *   TLS, tapi yang dilepas setelahnya adalah materi berbayar, jadi syaratnya
+ *   tidak dilonggarkan.
+ * - `gagal` untuk transaksi yang memang gagal atau tidak pernah ada (pembeli
+ *   menutup Snap sebelum memilih channel), dan untuk pending yang sudah
+ *   melewati batas tunggu.
+ * - `biarkan` untuk semua yang tidak jelas: API tidak terjawab, balasan tak
+ *   terbaca, nominal tidak cocok. Menandai gagal atas dasar ketidaktahuan
+ *   adalah persis kesalahan yang sedang diperbaiki di sini; sapuan jam
+ *   berikutnya bertanya lagi.
+ */
+export function putuskanRekonsiliasi(input: {
+  httpStatus: number;
+  body: unknown;
+  serverKey: string;
+  orderId: string;
+  expectedAmount: number;
+  /** Jendela bayar sudah lewat jauh melebihi yang wajar untuk status pending. */
+  lewatBatasTunggu: boolean;
+}): KeputusanRekonsiliasi {
+  const { httpStatus, body, serverKey, orderId, expectedAmount, lewatBatasTunggu } = input;
+  const data = body && typeof body === 'object' ? (body as Record<string, unknown>) : null;
+
+  // Midtrans menjawab transaksi yang tidak ada dengan HTTP 404 pada sebagian
+  // versi API, dan dengan HTTP 200 berisi status_code "404" pada yang lain.
+  if (httpStatus === 404 || data?.status_code === '404') return 'gagal';
+  if (httpStatus < 200 || httpStatus >= 300 || !data) return 'biarkan';
+  if (data.order_id !== orderId) return 'biarkan';
+
+  const outcome = classifyTransaction(
+    typeof data.transaction_status === 'string' ? data.transaction_status : '',
+    typeof data.fraud_status === 'string' ? data.fraud_status : ''
+  );
+
+  if (outcome === 'paid') {
+    const sah =
+      isValidSignature(data as MidtransNotification, serverKey) &&
+      isExpectedAmount(data.gross_amount, expectedAmount);
+    return sah ? 'lunas' : 'biarkan';
+  }
+  if (outcome === 'failed') return 'gagal';
+  return lewatBatasTunggu ? 'gagal' : 'biarkan';
+}

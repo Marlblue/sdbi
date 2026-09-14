@@ -1,21 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import crypto from 'node:crypto';
-import {
-  claimPendingNotification,
-  getOrderById,
-  updateOrderStatus,
-  markOrderPaid,
-  recordFailedGrant,
-  SLUG_TIDAK_DIKENAL,
-} from '../../../lib/orders';
-import {
-  sendCourseAccessEmail,
-  sendDriveGrantFailureAlert,
-  sendPendingPaymentEmail,
-} from '../../../lib/email';
-import { getCourseBySlug } from '../../../lib/courses';
-import { grantDriveAccess } from '../../../lib/googleDrive';
-import { sendFonnteMessage } from '../../../lib/fonnte';
+import { claimPendingNotification, getOrderById, updateOrderStatus } from '../../../lib/orders';
+import { sendPendingPaymentEmail } from '../../../lib/email';
+import { depsPengiriman, tandaiLunasLaluKirim } from '../../../lib/pesananLunas';
+import { lengkapiPengiriman } from '../../../lib/pengirimanPesanan';
 import {
   classifyTransaction,
   isExpectedAmount,
@@ -23,13 +10,36 @@ import {
   type MidtransNotification,
 } from '../../../lib/midtransWebhook';
 
+/**
+ * Balasan untuk kegagalan yang bisa sembuh sendiri.
+ *
+ * Midtrans hanya mengulang notifikasi yang dibalas non-2xx. Versi sebelumnya
+ * membalas 200 untuk semuanya, termasuk saat Supabase tidak terjawab (project
+ * free-tier yang tertidur, atau kedipan jaringan), jadi notifikasi `settlement`
+ * yang datang di saat itu hilang untuk selamanya: pembeli sudah membayar, tidak
+ * menerima apa pun, lalu sapuan cron menandai ordernya gagal.
+ *
+ * Aturannya sekarang: non-2xx untuk semua kegagalan yang terjadi SEBELUM
+ * keputusan tercatat di database, 200 sesudahnya.
+ */
+function cobaLagi(alasan: string, err?: unknown) {
+  console.error(`Midtrans webhook: ${alasan}. Dibalas 503 supaya Midtrans mengulang.`, err ?? '');
+  return NextResponse.json({ error: 'Sedang tidak bisa diproses, silakan ulangi.' }, { status: 503 });
+}
+
+const DITERIMA = () => NextResponse.json({ received: true }, { status: 200 });
+
+/** Order yang lunas kurang dari ini masih dianggap sedang dikirim handler lain. */
+const JEDA_SUSULAN_MS = 2 * 60 * 1000;
+
 // Midtrans server-to-server webhook. No cookies/session involved: trust is
 // established purely via the signature check below.
 export async function POST(request: NextRequest) {
   const serverKey = process.env.MIDTRANS_SERVER_KEY;
   if (!serverKey) {
-    console.error('Midtrans webhook: MIDTRANS_SERVER_KEY belum dikonfigurasi.');
-    return NextResponse.json({ received: true }, { status: 200 });
+    // Env yang kosong adalah salah konfigurasi yang dibetulkan manusia, dan
+    // notifikasi yang dibalas 503 sementara itu masih diulang Midtrans.
+    return cobaLagi('MIDTRANS_SERVER_KEY belum dikonfigurasi');
   }
 
   let payload: MidtransNotification;
@@ -48,140 +58,83 @@ export async function POST(request: NextRequest) {
   const transactionStatus = typeof payload.transaction_status === 'string' ? payload.transaction_status : '';
   const fraudStatus = typeof payload.fraud_status === 'string' ? payload.fraud_status : '';
 
+  let order;
   try {
-    const order = await getOrderById(orderId);
-    if (!order) {
-      console.error(`Midtrans webhook: order ${orderId} tidak ditemukan di storage.`);
-      return NextResponse.json({ received: true }, { status: 200 });
-    }
-
-    // Midtrans may resend the same notification; don't re-mark paid / re-send email.
-    if (order.status === 'paid') {
-      return NextResponse.json({ received: true }, { status: 200 });
-    }
-
-    const outcome = classifyTransaction(transactionStatus, fraudStatus);
-
-    if (outcome === 'paid') {
-      // Last gate before the material leaves our hands: the notification has to
-      // be for the amount this order actually charges. Deliberately left
-      // 'pending' rather than 'failed': a mismatch is an anomaly for a human to
-      // look at, not a buyer to be told their payment was cancelled.
-      if (!isExpectedAmount(payload.gross_amount, order.amount)) {
-        console.error(
-          `Midtrans webhook: nominal tidak cocok untuk order ${orderId}. ` +
-            `Notifikasi ${String(payload.gross_amount)}, seharusnya ${order.amount}. ` +
-            `Akses TIDAK diberikan, order dibiarkan pending untuk diperiksa manual.`
-        );
-        return NextResponse.json({ received: true }, { status: 200 });
-      }
-
-      const accessToken = crypto.randomBytes(24).toString('hex');
-      const didTransition = await markOrderPaid(orderId, accessToken);
-      if (!didTransition) {
-        // Another concurrent notification already flipped this order to paid
-        // (Midtrans retries the same event), so side effects already ran once.
-        return NextResponse.json({ received: true }, { status: 200 });
-      }
-      const course = getCourseBySlug(order.slug);
-      await sendCourseAccessEmail({
-        to: order.customerEmail,
-        courseTitle: order.courseTitle,
-        accessToken,
-        isEbook: course?.isEbook,
-      });
-
-      sendFonnteMessage(
-        `*Order E-Course Lunas*\n\n` +
-          `Kelas: ${order.courseTitle}\n` +
-          `Pembeli: ${order.customerName || '-'}\n` +
-          `Email: ${order.customerEmail}\n` +
-          `WhatsApp: ${order.customerPhone || '-'}\n` +
-          `Order ID: ${orderId}\n` +
-          `Nominal: Rp ${order.amount.toLocaleString('id-ID')}`
-      ).catch((err) => console.error(`Gagal mengirim notifikasi Fonnte untuk order ${orderId}:`, err));
-
-      // Drive access is best-effort here: a failure must not turn into a
-      // non-200 response, or Midtrans will keep retrying this notification
-      // (and the buyer already has status 'paid' + their access-link email).
-      // Failures are logged, persisted to `failed_grants` for manual
-      // follow-up, and best-effort alerted to the admin inbox.
-      if (course) {
-        try {
-          await grantDriveAccess(course.driveFileId, order.customerEmail);
-        } catch (grantErr) {
-          const errorMessage = grantErr instanceof Error ? grantErr.message : String(grantErr);
-          console.error(`Gagal memberi akses Drive untuk order ${orderId}:`, grantErr);
-          await recordFailedGrant({
-            orderId,
-            customerEmail: order.customerEmail,
-            driveFileId: course.driveFileId,
-            action: 'grant',
-            errorMessage,
-          }).catch((logErr) => console.error('Gagal mencatat failed_grants:', logErr));
-          await sendDriveGrantFailureAlert({
-            orderId,
-            customerEmail: order.customerEmail,
-            courseTitle: order.courseTitle,
-            action: 'grant',
-            errorMessage,
-          }).catch((alertErr) => console.error('Gagal mengirim alert admin:', alertErr));
-        }
-      } else {
-        // Sama beratnya dengan grant yang gagal, dan sebelumnya cuma jadi satu
-        // baris log: pembeli sudah berstatus 'paid' dan sudah memegang email
-        // tautan aksesnya, tapi tidak ada satu pun baris yang bisa dipakai
-        // menyusulinya. Slug bisa hilang dari katalog karena kelas ditarik atau
-        // slug-nya diubah sementara order lama masih pending, dan itu justru
-        // saat catatannya paling dibutuhkan.
-        const errorMessage = `Slug "${order.slug}" tidak ada di katalog courses.ts, akses Drive tidak bisa diberikan.`;
-        console.error(`Midtrans webhook: ${errorMessage} (order ${orderId})`);
-        await recordFailedGrant({
-          orderId,
-          customerEmail: order.customerEmail,
-          // Folder tujuannya memang tidak diketahui: itu inti masalahnya, dan
-          // kolomnya not null, jadi yang ditulis adalah keterangannya.
-          driveFileId: SLUG_TIDAK_DIKENAL,
-          action: 'grant',
-          errorMessage,
-        }).catch((logErr) => console.error('Gagal mencatat failed_grants:', logErr));
-        await sendDriveGrantFailureAlert({
-          orderId,
-          customerEmail: order.customerEmail,
-          courseTitle: order.courseTitle,
-          action: 'grant',
-          errorMessage,
-        }).catch((alertErr) => console.error('Gagal mengirim alert admin:', alertErr));
-      }
-    } else if (outcome === 'failed') {
-      await updateOrderStatus(orderId, 'failed');
-    } else {
-      // Pending (or capture+challenge): status stays "pending". Midtrans sends
-      // this once the buyer has picked a channel and the VA exists, which is the
-      // first moment a resume link is worth anything, so mail it now, exactly
-      // once, and never let a mail failure become a non-200 (that would just
-      // make Midtrans retry the whole notification).
-      const shouldNotify = await claimPendingNotification(orderId).catch((err) => {
-        console.error(`Gagal klaim notifikasi pending untuk order ${orderId}:`, err);
-        return false;
-      });
-      if (shouldNotify) {
-        await sendPendingPaymentEmail({
-          to: order.customerEmail,
-          courseTitle: order.courseTitle,
-          orderId,
-          amount: order.amount,
-          expiresAt: order.paymentExpiresAt,
-        }).catch((err) =>
-          console.error(`Gagal mengirim email pembayaran tertunda untuk order ${orderId}:`, err)
-        );
-      }
-    }
+    order = await getOrderById(orderId);
   } catch (err) {
-    console.error('Midtrans webhook processing error:', err);
+    return cobaLagi(`gagal membaca order ${orderId}`, err);
+  }
+  if (!order) {
+    // Permanen, bukan sementara: mengulangnya tidak akan membuat order muncul.
+    console.error(`Midtrans webhook: order ${orderId} tidak ditemukan di storage.`);
+    return DITERIMA();
   }
 
-  // Always 200 on our own errors so Midtrans doesn't hammer retries; the
-  // error above is logged for manual follow-up.
-  return NextResponse.json({ received: true }, { status: 200 });
+  // Midtrans may resend the same notification. Nothing is re-marked, but any
+  // delivery step that never got recorded (the process died right after the
+  // row went paid) is finished here instead of being lost.
+  if (order.status === 'paid') {
+    // Baru saja lunas berarti handler yang menandainya kemungkinan besar masih
+    // mengirim; menyusulinya sekarang cuma menggandakan email akses.
+    const umurLunasMs = order.paidAt ? Date.now() - new Date(order.paidAt).getTime() : Infinity;
+    if (umurLunasMs > JEDA_SUSULAN_MS) {
+      await lengkapiPengiriman(order, depsPengiriman);
+    }
+    return DITERIMA();
+  }
+
+  const outcome = classifyTransaction(transactionStatus, fraudStatus);
+
+  if (outcome === 'paid') {
+    // Last gate before the material leaves our hands: the notification has to
+    // be for the amount this order actually charges. Deliberately left
+    // 'pending' rather than 'failed': a mismatch is an anomaly for a human to
+    // look at, not a buyer to be told their payment was cancelled.
+    if (!isExpectedAmount(payload.gross_amount, order.amount)) {
+      console.error(
+        `Midtrans webhook: nominal tidak cocok untuk order ${orderId}. ` +
+          `Notifikasi ${String(payload.gross_amount)}, seharusnya ${order.amount}. ` +
+          `Akses TIDAK diberikan, order dibiarkan pending untuk diperiksa manual.`
+      );
+      return DITERIMA();
+    }
+
+    try {
+      await tandaiLunasLaluKirim(order);
+    } catch (err) {
+      return cobaLagi(`gagal menandai order ${orderId} lunas`, err);
+    }
+    return DITERIMA();
+  }
+
+  if (outcome === 'failed') {
+    try {
+      await updateOrderStatus(orderId, 'failed');
+    } catch (err) {
+      return cobaLagi(`gagal menandai order ${orderId} gagal`, err);
+    }
+    return DITERIMA();
+  }
+
+  // Pending (or capture+challenge): status stays "pending". Midtrans sends
+  // this once the buyer has picked a channel and the VA exists, which is the
+  // first moment a resume link is worth anything, so mail it now, exactly
+  // once. Tetap 200 walau gagal: yang hilang cuma pengingat, bukan uang, dan
+  // mengulang seluruh notifikasi demi itu tidak sepadan.
+  const shouldNotify = await claimPendingNotification(orderId).catch((err) => {
+    console.error(`Gagal klaim notifikasi pending untuk order ${orderId}:`, err);
+    return false;
+  });
+  if (shouldNotify) {
+    await sendPendingPaymentEmail({
+      to: order.customerEmail,
+      courseTitle: order.courseTitle,
+      orderId,
+      amount: order.amount,
+      expiresAt: order.paymentExpiresAt,
+    }).catch((err) =>
+      console.error(`Gagal mengirim email pembayaran tertunda untuk order ${orderId}:`, err)
+    );
+  }
+  return DITERIMA();
 }

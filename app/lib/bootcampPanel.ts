@@ -160,7 +160,13 @@ export async function tanganiPanelBlast(
         }
 
         try {
-          await sesi.tandaiTerkirim(opsi.jenis, terkirimBaris);
+          const bergeser = new Set(await sesi.tandaiTerkirim(opsi.jenis, terkirimBaris));
+          for (const outcome of hasil) {
+            if (outcome.ok && bergeser.has(outcome.rowNumber)) {
+              outcome.error =
+                'Terkirim, tapi tidak dicatat: baris ini di sheet sudah berpindah ke peserta lain sejak dibaca. Muat ulang lalu periksa.';
+            }
+          }
         } catch (err) {
           // Pesannya sudah sampai ke peserta; yang gagal cuma catatannya. Karena
           // stempel sepotong ini ditulis sekaligus, yang gagal juga sepotong,

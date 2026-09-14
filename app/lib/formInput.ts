@@ -52,6 +52,25 @@ export function readField(value: unknown, maxLength: number = DEFAULT_MAX_LENGTH
   return value.trim().slice(0, maxLength);
 }
 
+/**
+ * Nama isian jebakan di formulir publik.
+ *
+ * Isiannya disembunyikan dari manusia (di luar layar, tanpa tab, tanpa
+ * autocomplete), jadi yang mengisinya hampir pasti bot yang mengisi setiap
+ * input yang ditemuinya. Namanya sengaja terdengar wajar supaya bot tidak
+ * melewatinya.
+ */
+export const ISIAN_JEBAKAN = 'situs';
+
+/**
+ * Apakah kiriman ini mengisi isian jebakan. Pemanggil membalas sukses tanpa
+ * menulis apa pun, supaya bot tidak belajar bahwa kirimannya ditolak.
+ */
+export function kenaJebakan(body: Record<string, unknown>): boolean {
+  const nilai = body[ISIAN_JEBAKAN];
+  return typeof nilai === 'string' && nilai.trim() !== '';
+}
+
 /** Karakter pembuka yang membuat Sheets memperlakukan isi sel sebagai rumus. */
 const FORMULA_STARTERS = new Set(['=', '+', '-', '@']);
 

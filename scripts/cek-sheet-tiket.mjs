@@ -16,6 +16,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { google } from 'googleapis';
+// Aturan lunas diambil dari aplikasinya sendiri, bukan ditulis ulang di sini.
+// Salinan lama membaca "belum lunas" sebagai lunas, jadi skrip ini melaporkan
+// angka yang berbeda dari yang dilihat panel admin. Node 24 memuat berkas .ts
+// langsung lewat type stripping bawaannya.
+import { isPaidValue } from '../app/lib/bootcampSheetFormat.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -202,10 +207,7 @@ console.log('\n4. Data peserta');
 
 const cell = (row, at) => (at === -1 ? '' : String(row[at] ?? '').trim());
 const peserta = rows.slice(1).filter((row) => cell(row, index['nama lengkap']));
-const lunas = peserta.filter((row) => {
-  const status = norm(cell(row, index['status pembayaran']));
-  return status.includes('sudah bayar') || status.includes('lunas');
-});
+const lunas = peserta.filter((row) => isPaidValue(cell(row, index['status pembayaran'])));
 
 ok(`${peserta.length} pendaftar terbaca`);
 ok(`${lunas.length} di antaranya bertanda lunas`);

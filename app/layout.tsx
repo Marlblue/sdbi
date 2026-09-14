@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
-import Script from "next/script";
+import Gtm from "./components/Gtm";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -44,24 +44,15 @@ export default function RootLayout({
       className={`${poppins.variable} font-sans h-full antialiased scroll-smooth`}
       data-scroll-behavior="smooth"
     >
-      <head>
-        <Script id="gtm-script" strategy="lazyOnload">
-          {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-          new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-          j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-          'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-          })(window,document,'script','dataLayer','GTM-MNVVRML5');`}
-        </Script>
-      </head>
       <body className="min-h-full flex flex-col">
-        <noscript>
-          <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-MNVVRML5"
-            height="0"
-            width="0"
-            style={{ display: "none", visibility: "hidden" }}
-          />
-        </noscript>
+        {/* GTM tidak lagi dipasang langsung di sini: halaman yang alamatnya
+            kredensial (tiket, akses, pesanan) harus bisa dikecualikan, dan
+            path hanya terbaca dari komponen klien. Lihat Gtm.tsx.
+
+            Iframe <noscript> bawaan GTM ikut dibuang. Ia hanya jalan untuk
+            pengunjung tanpa JavaScript, yang memang tidak diukur GA4, dan dari
+            server tidak ada cara mengecualikannya per halaman. */}
+        <Gtm />
         {children}
       </body>
     </html>

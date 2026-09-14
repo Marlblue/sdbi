@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sendFonnteMessage } from '../../lib/fonnte';
+import { kabariAdminLead } from '../../lib/fonnte';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { BOOTCAMP_EVENT, BOOTCAMP_REGISTERED_COOKIE } from '../../lib/bootcampEvent';
-import { oneLine, readField } from '../../lib/formInput';
+import { kenaJebakan, oneLine, readField } from '../../lib/formInput';
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
@@ -21,13 +21,27 @@ const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
 const DUPLICATE_WINDOW_MS = 15 * 60 * 1000;
 const recentSubmissions = new Map<string, number>();
 
+/**
+ * Batas isi peta. Kunci datang dari kiriman publik, dan batas laju per IP
+ * habis dilewati dengan berganti alamat: tanpa batas ini, kiriman beragam yang
+ * datang terus-menerus menumbuhkan peta tanpa ujung sepanjang jendela.
+ */
+const MAX_TRACKED_SUBMISSIONS = 2000;
+
 function isDuplicateSubmission(key: string): boolean {
   const now = Date.now();
+
+  // Peta diurutkan menurut waktu kiriman terakhir (setiap kunci dihapus lalu
+  // disisipkan ulang di bawah), jadi yang kedaluwarsa selalu berkumpul di depan.
+  // Sapuan berhenti di entri pertama yang masih berlaku, bukan membaca seluruh
+  // isi peta di setiap permintaan seperti versi sebelumnya.
   for (const [k, at] of recentSubmissions) {
-    if (now - at > DUPLICATE_WINDOW_MS) recentSubmissions.delete(k);
+    if (now - at <= DUPLICATE_WINDOW_MS && recentSubmissions.size < MAX_TRACKED_SUBMISSIONS) break;
+    recentSubmissions.delete(k);
   }
 
   const last = recentSubmissions.get(key);
+  recentSubmissions.delete(key);
   recentSubmissions.set(key, now);
   return last !== undefined && now - last <= DUPLICATE_WINDOW_MS;
 }
@@ -108,11 +122,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: Partial<Record<keyof RegistrationPayload, unknown>>;
+  let body: Record<string, unknown>;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Payload tidak valid.' }, { status: 400 });
+  }
+
+  // Bot yang mengisi isian tersembunyi dibalas sukses tanpa menulis apa pun.
+  if (kenaJebakan(body)) {
+    console.warn('Bootcamp registration: isian jebakan terisi, kiriman diabaikan.');
+    return NextResponse.json({ ok: true });
   }
 
   const nama = readField(body.nama);
@@ -149,7 +169,7 @@ export async function POST(request: NextRequest) {
     console.error('Bootcamp Sheet Error:', sheetError);
   }
 
-  sendFonnteMessage(buildRegistrationMessage(data, sheetError)).catch((err) =>
+  kabariAdminLead(buildRegistrationMessage(data, sheetError)).catch((err) =>
     console.error('Fonnte Fetch Error (bootcamp-registration):', err)
   );
 

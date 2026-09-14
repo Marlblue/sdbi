@@ -3,9 +3,11 @@ import { describe, it } from 'node:test';
 import {
   columnLetter,
   formatJakarta,
+  identitasMasihSama,
   isPaidValue,
   normalizeHeader,
   parseSheetId,
+  pilihKolom,
   urutanCheckin,
 } from '../app/lib/bootcampSheetFormat.ts';
 
@@ -189,5 +191,94 @@ describe('formatJakarta', () => {
    */
   it('stamps the Jakarta date even when UTC is still on the previous day', () => {
     assert.equal(formatJakarta(new Date('2026-08-24T20:30:00Z')), '25/08/2026 03.30');
+  });
+});
+
+/**
+ * "lunas" di tengah kata dan pembayaran yang belum penuh. Keduanya dulu
+ * menerbitkan tiket dan meloloskan check-in.
+ */
+describe('isPaidValue: pembayaran belum penuh', () => {
+  it('tidak membaca pelunasan yang masih ditunggu sebagai lunas', () => {
+    for (const value of [
+      'menunggu pelunasan',
+      'DP, pelunasan H-1',
+      'DP 50%',
+      'sisa 250rb',
+      'cicilan ke-1',
+      'bayar sebagian',
+      'lunas, minta refund',
+      'pelunasan',
+    ]) {
+      assert.equal(isPaidValue(value), false, `seharusnya TIDAK lunas: "${value}"`);
+    }
+  });
+
+  it('tetap membaca bentuk lunas yang wajar', () => {
+    for (const value of ['Lunas', 'LUNAS via BCA', 'sudah bayar', 'Sudah Bayar (tf)']) {
+      assert.equal(isPaidValue(value), true, `seharusnya lunas: "${value}"`);
+    }
+  });
+});
+
+describe('identitasMasihSama', () => {
+  const dulu = { nama: 'Budi Santoso', whatsapp: '081234567890' };
+
+  it('cocok untuk orang yang sama walau sel WA berawalan kutip', () => {
+    assert.equal(identitasMasihSama(dulu, { nama: ' Budi Santoso ', whatsapp: "'081234567890" }), true);
+  });
+
+  it('tidak cocok kalau barisnya sudah berisi orang lain', () => {
+    assert.equal(identitasMasihSama(dulu, { nama: 'Siti Aminah', whatsapp: '089999999999' }), false);
+  });
+
+  // Nama kembar bukan hal langka; nomornya yang membedakan.
+  it('tidak cocok untuk nama kembar dengan nomor berbeda', () => {
+    assert.equal(identitasMasihSama(dulu, { nama: 'Budi Santoso', whatsapp: '089999999999' }), false);
+  });
+
+  it('tidak cocok untuk baris yang sudah dihapus', () => {
+    assert.equal(identitasMasihSama(dulu, { nama: '', whatsapp: '' }), false);
+  });
+});
+
+describe('pilihKolom', () => {
+  const judul = (daftar: string[]) => new Map(daftar.map((j, i) => [normalizeHeader(j), i] as [string, number]));
+
+  it('memakai ulang kolom yang judulnya sudah ada', () => {
+    const hasil = pilihKolom(judul(['Nama Lengkap', 'Kode Tiket']), [], ['Kode Tiket']);
+    assert.deepEqual(hasil, { resolved: [1], toCreate: [] });
+  });
+
+  // Bug nyata yang pernah terjadi: judul dipasang di atas catatan lepas tim,
+  // lalu catatan itu terbaca sebagai kode tiket dan stempel check-in.
+  it('melewati kolom tak berjudul yang berisi catatan', () => {
+    const columns = judul(['Nama Lengkap', 'No. WhatsApp', '']);
+    columns.delete('');
+    const rows = [
+      ['Budi', '0812', 'belm bayar'],
+      ['Siti', '0813', ''],
+    ];
+    const hasil = pilihKolom(columns, rows, ['Kode Tiket', 'Tiket Terkirim']);
+    assert.deepEqual(hasil.resolved, [3, 4]);
+    assert.deepEqual(hasil.toCreate, [
+      { title: 'Kode Tiket', index: 3 },
+      { title: 'Tiket Terkirim', index: 4 },
+    ]);
+  });
+
+  it('memakai kolom kosong di tengah kalau memang kosong sepenuhnya', () => {
+    const columns = new Map([
+      ['nama lengkap', 0],
+      ['status pembayaran', 2],
+    ]);
+    const rows = [['Budi', '', 'lunas']];
+    assert.deepEqual(pilihKolom(columns, rows, ['Kode Tiket']).resolved, [1]);
+  });
+
+  it('tidak mengubah peta judul yang diberikan', () => {
+    const columns = judul(['Nama Lengkap']);
+    pilihKolom(columns, [], ['Kode Tiket']);
+    assert.equal(columns.size, 1);
   });
 });

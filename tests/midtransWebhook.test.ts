@@ -5,6 +5,7 @@ import {
   classifyTransaction,
   isExpectedAmount,
   isValidSignature,
+  putuskanRekonsiliasi,
 } from '../app/lib/midtransWebhook.ts';
 
 const SERVER_KEY = 'Mid-server-TESTKEYTESTKEYTESTKEY';
@@ -163,5 +164,89 @@ describe('isExpectedAmount', () => {
   // match a zero-rupiah order.
   it('rejects an empty amount', () => {
     assert.equal(isExpectedAmount('', 0), false);
+  });
+});
+
+/**
+ * Sapuan cron bertanya ke API status Midtrans sebelum menandai order gagal.
+ * Aturannya asimetris: lunas hanya atas jawaban yang sah sepenuhnya, gagal hanya
+ * atas jawaban yang jelas, dan semua yang meragukan dibiarkan untuk ditanya lagi.
+ */
+describe('putuskanRekonsiliasi', () => {
+  const orderId = 'ECOURSE-x-abc123';
+
+  function status(overrides: Record<string, unknown> = {}) {
+    const gross_amount = '5000.00';
+    const status_code = '200';
+    return {
+      order_id: orderId,
+      status_code,
+      gross_amount,
+      signature_key: sign(orderId, status_code, gross_amount),
+      transaction_status: 'settlement',
+      ...overrides,
+    };
+  }
+
+  const dasar = { httpStatus: 200, serverKey: SERVER_KEY, orderId, expectedAmount: 5000, lewatBatasTunggu: false };
+
+  it('melunasi settlement yang bertanda tangan sah dan nominalnya cocok', () => {
+    assert.equal(putuskanRekonsiliasi({ ...dasar, body: status() }), 'lunas');
+  });
+
+  // Inilah kasus yang dulu hilang: notifikasi lunas tidak pernah sampai, dan
+  // sapuan lama menandai ordernya gagal tanpa bertanya.
+  it('tidak menandai gagal order yang ternyata sudah dibayar', () => {
+    assert.notEqual(putuskanRekonsiliasi({ ...dasar, body: status(), lewatBatasTunggu: true }), 'gagal');
+  });
+
+  it('tidak melunasi jawaban dengan tanda tangan palsu', () => {
+    assert.equal(
+      putuskanRekonsiliasi({ ...dasar, body: status({ signature_key: sign(orderId, '200', '5000.00', 'kunci-lain') }) }),
+      'biarkan'
+    );
+  });
+
+  it('tidak melunasi nominal yang tidak cocok', () => {
+    const gross = '1000.00';
+    const body = status({ gross_amount: gross, signature_key: sign(orderId, '200', gross) });
+    assert.equal(putuskanRekonsiliasi({ ...dasar, body }), 'biarkan');
+  });
+
+  it('tidak melunasi jawaban untuk order lain', () => {
+    const lain = 'ECOURSE-y-lain';
+    const body = status({ order_id: lain, signature_key: sign(lain, '200', '5000.00') });
+    assert.equal(putuskanRekonsiliasi({ ...dasar, body }), 'biarkan');
+  });
+
+  it('menandai gagal transaksi yang tidak pernah ada', () => {
+    assert.equal(putuskanRekonsiliasi({ ...dasar, httpStatus: 404, body: null }), 'gagal');
+    assert.equal(
+      putuskanRekonsiliasi({ ...dasar, body: { status_code: '404', status_message: "Transaction doesn't exist." } }),
+      'gagal'
+    );
+  });
+
+  it('menandai gagal transaksi yang expire, cancel, atau deny', () => {
+    for (const transaction_status of ['expire', 'cancel', 'deny']) {
+      assert.equal(putuskanRekonsiliasi({ ...dasar, body: status({ transaction_status }) }), 'gagal');
+    }
+  });
+
+  it('membiarkan jawaban yang tidak terbaca atau error server', () => {
+    assert.equal(putuskanRekonsiliasi({ ...dasar, httpStatus: 500, body: null }), 'biarkan');
+    assert.equal(putuskanRekonsiliasi({ ...dasar, httpStatus: 200, body: 'bukan json' }), 'biarkan');
+    assert.equal(putuskanRekonsiliasi({ ...dasar, httpStatus: 401, body: { status_code: '401' } }), 'biarkan');
+  });
+
+  it('membiarkan pending sampai lewat batas tunggu, lalu menandainya gagal', () => {
+    const body = status({ transaction_status: 'pending' });
+    assert.equal(putuskanRekonsiliasi({ ...dasar, body }), 'biarkan');
+    assert.equal(putuskanRekonsiliasi({ ...dasar, body, lewatBatasTunggu: true }), 'gagal');
+  });
+
+  it('memperlakukan capture+challenge sebagai pending, bukan lunas', () => {
+    const body = status({ transaction_status: 'capture', fraud_status: 'challenge' });
+    assert.equal(putuskanRekonsiliasi({ ...dasar, body }), 'biarkan');
   });
 });

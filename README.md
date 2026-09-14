@@ -65,13 +65,22 @@ Ada tiga alur yang berdiri sendiri-sendiri.
   efek sampingnya milik route handler.
 - Pembeli masuk ke `/akses/[token]`. Aksesnya berbatas waktu satu tahun.
 - Dua cron menyapu sisa order, keduanya dipanggil cPanel dengan header
-  `Authorization: Bearer $CRON_SECRET`: `/api/cron/expire-pending` (per jam)
-  menandai `failed` order pending yang jendela bayarnya sudah lewat, dan
-  `/api/cron/revoke-expired` (harian) mencabut akses Drive yang habis masa.
-  Sapuan pertama perlu ada karena Midtrans hanya mengirim notifikasi untuk
-  transaksi yang sudah terbentuk: pembeli yang menutup halaman Snap sebelum
-  memilih channel tidak pernah memicu `expire`, jadi tanpa cron ini barisnya
-  duduk di `pending` selamanya.
+  `Authorization: Bearer $CRON_SECRET`:
+  - `/api/cron/expire-pending` (per jam) menanyakan status setiap order pending
+    yang jendela bayarnya lewat ke API Midtrans, lalu menandainya `failed` atau
+    justru `paid` kalau notifikasi lunasnya ternyata hilang. Sapuan yang sama
+    mengulang email akses dan izin Drive yang belum tercatat terkirim
+    (`access_email_sent_at`, `drive_granted_at`). Sapuan ini perlu ada karena
+    Midtrans hanya mengirim notifikasi untuk transaksi yang sudah terbentuk:
+    pembeli yang menutup halaman Snap sebelum memilih channel tidak pernah
+    memicu `expire`.
+  - `/api/cron/revoke-expired` (harian) mencabut akses Drive yang habis masa,
+    kecuali email yang sama masih punya order aktif atau menukarkan kelas itu
+    sebagai hadiah bootcamp.
+- Webhook Midtrans membalas 503 untuk kegagalan sementara sebelum keputusannya
+  tercatat (Supabase tidak terjawab, env kosong), supaya Midtrans mengulang.
+  Logika pengirimannya ada di [`app/lib/pengirimanPesanan.ts`](app/lib/pengirimanPesanan.ts),
+  murni dan diuji seperti `midtransWebhook.ts`.
 
 ### 2. Bootcamp
 
@@ -174,6 +183,16 @@ dibangun di Windows membawa binary native yang salah.
   ini tanpa tanda apa pun dari luar, jadi periksa ulang dengan endpoint yang sama.
   Panggil dari LUAR, bukan dari dalam server: permintaan dari host ke domainnya sendiri
   belum tentu melewati pintu depan yang sama, jadi jawabannya bisa meyakinkan dan keliru.
+- **Semua penjaga di memori mengandalkan satu proses Node**: rate limiter, antrean
+  check-in dan klaim, penghitung tebakan klaim, dan snapshot sheet. `/api/diag/config`
+  melaporkan `proses.pid`; kalau beberapa panggilan berturut-turut menjawab pid yang
+  berbeda, Passenger menjalankan lebih dari satu proses dan penjaga-penjaga itu
+  terbagi per proses. Check-in dan klaim masih punya lapis kedua (baca ulang setelah
+  menulis), sisanya tidak.
+- **Tag pemasaran (GTM) sengaja tidak dimuat di halaman yang alamatnya kredensial**
+  (`/tiket`, `/akses`, `/pesanan`, `/sertifikat`) maupun layar panitia. Daftarnya di
+  [`app/lib/pelacak.ts`](app/lib/pelacak.ts). Halaman baru yang membawa kode atau
+  token di URL-nya wajib ditambahkan ke sana.
 - **Kekuatan kunci tidak dijaga apa pun selain nilainya sendiri.** Semua rahasia
   dibandingkan konstan-waktu, jadi tidak ada yang bisa dikorek lewat waktu
   balasan, tapi kunci yang isinya tebakan tetap lolos setiap pemeriksaan lain.

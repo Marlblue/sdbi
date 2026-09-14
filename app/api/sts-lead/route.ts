@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sendFonnteMessage } from '../../lib/fonnte';
+import { kabariAdminLead } from '../../lib/fonnte';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
-import { EMAIL_MAX_LENGTH, oneLine, readField } from '../../lib/formInput';
+import { EMAIL_MAX_LENGTH, kenaJebakan, oneLine, readField } from '../../lib/formInput';
 
 /**
  * Formulir konsultasi di /sts-landing-page.
@@ -90,6 +90,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Payload tidak valid.' }, { status: 400 });
   }
 
+  // Bot yang mengisi isian tersembunyi dibalas sukses tanpa menulis apa pun.
+  if (kenaJebakan(body)) {
+    console.warn('STS lead: isian jebakan terisi, kiriman diabaikan.');
+    return NextResponse.json({ ok: true });
+  }
+
   const lead: Lead = {
     nama: readField(body.nama),
     whatsapp: readField(body.whatsapp, 25),
@@ -123,7 +129,7 @@ export async function POST(request: NextRequest) {
     console.error('STS Lead Sheet Error:', sheetError);
   }
 
-  sendFonnteMessage(buildPesan(lead, sheetError)).catch((err) =>
+  kabariAdminLead(buildPesan(lead, sheetError)).catch((err) =>
     console.error('STS Lead Fonnte Error:', err)
   );
 

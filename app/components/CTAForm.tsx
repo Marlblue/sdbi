@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import IsianJebakan, { bacaIsianJebakan } from './IsianJebakan';
 import { countries } from './countryCodes';
 
 const layananLabels: Record<string, string> = {
@@ -60,6 +61,8 @@ export default function CTAForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Dibaca sebelum await pertama: React melepas currentTarget setelahnya.
+    const situs = bacaIsianJebakan(e.currentTarget as HTMLFormElement);
     if (isSubmitting) return;
 
     const nama = formData.nama.trim();
@@ -104,6 +107,7 @@ export default function CTAForm() {
           email,
           layanan: layananLabels[formData.layanan] ?? formData.layanan,
           sumber: formData.sumber ? (sumberLabels[formData.sumber] ?? formData.sumber) : '-',
+          situs,
         }),
       });
 
@@ -372,6 +376,7 @@ export default function CTAForm() {
                       'Kirim Data'
                     )}
                   </button>
+                  <IsianJebakan />
                 </form>
               )}
             </div>

@@ -24,18 +24,23 @@ jobs:
     timeout-minutes: 25
 
     steps:
+      # Dipin ke SHA commit, bukan tag. Tag bisa digeser pemilik repo action (atau
+      # siapa pun yang membobol akunnya) ke kode lain, dan langkah-langkah ini
+      # berjalan dengan SSH key deploy di environment yang sama. Komentar di ujung
+      # baris menyebut versinya; naikkan dengan menyalin SHA tag yang baru.
+      #
       # These majors are the ones that run on the Node 24 action runtime.
       # Staying on the @v4 line means a deprecation warning today and a broken
       # deploy whenever GitHub finishes removing Node 20 from the runners.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # No version pinned on purpose: it reads packageManager from package.json,
       # so the CI pnpm and the local pnpm can never drift apart.
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
 
       # Must stay after action-setup, because `cache: pnpm` shells out to pnpm to find
       # the store path, so pnpm has to be on PATH by the time this runs.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
           cache: pnpm

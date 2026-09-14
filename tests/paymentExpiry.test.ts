@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { isAccessExpired, isPaymentExpired, stalePendingCutoff } from '../app/lib/orderExpiry.ts';
+import {
+  filterPendingKedaluwarsa,
+  isAccessExpired,
+  isPaymentExpired,
+  lewatBatasTungguPending,
+  stalePendingCutoff,
+} from '../app/lib/orderExpiry.ts';
 // Type-only: erased before Node resolves it, so this never pulls in Supabase.
 import type { Order } from '../app/lib/orders.ts';
 
@@ -22,6 +28,9 @@ function order(overrides: Partial<Order> = {}): Order {
     snapRedirectUrl: 'https://app.midtrans.com/snap/v4/redirection/abc',
     paymentExpiresAt: null,
     pendingNotifiedAt: null,
+    accessEmailSentAt: null,
+    driveGrantedAt: null,
+    drivePermissionId: null,
     ...overrides,
   };
 }
@@ -80,5 +89,39 @@ describe('stalePendingCutoff', () => {
   it('catches an order created two days ago', () => {
     const created = new Date(now.getTime() - 48 * 3_600_000);
     assert.ok(created < stalePendingCutoff(now));
+  });
+});
+
+describe('filterPendingKedaluwarsa', () => {
+  const now = new Date('2026-09-03T10:00:00.000Z');
+
+  // Tanpa kutip, PostgREST memecah stempel ISO di "." dan ":" lalu menolak
+  // seluruh kueri, dan sapuan jam-jaman gagal tanpa menyentuh satu baris pun.
+  it('mengutip kedua stempel waktu', () => {
+    const filter = filterPendingKedaluwarsa(now);
+    assert.ok(filter.includes(`payment_expires_at.lt."${now.toISOString()}"`), filter);
+    assert.ok(filter.includes(`created_at.lt."${stalePendingCutoff(now).toISOString()}"`), filter);
+  });
+
+  it('memakai created_at hanya untuk baris tanpa tenggat', () => {
+    assert.match(filterPendingKedaluwarsa(now), /and\(payment_expires_at\.is\.null,created_at\.lt\./);
+  });
+});
+
+describe('lewatBatasTungguPending', () => {
+  const now = new Date('2026-09-10T10:00:00.000Z');
+  const jam = (n: number) => new Date(now.getTime() - n * 3_600_000).toISOString();
+
+  it('masih menunggu sehari setelah tenggat', () => {
+    assert.equal(lewatBatasTungguPending(order({ paymentExpiresAt: jam(24) }), now), false);
+  });
+
+  it('berhenti menunggu setelah tiga hari lewat tenggat', () => {
+    assert.equal(lewatBatasTungguPending(order({ paymentExpiresAt: jam(24 * 3 + 1) }), now), true);
+  });
+
+  it('menghitung dari created_at kalau tenggat tidak pernah tercatat', () => {
+    assert.equal(lewatBatasTungguPending(order({ createdAt: jam(24) }), now), false);
+    assert.equal(lewatBatasTungguPending(order({ createdAt: jam(24 * 5) }), now), true);
   });
 });

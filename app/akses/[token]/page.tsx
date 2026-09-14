@@ -67,6 +67,10 @@ export default async function AksesPage({
   let course = null;
   let isExpired = false;
   let maskedEmail: string | null = null;
+  // Database yang tidak terjawab bukan berarti tautannya salah. Dulu keduanya
+  // jatuh ke layar yang sama, "Link Akses Tidak Ditemukan", yang membuat
+  // pembeli sah mengira pembayarannya hilang.
+  let lookupFailed = false;
 
   try {
     const order = await getOrderByAccessToken(token);
@@ -79,6 +83,7 @@ export default async function AksesPage({
     }
   } catch (err) {
     console.error('Gagal mengambil data akses:', err);
+    lookupFailed = true;
   }
 
   return (
@@ -125,6 +130,22 @@ export default async function AksesPage({
               >
                 Akses Materi Kelas
               </a>
+            </>
+          ) : lookupFailed ? (
+            <>
+              <h1 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">Akses Belum Bisa Ditampilkan</h1>
+              <p className="text-[#6B7280] mb-8">
+                Kami sedang tidak bisa membaca data pesanan. Akses Anda tidak hilang. Silakan muat
+                ulang halaman ini beberapa saat lagi.
+              </p>
+              <Link
+                href={WHATSAPP_SUPPORT_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block bg-[#0A1E3F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition-all shadow-md"
+              >
+                Hubungi Admin via WhatsApp
+              </Link>
             </>
           ) : isExpired ? (
             <>

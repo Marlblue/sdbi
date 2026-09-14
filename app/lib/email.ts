@@ -18,10 +18,13 @@ export async function sendCourseAccessEmail({
   accessToken: string;
   isEbook?: boolean;
 }): Promise<void> {
+  // Dilempar, bukan cuma dicatat ke log. Email ini satu-satunya salinan tautan
+  // akses yang dipegang pembeli, dan pemanggilnya (lengkapiPengiriman) hanya
+  // bisa mencatatnya ke failed_grants dan mengulangnya lewat cron kalau
+  // kegagalannya sampai ke sana.
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.error('RESEND_API_KEY belum diset: email akses tidak terkirim.');
-    return;
+    throw new Error('RESEND_API_KEY belum diset: email akses tidak terkirim.');
   }
 
   const accessUrl = `${SITE_URL}/akses/${accessToken}`;
@@ -55,10 +58,19 @@ export async function sendCourseAccessEmail({
     `,
   });
 
+  // SDK Resend mengembalikan galat alih-alih melemparnya, termasuk saat
+  // jaringan putus, jadi pemeriksaan ini satu-satunya tempat kegagalannya
+  // bisa ketahuan.
   if (error) {
-    console.error('Gagal mengirim email akses via Resend:', error);
+    throw new Error(`Resend menolak email akses: ${error.message}`);
   }
 }
+
+const LABEL_AKSI = {
+  grant: { kecil: 'memberi akses Drive', judul: 'Memberi Akses Google Drive' },
+  revoke: { kecil: 'mencabut akses Drive', judul: 'Mencabut Akses Google Drive' },
+  email: { kecil: 'mengirim email akses', judul: 'Mengirim Email Akses' },
+} as const;
 
 /**
  * Best-effort admin alert when a Drive grant/revoke call fails. The
@@ -76,21 +88,22 @@ export async function sendDriveGrantFailureAlert({
   orderId: string;
   customerEmail: string;
   courseTitle: string;
-  action: 'grant' | 'revoke';
+  action: 'grant' | 'revoke' | 'email';
   errorMessage: string;
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
   if (!apiKey || !adminEmail) return;
 
+  const label = LABEL_AKSI[action];
   const resend = new Resend(apiKey);
   const { error } = await resend.emails.send({
     from: FROM_EMAIL,
     to: adminEmail,
-    subject: `[Aksi Manual Diperlukan] Gagal ${action === 'grant' ? 'memberi' : 'mencabut'} akses Drive: ${orderId}`,
+    subject: `[Aksi Manual Diperlukan] Gagal ${label.kecil}: ${orderId}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; color: #1f2937;">
-        <h2 style="color:#0A1E3F;">Gagal ${action === 'grant' ? 'Memberi' : 'Mencabut'} Akses Google Drive</h2>
+        <h2 style="color:#0A1E3F;">Gagal ${label.judul}</h2>
         <!-- customerEmail comes from the checkout form and errorMessage from a
              third-party SDK, so neither is ours to trust. EMAIL_PATTERN permits
              "<" (it only rules out spaces and "@"), which is enough to inject

@@ -3,12 +3,16 @@ import { buatAntrean } from './antrean';
 import { putuskanCheckIn, putuskanKlaim, stempelDirebut } from './bootcampKeputusan';
 import { generateTicketCode } from './bootcampTicket';
 import {
+  bersihkanWhatsapp,
   columnLetter,
   formatJakarta,
+  identitasMasihSama,
   isPaidValue,
   normalizeHeader,
   parseSheetId,
+  pilihKolom,
 } from './bootcampSheetFormat';
+import { bacaKunciServiceAccount } from './googleAuth';
 import {
   formatCertificateNumber,
   generateCertificateCode,
@@ -92,18 +96,11 @@ interface SheetContext {
   rows: string[][];
 }
 
-function loadCredentials(): { client_email: string; private_key: string } {
-  const encoded = process.env.GOOGLE_SERVICE_ACCOUNT_KEY;
-  if (!encoded) throw new Error('GOOGLE_SERVICE_ACCOUNT_KEY belum dikonfigurasi.');
-  const parsed = JSON.parse(Buffer.from(encoded, 'base64').toString('utf-8'));
-  return { client_email: parsed.client_email, private_key: parsed.private_key };
-}
-
 let sheetsClient: sheets_v4.Sheets | null = null;
 
 function getSheets(): sheets_v4.Sheets {
   if (sheetsClient) return sheetsClient;
-  const credentials = loadCredentials();
+  const credentials = bacaKunciServiceAccount();
   const auth = new google.auth.GoogleAuth({ credentials, scopes: SHEET_SCOPES });
   sheetsClient = google.sheets({ version: 'v4', auth });
   return sheetsClient;
@@ -156,72 +153,95 @@ function requireColumn(context: SheetContext, normalized: string, label: string)
   return index;
 }
 
-/**
- * Kolom yang benar-benar kosong: judulnya kosong DAN tidak ada satu pun baris
- * data yang mengisinya.
- *
- * Memeriksa baris datanya, bukan cuma judulnya, karena sheet ini punya kolom
- * tak berjudul yang dipakai tim untuk catatan lepas ("belm bayar", "nomor tidak
- * dapat di hubungi"). Versi pertama fungsi ini hanya melihat baris 1, lalu
- * memasang judul "Kode Tiket"/"Waktu Check-in" tepat di atas catatan-catatan
- * itu, membuat sistem membaca sebuah catatan sebagai kode tiket yang sudah
- * terbit, dan sebuah keterangan sebagai bukti bahwa orangnya sudah check-in.
- */
-function isColumnEmpty(context: SheetContext, index: number): boolean {
-  for (const row of context.rows) {
-    if (String(row[index] ?? '').trim() !== '') return false;
-  }
-  return true;
+/** Pembuatan kolom yang sedang berjalan. Satu kunci untuk semua jenis kolom; lihat ensureColumns. */
+const kolomBerjalan = buatAntrean<number[]>();
+
+/** Membaca ulang baris judul, dan hanya itu. */
+async function segarkanJudul(context: SheetContext): Promise<void> {
+  const response = await context.sheets.spreadsheets.values.get({
+    spreadsheetId: context.spreadsheetId,
+    range: `${context.tab}!1:1`,
+    valueRenderOption: 'FORMATTED_VALUE',
+  });
+  (response.data.values?.[0] ?? []).forEach((header, index) => {
+    const key = normalizeHeader(String(header ?? ''));
+    if (key && !context.columns.has(key)) context.columns.set(key, index);
+  });
 }
 
 /**
  * Mengembalikan indeks setiap kolom yang diminta, membuat yang belum ada di
- * ujung kanan sheet. Kolom baru selalu ditambah di ujung supaya baris pendaftar
- * yang sudah terisi tidak pernah tergeser. Alasan yang sama dipakai webhook
- * Apps Script waktu menambahkan "Jenis Kelamin".
+ * kolom bebas pertama. Aturan memilih kolom bebasnya ada di pilihKolom().
+ *
+ * Pembuatannya diantrekan dan baris judul dibaca ulang lebih dulu. Tanpa itu,
+ * dua penulis pertama yang tiba bersamaan (penukaran hadiah pertama dan
+ * penerbitan sertifikat, misalnya) sama-sama melihat kolom yang sama masih
+ * bebas dari pembacaan masing-masing, dan judul yang ditulis belakangan menimpa
+ * yang pertama. Biaya tambahannya satu pembacaan baris 1, dan hanya saat memang
+ * ada kolom yang harus dibuat.
  */
 async function ensureColumns(context: SheetContext, wanted: string[]): Promise<number[]> {
-  const resolved: number[] = [];
-  const toCreate: Array<{ title: string; index: number }> = [];
+  const awal = pilihKolom(context.columns, context.rows, wanted);
+  if (awal.toCreate.length === 0) return awal.resolved;
 
-  const taken = new Set(context.columns.values());
-  let candidate = 0;
-
-  /** Kolom bebas berikutnya: tanpa judul, tanpa isi, dan belum diambil di putaran ini. */
-  const nextFreeColumn = (): number => {
-    while (taken.has(candidate) || !isColumnEmpty(context, candidate)) candidate += 1;
-    return candidate;
-  };
-
-  for (const title of wanted) {
-    const existing = context.columns.get(normalizeHeader(title));
-    if (existing !== undefined) {
-      resolved.push(existing);
-      continue;
+  return kolomBerjalan('kolom', async () => {
+    await segarkanJudul(context);
+    const { resolved, toCreate } = pilihKolom(context.columns, context.rows, wanted);
+    if (toCreate.length > 0) {
+      await context.sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId: context.spreadsheetId,
+        requestBody: {
+          valueInputOption: 'RAW',
+          data: toCreate.map(({ title, index }) => ({
+            range: `${context.tab}!${columnLetter(index)}1`,
+            values: [[title]],
+          })),
+        },
+      });
+      for (const { title, index } of toCreate) {
+        context.columns.set(normalizeHeader(title), index);
+      }
     }
-    const index = nextFreeColumn();
-    taken.add(index);
-    toCreate.push({ title, index });
-    resolved.push(index);
-  }
+    return resolved;
+  });
+}
 
-  if (toCreate.length > 0) {
-    await context.sheets.spreadsheets.values.batchUpdate({
-      spreadsheetId: context.spreadsheetId,
-      requestBody: {
-        valueInputOption: 'RAW',
-        data: toCreate.map(({ title, index }) => ({
-          range: `${context.tab}!${columnLetter(index)}1`,
-          values: [[title]],
-        })),
-      },
-    });
-    for (const { title, index } of toCreate) {
-      context.columns.set(normalizeHeader(title), index);
+/**
+ * Nomor baris yang MASIH memuat orang yang sama seperti saat sheet dibaca.
+ *
+ * Dipanggil tepat sebelum menulis ke baris-baris itu. Alasannya di
+ * identitasMasihSama(). Satu pembacaan tambahan per tulisan, hanya pada kolom
+ * nama dan WhatsApp baris yang dituju, bukan rentang penuh A1:BZ.
+ */
+async function barisMasihSama(context: SheetContext, entries: readonly Registrant[]): Promise<Set<number>> {
+  if (entries.length === 0) return new Set();
+  const namaCol = requireColumn(context, HEADER_NAMA, 'Nama Lengkap');
+  const waCol = requireColumn(context, HEADER_WHATSAPP, 'No. WhatsApp');
+
+  const response = await context.sheets.spreadsheets.values.batchGet({
+    spreadsheetId: context.spreadsheetId,
+    ranges: entries.flatMap((entry) => [
+      `${context.tab}!${columnLetter(namaCol)}${entry.rowNumber}`,
+      `${context.tab}!${columnLetter(waCol)}${entry.rowNumber}`,
+    ]),
+    valueRenderOption: 'FORMATTED_VALUE',
+  });
+
+  const ranges = response.data.valueRanges ?? [];
+  const sama = new Set<number>();
+  entries.forEach((entry, i) => {
+    const sekarang = {
+      nama: String(ranges[i * 2]?.values?.[0]?.[0] ?? ''),
+      whatsapp: String(ranges[i * 2 + 1]?.values?.[0]?.[0] ?? ''),
+    };
+    if (identitasMasihSama(entry, sekarang)) sama.add(entry.rowNumber);
+    else {
+      console.error(
+        `Baris ${entry.rowNumber} sheet bootcamp berubah sejak dibaca (dulu "${entry.nama}"), tulisan ke baris itu dibatalkan.`
+      );
     }
-  }
-
-  return resolved;
+  });
+  return sama;
 }
 
 interface TicketColumns {
@@ -344,7 +364,7 @@ async function readAll(): Promise<{
       nama,
       // Webhook menulis nomor dengan awalan kutip supaya tidak dibaca sebagai
       // angka; kutipnya bukan bagian dari nomor.
-      whatsapp: cell(row, waCol).replace(/^'/, ''),
+      whatsapp: bersihkanWhatsapp(cell(row, waCol)),
       statusPembayaran,
       paid: isPaidValue(statusPembayaran),
       // Kosong selama kolom tiketnya belum ada, sama seperti kolom sertifikat
@@ -474,7 +494,23 @@ export async function getRegistrantByTicketCode(code: string): Promise<Registran
  * Aman dipanggil berulang: yang sudah berkode tidak pernah ditimpa, jadi kode
  * yang terlanjur dikirim ke peserta tidak berubah di bawah kakinya.
  */
-export async function issueTicketCodes(): Promise<{ registrants: Registrant[]; issued: number }> {
+export function issueTicketCodes(): Promise<{ registrants: Registrant[]; issued: number }> {
+  return terbitBerjalan('terbitkan', prosesTerbitTiket);
+}
+
+/**
+ * Penerbitan kode yang sedang berjalan. Tiket dan sertifikat memakai SATU kunci.
+ *
+ * Penerbitan adalah baca-lalu-tulis: dua tab admin yang menekan "Terbitkan"
+ * bersamaan sama-sama melihat baris yang sama belum berkode. Untuk tiket,
+ * kode yang ditulis belakangan menimpa yang pertama; untuk sertifikat, dua
+ * pemanggil dengan dasar berbeda melanjutkan nomor urut dari angka tertinggi
+ * yang sama dan menerbitkan dua sertifikat bernomor kembar. Keduanya berbagi
+ * kunci karena keduanya bisa membuat kolom baru di ujung sheet.
+ */
+const terbitBerjalan = buatAntrean<{ registrants: Registrant[]; issued: number }>();
+
+async function prosesTerbitTiket(): Promise<{ registrants: Registrant[]; issued: number }> {
   const { context, registrants } = await readAll();
   // Jalur tulis, jadi di sinilah kolomnya dibuat kalau memang belum ada. Tidak
   // ada permintaan tambahan ke Google saat ketiganya sudah ada: ensureColumns
@@ -482,10 +518,12 @@ export async function issueTicketCodes(): Promise<{ registrants: Registrant[]; i
   const ticketColumns = await ensureTicketColumns(context);
 
   const used = new Set(registrants.map((entry) => entry.kodeTiket.toUpperCase()).filter(Boolean));
+  const calon = registrants.filter((entry) => entry.paid && !entry.kodeTiket);
+  const masihSama = await barisMasihSama(context, calon);
   const updates: Array<{ range: string; values: string[][] }> = [];
 
-  for (const entry of registrants) {
-    if (!entry.paid || entry.kodeTiket) continue;
+  for (const entry of calon) {
+    if (!masihSama.has(entry.rowNumber)) continue;
 
     let code = generateTicketCode();
     while (used.has(code)) code = generateTicketCode();
@@ -503,9 +541,9 @@ export async function issueTicketCodes(): Promise<{ registrants: Registrant[]; i
       spreadsheetId: context.spreadsheetId,
       requestBody: { valueInputOption: 'RAW', data: updates },
     });
+    invalidateRegistrantSnapshot();
   }
 
-  if (updates.length > 0) invalidateRegistrantSnapshot();
   return { registrants, issued: updates.length };
 }
 
@@ -515,8 +553,12 @@ export type JenisBlast = 'tiket' | 'sertifikat';
 export interface SesiBlast {
   /** Isi sheet saat sesi dibuka. Boleh diubah pemanggil; ikut diperbarui stempel. */
   registrants: Registrant[];
-  /** Menstempel "terkirim" pada baris yang benar-benar berhasil dikirim. */
-  tandaiTerkirim(jenis: JenisBlast, rowNumbers: number[], at?: Date): Promise<void>;
+  /**
+   * Menstempel "terkirim" pada baris yang benar-benar berhasil dikirim.
+   * Mengembalikan nomor baris yang TIDAK distempel karena barisnya sudah
+   * bergeser ke orang lain sejak sesi dibuka.
+   */
+  tandaiTerkirim(jenis: JenisBlast, rowNumbers: number[], at?: Date): Promise<number[]>;
 }
 
 /**
@@ -543,7 +585,10 @@ export async function bukaSesiBlast(): Promise<SesiBlast> {
   return {
     registrants,
     async tandaiTerkirim(jenis, rowNumbers, at = new Date()) {
-      if (rowNumbers.length === 0) return;
+      const entries = rowNumbers
+        .map((rowNumber) => perBaris.get(rowNumber))
+        .filter((entry): entry is Registrant => Boolean(entry));
+      if (entries.length === 0) return [];
 
       // Jalur tulis, jadi di sinilah kolomnya dibuat kalau memang belum ada.
       // Tidak ada permintaan tambahan ke Google saat ketiganya sudah ada:
@@ -554,24 +599,30 @@ export async function bukaSesiBlast(): Promise<SesiBlast> {
           : (await ensureCertificateColumns(context)).terkirim;
       const stamp = formatJakarta(at);
 
-      await context.sheets.spreadsheets.values.batchUpdate({
-        spreadsheetId: context.spreadsheetId,
-        requestBody: {
-          valueInputOption: 'RAW',
-          data: rowNumbers.map((rowNumber) => ({
-            range: `${context.tab}!${columnLetter(kolom)}${rowNumber}`,
-            values: [[stamp]],
-          })),
-        },
-      });
+      // Diperiksa di sini, bukan saat sesi dibuka: jendela yang berbahaya justru
+      // jeda kirim di antaranya. Lihat identitasMasihSama().
+      const masihSama = await barisMasihSama(context, entries);
+      const distempel = entries.filter((entry) => masihSama.has(entry.rowNumber));
 
-      for (const rowNumber of rowNumbers) {
-        const entry = perBaris.get(rowNumber);
-        if (!entry) continue;
-        if (jenis === 'tiket') entry.tiketTerkirim = stamp;
-        else entry.sertifikatTerkirim = stamp;
+      if (distempel.length > 0) {
+        await context.sheets.spreadsheets.values.batchUpdate({
+          spreadsheetId: context.spreadsheetId,
+          requestBody: {
+            valueInputOption: 'RAW',
+            data: distempel.map((entry) => ({
+              range: `${context.tab}!${columnLetter(kolom)}${entry.rowNumber}`,
+              values: [[stamp]],
+            })),
+          },
+        });
+        for (const entry of distempel) {
+          if (jenis === 'tiket') entry.tiketTerkirim = stamp;
+          else entry.sertifikatTerkirim = stamp;
+        }
+        invalidateRegistrantSnapshot();
       }
-      invalidateRegistrantSnapshot();
+
+      return entries.filter((entry) => !masihSama.has(entry.rowNumber)).map((entry) => entry.rowNumber);
     },
   };
 }
@@ -613,7 +664,13 @@ export async function getRegistrantByCertificateCode(code: string): Promise<Regi
  * yang diketik tangan panitia, supaya menaikkan dasar dari 'hadir' ke 'lunas'
  * di panel tidak pernah menerbitkan dua sertifikat bernomor sama.
  */
-export async function issueCertificates(
+export function issueCertificates(
+  basis: CertificateBasis
+): Promise<{ registrants: Registrant[]; issued: number }> {
+  return terbitBerjalan('terbitkan', () => prosesTerbitSertifikat(basis));
+}
+
+async function prosesTerbitSertifikat(
   basis: CertificateBasis
 ): Promise<{ registrants: Registrant[]; issued: number }> {
   const { context, registrants } = await readAll();
@@ -628,10 +685,12 @@ export async function issueCertificates(
       return sequence && sequence > tertinggi ? sequence : tertinggi;
     }, 0) + 1;
 
+  const calon = registrants.filter((entry) => isCertificateEligible(entry, basis) && !entry.kodeSertifikat);
+  const masihSama = await barisMasihSama(context, calon);
   const updates: Array<{ range: string; values: string[][] }> = [];
 
-  for (const entry of registrants) {
-    if (!isCertificateEligible(entry, basis) || entry.kodeSertifikat) continue;
+  for (const entry of calon) {
+    if (!masihSama.has(entry.rowNumber)) continue;
 
     let code = generateCertificateCode();
     while (used.has(code)) code = generateCertificateCode();
@@ -671,7 +730,8 @@ export type GiftClaimResult =
   | { status: 'ok'; registrant: Registrant; sudahPernah: boolean }
   | { status: 'tidak-ditemukan' }
   | { status: 'wa-tidak-cocok' }
-  | { status: 'email-lain' };
+  | { status: 'email-lain' }
+  | { status: 'dijeda' };
 
 /** Penukaran yang sedang dikerjakan, per nomor sertifikat. Lihat claimGift. */
 const klaimBerjalan = buatAntrean<GiftClaimResult>();
@@ -700,8 +760,17 @@ export function claimGift(input: {
   email: string;
   empatDigit: string;
   slug: string;
+  /**
+   * Diperiksa ulang SETELAH giliran antrean tiba, bukan cuma sebelum masuk.
+   * Pemeriksaan di route saja bisa dilewati dengan mengirim banyak permintaan
+   * serentak: semuanya lolos sebelum tebakan pertama sempat tercatat gagal,
+   * lalu diproses satu per satu tanpa pernah melihat hitungannya naik.
+   */
+  dijeda?: () => boolean;
 }): Promise<GiftClaimResult> {
-  return klaimBerjalan(input.kode, () => prosesKlaim(input));
+  return klaimBerjalan(input.kode, () =>
+    input.dijeda?.() ? Promise.resolve({ status: 'dijeda' as const }) : prosesKlaim(input)
+  );
 }
 
 async function prosesKlaim({
@@ -728,6 +797,15 @@ async function prosesKlaim({
 
   const { sudahPernah, selHadiah } = keputusan;
   const claim = await ensureClaimColumns(context);
+
+  // Baris yang bergeser sejak dibaca berarti email ini akan diikat ke orang
+  // lain. Dilempar supaya route menjawab "coba lagi", dan permintaan berikutnya
+  // membaca sheet yang sudah benar.
+  if (!(await barisMasihSama(context, [registrant])).has(registrant.rowNumber)) {
+    throw new Error(`Baris ${registrant.rowNumber} berubah sejak dibaca; klaim ${kode} dibatalkan.`);
+  }
+
+  const emailRange = `${context.tab}!${columnLetter(claim.email)}${registrant.rowNumber}`;
   // Daftar slug ditulis utuh setiap kali, bukan ditambahkan di ujung sel, supaya
   // satu penukaran yang gagal separuh jalan tidak meninggalkan sel berisi koma
   // menggantung yang harus dibersihkan tangan.
@@ -737,7 +815,7 @@ async function prosesKlaim({
       valueInputOption: 'RAW',
       data: [
         {
-          range: `${context.tab}!${columnLetter(claim.email)}${registrant.rowNumber}`,
+          range: emailRange,
           values: [[email]],
         },
         {
@@ -752,6 +830,20 @@ async function prosesKlaim({
     },
   });
   invalidateRegistrantSnapshot();
+
+  // Lapis kedua di belakang antrean per kode, sama seperti check-in: antrean
+  // hanya menahan permintaan di dalam proses ini. Penulis dari proses lain yang
+  // mengikat email berbeda di detik yang sama terlihat di sini sebagai sel yang
+  // tidak berisi email kita.
+  const verify = await context.sheets.spreadsheets.values.get({
+    spreadsheetId: context.spreadsheetId,
+    range: emailRange,
+    valueRenderOption: 'FORMATTED_VALUE',
+  });
+  const landed = String(verify.data.values?.[0]?.[0] ?? '').trim().toLowerCase();
+  if (landed && landed !== email.trim().toLowerCase()) {
+    return { status: 'email-lain' };
+  }
 
   registrant.emailKlaim = email;
   registrant.hadiahDiklaim = selHadiah;
@@ -808,6 +900,10 @@ async function prosesCheckIn(code: string): Promise<CheckInResult> {
     return { status: 'sudah-checkin', registrant, at: keputusan.at };
   }
 
+  // Tanpa barisMasihSama(), berbeda dengan jalur tulis lain di berkas ini. Jarak
+  // antara pembacaan dan tulisan di sini cuma satu perjalanan ke Google, bukan
+  // detik-detik jeda kirim, dan ini jalur terpadat saat hari-H: satu pembacaan
+  // tambahan per pindaian dibayar dari kuota yang sama dengan pindaian itu.
   const range = `${context.tab}!${columnLetter(ticketColumns.checkin)}${registrant.rowNumber}`;
   // Detik ikut ditulis: dua pemindaian beruntun dalam menit yang sama harus tetap
   // bisa dibedakan saat dibandingkan di bawah.

@@ -64,10 +64,13 @@ export default async function PesananPage({
   }
 
   let order = null;
+  // Sama seperti /akses: gagal membaca bukan berarti nomor pesanannya tidak ada.
+  let lookupFailed = false;
   try {
     order = await getOrderById(orderId);
   } catch (err) {
     console.error('Gagal mengambil data pesanan:', err);
+    lookupFailed = true;
   }
 
   // The payment window may have closed while the buyer was away, in which case
@@ -81,7 +84,25 @@ export default async function PesananPage({
       <StickyHeader />
       <main className="bg-white min-h-[70vh]">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-40 pb-24">
-          {!order ? (
+          {lookupFailed ? (
+            <div className="text-center">
+              <h1 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">
+                Pesanan Belum Bisa Ditampilkan
+              </h1>
+              <p className="text-[#6B7280] mb-8">
+                Kami sedang tidak bisa membaca data pesanan. Pesanan dan pembayaran Anda tidak
+                terpengaruh. Silakan muat ulang halaman ini beberapa saat lagi.
+              </p>
+              <Link
+                href={WHATSAPP_SUPPORT_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block bg-[#0A1E3F] text-white font-bold rounded-xl px-6 py-3"
+              >
+                Hubungi Admin via WhatsApp
+              </Link>
+            </div>
+          ) : !order ? (
             <div className="text-center">
               <h1 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">
                 Pesanan Tidak Ditemukan

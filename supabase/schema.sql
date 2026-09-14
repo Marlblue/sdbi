@@ -28,7 +28,14 @@ create table if not exists orders (
   -- Diisi sekali oleh webhook saat VA terbit. Ini juga penjaga idempotensi
   -- email "selesaikan pembayaran": update kondisional `is null` yang menahan
   -- retry notifikasi Midtrans agar tidak mengirim pengingat berkali-kali.
-  pending_notified_at timestamptz
+  pending_notified_at timestamptz,
+  -- Status pengiriman (0009_status_pengiriman.sql). `paid` hanya berarti uang
+  -- diterima; dua kolom ini yang mencatat email akses dan izin Drive benar-benar
+  -- sudah sampai, supaya langkah yang terputus bisa diulang webhook atau cron.
+  access_email_sent_at timestamptz,
+  drive_granted_at timestamptz,
+  -- Id izin dari Drive, dipakai pencabutan untuk menghapus langsung.
+  drive_permission_id text
 );
 
 -- Tidak ada index terpisah untuk `access_token`: deklarasi `unique` di atas
@@ -44,13 +51,18 @@ create index if not exists orders_expiry_revoke_idx
 create index if not exists orders_pending_expiry_idx
   on orders (payment_expires_at, created_at)
   where status = 'pending';
+-- Sapuan pengiriman tertunda (0009).
+create index if not exists orders_pengiriman_tertunda_idx
+  on orders (paid_at)
+  where status = 'paid' and (access_email_sent_at is null or drive_granted_at is null);
 
 create table if not exists failed_grants (
   id uuid primary key default gen_random_uuid(),
   order_id text not null references orders (order_id),
   customer_email text not null,
   drive_file_id text not null,
-  action text not null check (action in ('grant', 'revoke')),
+  -- Nama constraint ditulis eksplisit supaya sama dengan yang dibuat ulang 0009.
+  action text not null constraint failed_grants_action_check check (action in ('grant', 'revoke', 'email')),
   error_message text,
   resolved boolean not null default false,
   created_at timestamptz not null default now()

@@ -4,6 +4,7 @@ import { getCourseBySlug } from '../../../lib/courses';
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
 import { keysCollide, MIN_CHECKIN_KEY_LENGTH, secretWeakness } from '../../../lib/adminKey';
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
+import { bacaKunciServiceAccount, DRIVE_SCOPES } from '../../../lib/googleAuth';
 
 /**
  * Batas laju, dihitung sebelum CRON_SECRET diperiksa.
@@ -234,12 +235,9 @@ export async function GET(request: NextRequest) {
   const course = getCourseBySlug('3-ebook-praktis-bisnis-yoso-lukito');
   try {
     const { google } = await import('googleapis');
-    const creds = JSON.parse(
-      Buffer.from(process.env.GOOGLE_SERVICE_ACCOUNT_KEY ?? '', 'base64').toString('utf-8')
-    );
     const auth = new google.auth.GoogleAuth({
-      credentials: { client_email: creds.client_email, private_key: creds.private_key },
-      scopes: ['https://www.googleapis.com/auth/drive'],
+      credentials: bacaKunciServiceAccount(),
+      scopes: DRIVE_SCOPES,
     });
     const { data } = await google.drive({ version: 'v3', auth }).files.get({
       fileId: course?.driveFileId ?? '',
@@ -269,6 +267,11 @@ export async function GET(request: NextRequest) {
         }
       : {}),
     proxy: proxy(request),
+    // Antrean check-in, penghitung tebakan klaim, snapshot sheet, dan seluruh
+    // rate limit hidup di memori satu proses. Kalau pemanggilan berulang ke
+    // endpoint ini menjawab pid yang berbeda-beda, Passenger menjalankan lebih
+    // dari satu proses dan semua penjaga itu terbagi per proses. Lihat antrean.ts.
+    proses: { pid: process.pid, uptimeDetik: Math.round(process.uptime()) },
     sheets,
     supabase,
     drive,

@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCourseBySlug } from '../../../lib/courses';
 import {
+  getActivePaidEmailsForSlug,
   getExpiredPaidOrdersPendingRevoke,
   markDriveAccessRevoked,
-  recordFailedGrant,
   SLUG_TIDAK_DIKENAL,
 } from '../../../lib/orders';
 import { revokeDriveAccess } from '../../../lib/googleDrive';
-import { sendDriveGrantFailureAlert } from '../../../lib/email';
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
+import { getRegistrants } from '../../../lib/bootcampSheet';
+import { laporkanKegagalan } from '../../../lib/pengirimanPesanan';
+import { depsPengiriman } from '../../../lib/pesananLunas';
+import { penerimaHadiahDariSheet, putuskanPencabutan } from '../../../lib/pencabutanAkses';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,58 +45,82 @@ export async function GET(request: NextRequest) {
 
   let revoked = 0;
   let failed = 0;
+  let masihDipakai = 0;
+  let ditunda = 0;
+
+  // Dibaca sekali per sapuan dan hanya kalau memang ada kelas hadiah yang perlu
+  // diperiksa: sebagian besar hari tidak ada, dan kuota baca sheet itu dipakai
+  // bersama check-in bootcamp. `undefined` = belum dibaca, `null` = gagal dibaca.
+  let penerimaHadiah: Set<string> | null | undefined;
+  const bacaPenerimaHadiah = async () => {
+    if (penerimaHadiah !== undefined) return penerimaHadiah;
+    try {
+      penerimaHadiah = penerimaHadiahDariSheet(await getRegistrants());
+    } catch (err) {
+      console.error('Cron revoke: sheet bootcamp tidak terbaca, pencabutan kelas hadiah ditunda:', err);
+      penerimaHadiah = null;
+    }
+    return penerimaHadiah;
+  };
+  const emailAktifPerSlug = new Map<string, Set<string>>();
 
   for (const order of orders) {
     const course = getCourseBySlug(order.slug);
+    const laporan = {
+      orderId: order.orderId,
+      customerEmail: order.customerEmail,
+      courseTitle: order.courseTitle,
+      action: 'revoke' as const,
+    };
+
     if (!course) {
       // Dihitung sebagai gagal dan dicatat, bukan dilewati diam-diam. Barisnya
       // tetap `drive_access_revoked = false`, jadi tiap hari ia muncul lagi di
-      // sapuan ini dan tiap hari hilang lagi tanpa jejak: pembeli memegang
-      // folder kelas selamanya dan tidak ada satu pun angka yang menunjukkannya.
+      // sapuan ini: pembeli memegang folder kelas selamanya dan tidak ada satu
+      // pun angka yang menunjukkannya.
       failed++;
       const errorMessage = `Slug "${order.slug}" tidak ada di katalog courses.ts, folder yang harus dicabut tidak diketahui.`;
       console.error(`Cron revoke: ${errorMessage} (order ${order.orderId})`);
-      await recordFailedGrant({
-        orderId: order.orderId,
-        customerEmail: order.customerEmail,
-        driveFileId: SLUG_TIDAK_DIKENAL,
-        action: 'revoke',
-        errorMessage,
-      }).catch((logErr) => console.error('Gagal mencatat failed_grants:', logErr));
-      await sendDriveGrantFailureAlert({
-        orderId: order.orderId,
-        customerEmail: order.customerEmail,
-        courseTitle: order.courseTitle,
-        action: 'revoke',
-        errorMessage,
-      }).catch((alertErr) => console.error('Gagal mengirim alert admin:', alertErr));
+      await laporkanKegagalan({ ...laporan, driveFileId: SLUG_TIDAK_DIKENAL, errorMessage }, depsPengiriman);
       continue;
     }
 
     try {
-      await revokeDriveAccess(course.driveFileId, order.customerEmail);
+      let emailAktif = emailAktifPerSlug.get(order.slug);
+      if (!emailAktif) {
+        emailAktif = await getActivePaidEmailsForSlug(order.slug);
+        emailAktifPerSlug.set(order.slug, emailAktif);
+      }
+
+      const keputusan = putuskanPencabutan({
+        email: order.customerEmail,
+        slug: order.slug,
+        emailAktif,
+        kelasHadiah: Boolean(course.bootcampGift),
+        penerimaHadiah: course.bootcampGift ? await bacaPenerimaHadiah() : null,
+      });
+
+      if (keputusan === 'tunda') {
+        ditunda++;
+        continue;
+      }
+      if (keputusan === 'cabut') {
+        await revokeDriveAccess(course.driveFileId, order.customerEmail, order.drivePermissionId);
+        revoked++;
+      } else {
+        // Izinnya juga milik hak lain yang masih berlaku. Order ini tetap
+        // ditandai selesai: kapan izinnya lepas sekarang ditentukan hak yang
+        // lain itu (order berikutnya kedaluwarsa sendiri; hadiah bootcamp tidak).
+        masihDipakai++;
+      }
       await markDriveAccessRevoked(order.orderId);
-      revoked++;
     } catch (err) {
       failed++;
       const errorMessage = err instanceof Error ? err.message : String(err);
       console.error(`Cron revoke: gagal mencabut akses order ${order.orderId}:`, err);
-      await recordFailedGrant({
-        orderId: order.orderId,
-        customerEmail: order.customerEmail,
-        driveFileId: course.driveFileId,
-        action: 'revoke',
-        errorMessage,
-      }).catch((logErr) => console.error('Gagal mencatat failed_grants:', logErr));
-      await sendDriveGrantFailureAlert({
-        orderId: order.orderId,
-        customerEmail: order.customerEmail,
-        courseTitle: order.courseTitle,
-        action: 'revoke',
-        errorMessage,
-      }).catch((alertErr) => console.error('Gagal mengirim alert admin:', alertErr));
+      await laporkanKegagalan({ ...laporan, driveFileId: course.driveFileId, errorMessage }, depsPengiriman);
     }
   }
 
-  return NextResponse.json({ processed: orders.length, revoked, failed });
+  return NextResponse.json({ processed: orders.length, revoked, failed, masihDipakai, ditunda });
 }

@@ -1,5 +1,8 @@
 import { getSupabaseAdmin } from './supabase';
-import { stalePendingCutoff } from './orderExpiry';
+import { filterPendingKedaluwarsa } from './orderExpiry';
+import type { AksiKegagalan } from './pengirimanPesanan';
+
+export { SLUG_TIDAK_DIKENAL } from './pengirimanPesanan';
 
 export type OrderStatus = 'pending' | 'paid' | 'failed';
 
@@ -20,6 +23,9 @@ export interface Order {
   snapRedirectUrl: string | null;
   paymentExpiresAt: string | null;
   pendingNotifiedAt: string | null;
+  accessEmailSentAt: string | null;
+  driveGrantedAt: string | null;
+  drivePermissionId: string | null;
 }
 
 interface OrderRow {
@@ -39,6 +45,9 @@ interface OrderRow {
   snap_redirect_url: string | null;
   payment_expires_at: string | null;
   pending_notified_at: string | null;
+  access_email_sent_at: string | null;
+  drive_granted_at: string | null;
+  drive_permission_id: string | null;
 }
 
 function fromRow(row: OrderRow): Order {
@@ -59,6 +68,9 @@ function fromRow(row: OrderRow): Order {
     snapRedirectUrl: row.snap_redirect_url ?? null,
     paymentExpiresAt: row.payment_expires_at ?? null,
     pendingNotifiedAt: row.pending_notified_at ?? null,
+    accessEmailSentAt: row.access_email_sent_at ?? null,
+    driveGrantedAt: row.drive_granted_at ?? null,
+    drivePermissionId: row.drive_permission_id ?? null,
   };
 }
 
@@ -170,54 +182,143 @@ export async function getExpiredPaidOrdersPendingRevoke(): Promise<Order[]> {
 }
 
 /**
- * Marks every pending order whose payment window has closed as 'failed', and
- * returns the order ids that actually changed.
+ * Pending orders whose payment window has closed, oldest first.
  *
- * This exists because the webhook alone cannot close these rows. Midtrans only
- * sends notifications (`expire` included) for a transaction that exists, which
- * it does only once the buyer has picked a payment channel on the Snap page. A
- * buyer who closes that page without picking anything never creates one, so no
- * notification is ever coming: without this sweep the order sits at 'pending'
- * forever.
+ * These are only CANDIDATES for 'failed'. The expire-pending sweep asks
+ * Midtrans about each one before touching it, because an order whose
+ * settlement notification never arrived looks exactly like an abandoned one
+ * from here. See putuskanRekonsiliasi().
  *
- * A null `payment_expires_at` is handled via `created_at` instead, since with no
- * stored deadline there is nothing to compare against now.
+ * The sweep still has to exist: Midtrans only sends notifications (`expire`
+ * included) for a transaction that exists, which it does only once the buyer
+ * has picked a payment channel on the Snap page. A buyer who closes that page
+ * without picking anything never creates one, so without this sweep the order
+ * sits at 'pending' forever.
  *
- * `.eq('status', 'pending')` doubles as the race guard: a paid order is never
- * touched. The other direction is safe too, a late settlement notification can
- * still lift an order out of 'failed' into 'paid' via `markOrderPaid`, so a
- * buyer whose money did arrive is not left behind.
+ * Capped per run so one sweep stays well inside the cron's HTTP timeout even
+ * when a backlog has built up; the rest are picked up the next hour.
  */
-export async function markExpiredPendingOrdersFailed(now: Date = new Date()): Promise<string[]> {
+export async function getExpiredPendingOrders(now: Date = new Date(), limit = 50): Promise<Order[]> {
   const supabase = getSupabaseAdmin();
-  const nowIso = now.toISOString();
-  const staleIso = stalePendingCutoff(now).toISOString();
-
   const { data, error } = await supabase
     .from('orders')
-    .update({ status: 'failed' })
+    .select('*')
     .eq('status', 'pending')
-    .or(`payment_expires_at.lt."${nowIso}",and(payment_expires_at.is.null,created_at.lt."${staleIso}")`)
-    .select('order_id');
-  if (error) throw new Error(`Gagal menandai order kedaluwarsa: ${error.message}`);
-  return (data ?? []).map((row) => (row as { order_id: string }).order_id);
+    .or(filterPendingKedaluwarsa(now))
+    .order('created_at', { ascending: true })
+    .limit(limit);
+  if (error) throw new Error(`Gagal mengambil order kedaluwarsa: ${error.message}`);
+  return (data ?? []).map((row) => fromRow(row as OrderRow));
 }
 
 /**
- * Nilai `drive_file_id` untuk kegagalan yang penyebabnya justru tidak adanya
- * folder tujuan: order yang slug-nya sudah tidak ada di katalog courses.ts.
+ * Marks one order 'failed', but only while it is still 'pending'. Returns true
+ * if this call made the change.
  *
- * Kolomnya not null dan tidak ada ID yang jujur bisa ditulis di sana, jadi yang
- * ditulis adalah keterangannya. Satu konstanta yang dibagi webhook dan cron
- * pencabutan supaya laporan failed_grants bisa disaring dengan satu nilai.
+ * `.eq('status', 'pending')` is the race guard: a settlement notification that
+ * lands between the sweep's status check and this write has already moved the
+ * row to 'paid', and this must not undo it.
  */
-export const SLUG_TIDAK_DIKENAL = '(slug tidak dikenal)';
+export async function markPendingOrderFailed(orderId: string): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ status: 'failed' })
+    .eq('order_id', orderId)
+    .eq('status', 'pending')
+    .select('order_id');
+  if (error) throw new Error(`Gagal menandai order gagal: ${error.message}`);
+  return (data?.length ?? 0) > 0;
+}
+
+/**
+ * Paid orders with a delivery step still unrecorded, for the hourly retry sweep.
+ *
+ * Bounded on both sides. The lower bound (`minAgeMs`) leaves the webhook that
+ * is delivering right now alone, so the sweep does not send a second email
+ * while the first is still in flight. The upper bound (`maxAgeMs`) keeps a
+ * failure nobody has fixed from being retried against Drive every hour
+ * forever; by then it sits in failed_grants for a human.
+ */
+export async function getPaidOrdersPendingDelivery(
+  now: Date = new Date(),
+  { minAgeMs = 10 * 60 * 1000, maxAgeMs = 7 * 24 * 60 * 60 * 1000, limit = 50 } = {}
+): Promise<Order[]> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*')
+    .eq('status', 'paid')
+    .or('access_email_sent_at.is.null,drive_granted_at.is.null')
+    .lt('paid_at', new Date(now.getTime() - minAgeMs).toISOString())
+    .gt('paid_at', new Date(now.getTime() - maxAgeMs).toISOString())
+    .order('paid_at', { ascending: true })
+    .limit(limit);
+  if (error) throw new Error(`Gagal mengambil order yang pengirimannya tertunda: ${error.message}`);
+  return (data ?? []).map((row) => fromRow(row as OrderRow));
+}
+
+export async function markAccessEmailSent(orderId: string): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase
+    .from('orders')
+    .update({ access_email_sent_at: new Date().toISOString() })
+    .eq('order_id', orderId);
+  if (error) throw new Error(`Gagal menandai email akses terkirim: ${error.message}`);
+}
+
+export async function markDriveGranted(orderId: string, permissionId: string | null): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase
+    .from('orders')
+    .update({ drive_granted_at: new Date().toISOString(), drive_permission_id: permissionId })
+    .eq('order_id', orderId);
+  if (error) throw new Error(`Gagal menandai akses Drive diberikan: ${error.message}`);
+}
+
+/**
+ * Emails that still hold an unexpired paid order for `slug`, lowercased.
+ *
+ * The revoke sweep needs this because a Drive permission belongs to an email
+ * on a folder, not to an order. Revoking it for one expired order also removes
+ * it from a second, still-valid order by the same buyer for the same course.
+ *
+ * Compared in JavaScript rather than with `ilike`: PostgREST treats `*` in a
+ * like pattern as a wildcard and there is no way to escape it, and `*` is a
+ * legal character in an email address.
+ */
+export async function getActivePaidEmailsForSlug(slug: string, now: Date = new Date()): Promise<Set<string>> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('orders')
+    .select('customer_email')
+    .eq('status', 'paid')
+    .eq('slug', slug)
+    .gt('access_expires_at', now.toISOString());
+  if (error) throw new Error(`Gagal mengambil order aktif: ${error.message}`);
+  return new Set(
+    (data ?? []).map((row) => String((row as { customer_email: string }).customer_email).trim().toLowerCase())
+  );
+}
+
+/** Whether an unresolved failed_grants row already exists for this order and action. */
+export async function hasOpenFailure(orderId: string, action: AksiKegagalan): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  const { count, error } = await supabase
+    .from('failed_grants')
+    .select('id', { count: 'exact', head: true })
+    .eq('order_id', orderId)
+    .eq('action', action)
+    .eq('resolved', false);
+  if (error) throw new Error(`Gagal memeriksa failed_grants: ${error.message}`);
+  return (count ?? 0) > 0;
+}
 
 export async function recordFailedGrant(input: {
   orderId: string;
   customerEmail: string;
   driveFileId: string;
-  action: 'grant' | 'revoke';
+  action: AksiKegagalan;
   errorMessage: string;
 }): Promise<void> {
   const supabase = getSupabaseAdmin();

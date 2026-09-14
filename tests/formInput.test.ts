@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   DEFAULT_MAX_LENGTH,
   isEmail,
+  kenaJebakan,
   oneLine,
   readField,
   sheetSafe,
@@ -113,5 +114,20 @@ describe('isEmail', () => {
    */
   it('menolak ekor domain satu huruf', () => {
     assert.equal(isEmail('orang@contoh.c'), false);
+  });
+});
+
+describe('kenaJebakan', () => {
+  it('menangkap kiriman yang mengisi isian tersembunyi', () => {
+    assert.equal(kenaJebakan({ nama: 'Bot', situs: 'https://spam.example' }), true);
+  });
+
+  // Manusia tidak pernah melihat isiannya, jadi yang datang dari mereka selalu
+  // kosong atau tidak ada sama sekali (klien lama yang belum memuat isiannya).
+  it('meloloskan kiriman manusia', () => {
+    assert.equal(kenaJebakan({ nama: 'Budi', situs: '' }), false);
+    assert.equal(kenaJebakan({ nama: 'Budi', situs: '   ' }), false);
+    assert.equal(kenaJebakan({ nama: 'Budi' }), false);
+    assert.equal(kenaJebakan({ nama: 'Budi', situs: 42 }), false);
   });
 });

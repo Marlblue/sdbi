@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sendFonnteMessage } from '../../lib/fonnte';
+import { kabariAdminLead } from '../../lib/fonnte';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
-import { EMAIL_MAX_LENGTH, oneLine, readField } from '../../lib/formInput';
+import { EMAIL_MAX_LENGTH, kenaJebakan, oneLine, readField } from '../../lib/formInput';
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
@@ -58,11 +58,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { page?: unknown; nama?: unknown; phone?: unknown; email?: unknown; layanan?: unknown; sumber?: unknown };
+  let body: Record<string, unknown>;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Payload tidak valid.' }, { status: 400 });
+  }
+
+  // Bot yang mengisi isian tersembunyi dibalas sukses tanpa menulis apa pun.
+  if (kenaJebakan(body)) {
+    console.warn('Chat lead: isian jebakan terisi, kiriman diabaikan.');
+    return NextResponse.json({ ok: true });
   }
 
   const nama = readField(body.nama);
@@ -91,7 +97,7 @@ export async function POST(request: NextRequest) {
     console.error('Chat Lead Sheet Error:', sheetError);
   }
 
-  sendFonnteMessage(buildLeadMessage({ nama, phone, email, layanan, sumber, page }, sheetError)).catch(
+  kabariAdminLead(buildLeadMessage({ nama, phone, email, layanan, sumber, page }, sheetError)).catch(
     (err) => console.error('Fonnte Fetch Error:', err)
   );
 

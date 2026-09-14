@@ -171,12 +171,22 @@ export const ARTICLES_PER_PAGE = 9;
  * wildcard, jadi tiap kata diberi akhiran `*` agar "digital mark" sudah
  * menemukan "Digital Marketing". Karakter kutip dan wildcard milik pengguna
  * dibuang supaya tidak merusak pola.
+ *
+ * Panjang dan jumlah katanya dibatasi. `?q=` datang dari URL publik, halaman
+ * hasil pencarian tidak di-cache, dan setiap kata menambah satu klausa `match`
+ * di empat ruas sekaligus: tanpa batas, satu URL panjang jadi kueri Sanity yang
+ * mahal, berulang sebanyak yang dimuat pengirimnya.
  */
+export const BATAS_PANJANG_PENCARIAN = 100;
+const BATAS_KATA_PENCARIAN = 8;
+
 export function buildMatchPattern(q: string): string | null {
   const kata = q
+    .slice(0, BATAS_PANJANG_PENCARIAN)
     .replace(/["*]/g, " ")
     .split(/\s+/)
-    .filter(Boolean);
+    .filter(Boolean)
+    .slice(0, BATAS_KATA_PENCARIAN);
   if (kata.length === 0) return null;
   return kata.map((k) => `${k}*`).join(" ");
 }
@@ -202,7 +212,8 @@ export async function getPaginatedArticles(
     start,
     end: start + pageSize,
     kategori: filter.kategori ?? null,
-    tag: filter.tag ?? null,
+    // Dibandingkan persis di GROQ, jadi panjang yang tak wajar cuma kueri sia-sia.
+    tag: filter.tag ? filter.tag.slice(0, 60) : null,
     q: filter.q ? buildMatchPattern(filter.q) : null,
   });
 }

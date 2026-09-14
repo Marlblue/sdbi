@@ -37,7 +37,18 @@ export function normalizeHeader(value: string): string {
  * Dibatasi pada batas kata (`\b`) supaya tidak ada nama atau keterangan yang
  * kebetulan memuat rangkaian huruf yang sama ikut membatalkan barisnya.
  */
-const PEMBATAL = /\b(belum|blm|belom|belm|tidak|tdk|bukan|batal|gagal)\b/;
+const PEMBATAL =
+  /\b(belum|blm|belom|belm|tidak|tdk|bukan|batal|gagal|dp|menunggu|sisa|cicil|cicilan|sebagian|refund)\b/;
+
+/**
+ * "lunas" sebagai kata utuh, bukan sub-string.
+ *
+ * Pencarian sub-string membaca "menunggu pelunasan" dan "DP, pelunasan H-1"
+ * sebagai sudah bayar, karena keduanya memuat "lunas" di tengah kata dan tidak
+ * satu pun memuat kata pembatal di atas. Kata pembatalnya juga ditambah dengan
+ * bentuk yang memang dipakai untuk pembayaran belum penuh (DP, sisa, cicilan).
+ */
+const KATA_LUNAS = /\blunas\b/;
 
 /**
  * Yang dianggap lunas. Sengaja longgar soal bentuk positifnya, karena sel ini
@@ -47,7 +58,76 @@ const PEMBATAL = /\b(belum|blm|belom|belm|tidak|tdk|bukan|batal|gagal)\b/;
 export function isPaidValue(value: string): boolean {
   const status = value.replace(/\s+/g, ' ').trim().toLowerCase();
   if (PEMBATAL.test(status)) return false;
-  return status.includes('sudah bayar') || status.includes('lunas');
+  return status.includes('sudah bayar') || KATA_LUNAS.test(status);
+}
+
+/** Isi sel nomor WhatsApp tanpa awalan kutip yang ditulis webhook pendaftaran. */
+export function bersihkanWhatsapp(value: string): string {
+  return value.trim().replace(/^'/, '');
+}
+
+/**
+ * Apakah baris yang sekarang ada di sebuah nomor baris masih orang yang sama
+ * dengan yang dibaca sebelumnya.
+ *
+ * Setiap tulisan ke sheet dialamatkan lewat nomor baris hasil pembacaan
+ * sebelumnya, dan panitia bebas mengurutkan atau menghapus baris kapan saja.
+ * Satu potongan blast menahan nomor baris itu beberapa detik sambil mengirim
+ * pesan; baris yang bergeser di jendela itu membuat stempel "Terkirim" mendarat
+ * di peserta lain, dan peserta yang belum menerima tidak pernah masuk antrean
+ * kirim ulang. Nama dan nomor WhatsApp dibandingkan bersama karena nama saja
+ * bisa kembar.
+ */
+export function identitasMasihSama(
+  harapan: { nama: string; whatsapp: string },
+  sekarang: { nama: string; whatsapp: string }
+): boolean {
+  return (
+    harapan.nama.trim() === sekarang.nama.trim() &&
+    bersihkanWhatsapp(harapan.whatsapp) === bersihkanWhatsapp(sekarang.whatsapp)
+  );
+}
+
+/**
+ * Indeks kolom untuk setiap judul yang diminta: kolom yang sudah berjudul sama
+ * dipakai ulang, sisanya diberi kolom bebas berikutnya.
+ *
+ * Kolom bebas adalah kolom yang judulnya kosong DAN tidak ada satu pun baris
+ * data yang mengisinya. Isi barisnya ikut diperiksa, bukan cuma judulnya, karena
+ * sheet ini punya kolom tak berjudul yang dipakai tim untuk catatan lepas
+ * ("belm bayar", "nomor tidak dapat di hubungi"). Versi pertama hanya melihat
+ * baris 1, lalu memasang judul "Kode Tiket"/"Waktu Check-in" tepat di atas
+ * catatan-catatan itu, membuat sistem membaca sebuah catatan sebagai kode tiket
+ * yang sudah terbit, dan sebuah keterangan sebagai bukti orangnya sudah check-in.
+ *
+ * `columns` berisi judul ternormalisasi -> indeks. Murni: tidak mengubah apa pun.
+ */
+export function pilihKolom(
+  columns: ReadonlyMap<string, number>,
+  rows: ReadonlyArray<ReadonlyArray<unknown>>,
+  wanted: readonly string[]
+): { resolved: number[]; toCreate: Array<{ title: string; index: number }> } {
+  const isColumnEmpty = (index: number) =>
+    rows.every((row) => String(row[index] ?? '').trim() === '');
+
+  const taken = new Set(columns.values());
+  const resolved: number[] = [];
+  const toCreate: Array<{ title: string; index: number }> = [];
+  let candidate = 0;
+
+  for (const title of wanted) {
+    const existing = columns.get(normalizeHeader(title));
+    if (existing !== undefined) {
+      resolved.push(existing);
+      continue;
+    }
+    while (taken.has(candidate) || !isColumnEmpty(candidate)) candidate += 1;
+    taken.add(candidate);
+    toCreate.push({ title, index: candidate });
+    resolved.push(candidate);
+  }
+
+  return { resolved, toCreate };
 }
 
 /**

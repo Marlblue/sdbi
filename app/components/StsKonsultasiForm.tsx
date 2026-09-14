@@ -8,6 +8,7 @@ import {
   type StsPilihan,
 } from '../lib/stsLanding';
 import { isEmail } from '../lib/formInput';
+import IsianJebakan, { bacaIsianJebakan } from './IsianJebakan';
 
 interface Isian {
   nama: string;
@@ -205,6 +206,8 @@ export default function StsKonsultasiForm() {
 
   const kirim = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Dibaca sebelum await pertama: React melepas currentTarget setelahnya.
+    const situs = bacaIsianJebakan(e.currentTarget as HTMLFormElement);
     if (mengirim) return;
 
     const temuan = periksa();
@@ -227,7 +230,7 @@ export default function StsKonsultasiForm() {
       const res = await fetch('/api/sts-lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...isian, halaman: window.location.pathname }),
+        body: JSON.stringify({ ...isian, halaman: window.location.pathname, situs }),
       });
       if (!res.ok) {
         const data: unknown = await res.json().catch(() => null);
@@ -530,6 +533,7 @@ export default function StsKonsultasiForm() {
             {mengirim ? 'Mengirim...' : 'Mulai Konsultasi →'}
           </button>
         </div>
+        <IsianJebakan />
       </form>
     </div>
   );

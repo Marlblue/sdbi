@@ -3,7 +3,7 @@ import { getCourseBySlug, hadiahBootcampTersedia } from '../../lib/courses';
 import { normalizeCertificateCode } from '../../lib/bootcampCertificate';
 import { normalizeEmpatDigit } from '../../lib/bootcampKlaim';
 import { catatGagal, lupakan, terkunci } from '../../lib/klaimPercobaan';
-import { claimGift, type Registrant } from '../../lib/bootcampSheet';
+import { claimGift, getRegistrantByCertificateCode, type Registrant } from '../../lib/bootcampSheet';
 import { grantDriveAccess } from '../../lib/googleDrive';
 import { sendFonnteMessage } from '../../lib/fonnte';
 import { isEmail, oneLine } from '../../lib/formInput';
@@ -113,17 +113,25 @@ export async function POST(request: NextRequest) {
   // sungguhan, jadi kode yang sedang dihujani tebakan tidak boleh menagih satu
   // pembacaan Sheets per tebakan. Batas laju di atas berkunci IP, dan itu habis
   // dilewati cukup dengan berganti alamat. Lihat klaimPercobaan.ts.
+  const pesanDijeda =
+    'Terlalu banyak percobaan untuk nomor sertifikat ini. Penukarannya dijeda sementara. ' +
+    'Coba lagi nanti, atau hubungi panitia lewat WhatsApp.';
   if (terkunci(kode)) {
-    return bad(
-      'Terlalu banyak percobaan untuk nomor sertifikat ini. Penukarannya dijeda sementara. ' +
-        'Coba lagi nanti, atau hubungi panitia lewat WhatsApp.',
-      429
-    );
+    return bad(pesanDijeda, 429);
   }
 
   let hasil;
   try {
-    hasil = await claimGift({ kode, email, empatDigit, slug: course.slug });
+    // Kode yang tidak ada di snapshot dijawab tanpa masuk antrean. claimGift
+    // membaca rentang penuh sheet sungguhan, dan kode berformat sah gampang
+    // dikarang: tanpa saringan ini setiap kode karangan menagih satu pembacaan
+    // dari kuota yang dipakai bersama check-in di pintu. Snapshot boleh basi
+    // beberapa detik, dan itu tidak berarti apa-apa di sini: sertifikat sudah
+    // terbit berhari-hari sebelum hadiahnya ditukarkan.
+    if (!(await getRegistrantByCertificateCode(kode))) {
+      return bad('Nomor sertifikat ini tidak ditemukan. Pastikan memakai tautan terbaru dari panitia.');
+    }
+    hasil = await claimGift({ kode, email, empatDigit, slug: course.slug, dijeda: () => terkunci(kode) });
   } catch (err) {
     // Sheet tak terbaca bukan berarti kodenya salah, dan itu dua pesan yang sangat
     // berbeda buat peserta yang sedang menunggu haknya.
@@ -131,6 +139,9 @@ export async function POST(request: NextRequest) {
     return bad('Data peserta sedang tidak bisa dibaca. Coba lagi beberapa saat lagi.', 503);
   }
 
+  if (hasil.status === 'dijeda') {
+    return bad(pesanDijeda, 429);
+  }
   if (hasil.status === 'tidak-ditemukan') {
     return bad('Nomor sertifikat ini tidak ditemukan. Pastikan memakai tautan terbaru dari panitia.');
   }

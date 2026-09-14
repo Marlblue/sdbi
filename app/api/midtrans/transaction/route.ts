@@ -5,15 +5,11 @@ import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { buildOrderId } from '../../../lib/orderId';
 import { buildPaymentWindow } from '../../../lib/paymentWindow';
 import { siteBaseAtauBawaan } from '../../../lib/siteUrl';
-import { isEmail } from '../../../lib/formInput';
+import { isEmail, readField } from '../../../lib/formInput';
+import { midtransAuthHeader, SNAP_API_URL } from '../../../lib/midtransApi';
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-
-const IS_PRODUCTION = process.env.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION === 'true';
-const SNAP_API_URL = IS_PRODUCTION
-  ? 'https://app.midtrans.com/snap/v1/transactions'
-  : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 
 // Midtrans defaults to 24h but never tells us the exact deadline, and we show
 // the deadline on /pesanan/[orderId], so set it explicitly and store the same
@@ -64,7 +60,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Kelas tidak ditemukan.' }, { status: 404 });
   }
 
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  // Lewat readField seperti formulir publik lain: tanpa batas panjang, satu
+  // kiriman berisi ratusan ribu karakter mendarat utuh di tabel orders, di
+  // customer_details Midtrans (yang menolaknya), dan di notifikasi admin.
+  const name = readField(body.name);
   if (name.length < 2) {
     return NextResponse.json({ error: 'Nama tidak valid.' }, { status: 400 });
   }
@@ -107,7 +106,7 @@ export async function POST(request: NextRequest) {
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        Authorization: `Basic ${Buffer.from(`${serverKey}:`).toString('base64')}`,
+        Authorization: midtransAuthHeader(serverKey),
       },
       body: JSON.stringify({
         transaction_details: {

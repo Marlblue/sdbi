@@ -2,6 +2,7 @@
 // stripping bawaan Node saat `pnpm test`, yang meresolusi impor relatif apa
 // adanya. Alasan yang sama seperti di sheetWebhook.ts dan courses.ts.
 import { SUPPORT_WHATSAPP_NUMBER } from './support.ts';
+import { isRateLimited } from './rateLimit.ts';
 
 /**
  * Nomor admin tujuan notifikasi lead dan pendaftaran.
@@ -91,4 +92,28 @@ export async function sendFonnteTo(
 /** Notifikasi ke nomor admin, dipakai form pendaftaran & chat lead. */
 export async function sendFonnteMessage(message: string): Promise<void> {
   return sendFonnteTo(FONNTE_TARGET, message);
+}
+
+/**
+ * Batas notifikasi lead untuk SELURUH pengunjung, bukan per IP.
+ *
+ * Tiap formulir publik (lead SDBI, lead STS, pendaftaran bootcamp) sudah dibatasi
+ * per IP, tapi batas itu habis dilewati dengan berganti alamat, dan setiap
+ * kiriman yang lolos memakai kuota Fonnte yang sama dengan blast tiket dan
+ * sertifikat. Angka ini jauh di atas lead sungguhan (hari tersibuk pun tidak
+ * sampai belasan per sepuluh menit), jadi yang tertahan cuma banjir.
+ */
+const BATAS_NOTIFIKASI_LEAD = 30;
+const JENDELA_NOTIFIKASI_LEAD_MS = 10 * 60 * 1000;
+
+/**
+ * sendFonnteMessage untuk formulir publik. Di atas batas global, pesannya tidak
+ * dikirim dan cuma dicatat ke log: datanya tetap sudah tertulis di sheet.
+ */
+export async function kabariAdminLead(message: string): Promise<void> {
+  if (isRateLimited('notifikasi-lead-global', BATAS_NOTIFIKASI_LEAD, JENDELA_NOTIFIKASI_LEAD_MS)) {
+    console.error('Notifikasi lead melewati batas global; pesan WhatsApp tidak dikirim, data tetap di sheet.');
+    return;
+  }
+  return sendFonnteMessage(message);
 }

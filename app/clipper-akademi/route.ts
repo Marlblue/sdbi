@@ -1,6 +1,17 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { linkAfiliasi } from '../lib/afiliasi';
 import { catatKlikAfiliasi } from '../lib/afiliasiKlik';
+import { getClientIp, isRateLimited } from '../lib/rateLimit';
+
+/**
+ * Klik yang dihitung per IP per jendela. Pengalihannya sendiri tidak pernah
+ * dibatasi: yang dijaga cuma angka statistik dan koneksi Supabase yang dipakai
+ * bersama checkout, bukan akses pengunjung ke tautannya. Tanpa ini, satu skrip
+ * yang memuat ulang alamat ini menggelembungkan hitungan sesukanya dan menagih
+ * satu panggilan RPC per permintaan.
+ */
+const KLIK_PER_IP = 5;
+const JENDELA_KLIK_MS = 60 * 60 * 1000;
 
 /**
  * /clipper-akademi -> halaman penawaran Clipper Akademi, dengan kode afiliasi
@@ -13,14 +24,16 @@ import { catatKlikAfiliasi } from '../lib/afiliasiKlik';
  * GTM tidak bisa menggantikannya: sebagian besar klik datang dari bio dan
  * blast WhatsApp, yang tidak pernah melewati halaman ber-GTM.
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   const link = linkAfiliasi('clipper-akademi');
 
   // Tanpa await: pencatatan tidak boleh menambah jeda pada tautan pemasaran.
   // Aman di sini karena app berjalan sebagai proses Node yang hidup terus di
   // Passenger, bukan fungsi serverless yang dibekukan begitu respons dikirim,
   // dan catatKlikAfiliasi menelan semua galatnya sendiri.
-  void catatKlikAfiliasi(link.slug);
+  if (!isRateLimited(`afiliasi-${link.slug}:${getClientIp(request)}`, KLIK_PER_IP, JENDELA_KLIK_MS)) {
+    void catatKlikAfiliasi(link.slug);
+  }
 
   return NextResponse.redirect(link.tujuan, {
     // 307, bukan 308. Kode kampanye dan domain checkout program afiliasi bisa

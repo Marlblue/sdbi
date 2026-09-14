@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import IsianJebakan, { bacaIsianJebakan } from './IsianJebakan';
 import {
   BOOTCAMP_EVENT,
   jenisKelaminOptions,
@@ -122,6 +123,8 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Dibaca sebelum await pertama: React melepas currentTarget setelahnya.
+    const situs = bacaIsianJebakan(e.currentTarget as HTMLFormElement);
     if (submitLockRef.current) return;
 
     const nama = formData.nama.trim();
@@ -172,6 +175,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
           jumlahKaryawan: formData.jumlahKaryawan,
           lamaUsaha: formData.lamaUsaha,
           omzet: formData.omzet,
+          situs,
         }),
       });
 
@@ -323,6 +327,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
             'DAFTAR SEKARANG'
           )}
         </button>
+        <IsianJebakan />
       </form>
     );
   }
@@ -463,6 +468,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
           </div>
         </div>
       </div>
+      <IsianJebakan />
     </form>
   );
 }
