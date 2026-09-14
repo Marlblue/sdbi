@@ -183,7 +183,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
 
       // Kunci sengaja tidak dilepas di jalur sukses: render halaman konfirmasi
       // butuh waktu, dan tombol yang hidup lagi selama itu mengundang klik kedua.
-      router.push(`/bootcamp/konfirmasi?nama=${encodeURIComponent(nama)}`);
+      router.push('/bootcamp/konfirmasi');
     } catch {
       setSubmitError('Maaf, terjadi kesalahan saat mengirim data. Silakan coba lagi.');
       submitLockRef.current = false;

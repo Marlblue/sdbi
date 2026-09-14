@@ -58,11 +58,15 @@ Ada tiga alur yang berdiri sendiri-sendiri.
 ```
 
 - Katalog course ada di [`app/lib/courses.ts`](app/lib/courses.ts): data di kode, bukan CMS.
-  Termasuk `driveFileId`, folder Drive berisi video kelas yang aksesnya diberikan per-email.
+  Folder Drive per kelas ada terpisah di [`app/lib/courseDrive.ts`](app/lib/courseDrive.ts),
+  karena katalog ikut terbundel ke browser dan ID folder tidak boleh ikut. **Menambah kelas
+  berarti mengisi keduanya**; test katalog gagal kalau salah satunya tertinggal.
 - [`app/lib/midtransWebhook.ts`](app/lib/midtransWebhook.ts) memuat seluruh logika yang
   memutuskan **apakah uang benar-benar diterima**: verifikasi tanda tangan dan pemetaan
-  status transaksi. Sengaja bebas dari Next/Supabase/Drive supaya bisa diuji langsung;
-  efek sampingnya milik route handler.
+  status transaksi. Sengaja bebas dari Next/Supabase/Drive supaya bisa diuji langsung.
+  Urutan penerapannya (kapan dibalas 503, refund, pengiriman susulan) ada di
+  [`app/lib/notifikasiMidtrans.ts`](app/lib/notifikasiMidtrans.ts), juga murni dan diuji;
+  route handler tinggal menyerahkan efek sampingnya.
 - Pembeli masuk ke `/akses/[token]`. Aksesnya berbatas waktu satu tahun.
 - Dua cron menyapu sisa order, keduanya dipanggil cPanel dengan header
   `Authorization: Bearer $CRON_SECRET`:
@@ -81,6 +85,9 @@ Ada tiga alur yang berdiri sendiri-sendiri.
   tercatat (Supabase tidak terjawab, env kosong), supaya Midtrans mengulang.
   Logika pengirimannya ada di [`app/lib/pengirimanPesanan.ts`](app/lib/pengirimanPesanan.ts),
   murni dan diuji seperti `midtransWebhook.ts`.
+- Refund atau chargeback **penuh** memotong masa akses ke saat notifikasinya datang, lalu
+  cron revoke harian mencabut izin Drive-nya. Yang **sebagian** hanya dicatat
+  (`refunded_at`) dan dikabarkan ke admin lewat WhatsApp; aksesnya diputuskan manual.
 
 ### 2. Bootcamp
 

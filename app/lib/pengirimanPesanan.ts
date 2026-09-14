@@ -137,7 +137,7 @@ export async function lengkapiPengiriman(
         {
           ...dasarLaporan,
           action: 'grant',
-          errorMessage: `Slug "${order.slug}" tidak ada di katalog courses.ts, akses Drive tidak bisa diberikan.`,
+          errorMessage: `Slug "${order.slug}" tidak ada di katalog courses.ts atau folder Drive-nya belum didaftarkan di courseDrive.ts, akses Drive tidak bisa diberikan.`,
         },
         deps
       );

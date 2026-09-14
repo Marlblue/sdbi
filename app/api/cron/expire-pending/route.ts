@@ -3,31 +3,35 @@ import {
   getExpiredPendingOrders,
   getPaidOrdersPendingDelivery,
   markPendingOrderFailed,
+  type Order,
 } from '../../../lib/orders';
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
 import { ambilStatusTransaksi } from '../../../lib/midtransApi';
-import { putuskanRekonsiliasi } from '../../../lib/midtransWebhook';
-import { lewatBatasTungguPending } from '../../../lib/orderExpiry';
-import { lengkapiPengiriman } from '../../../lib/pengirimanPesanan';
-import { depsPengiriman, tandaiLunasLaluKirim } from '../../../lib/pesananLunas';
+import { susulPengiriman, tandaiLunasLaluKirim } from '../../../lib/pesananLunas';
+import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
+import { buatHasilSapuan, sapuPendingKedaluwarsa } from '../../../lib/sapuanPending';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * Batas laju, dihitung sebelum CRON_SECRET diperiksa, mengikuti /api/diag/config.
+ * Pemanggil sahnya satu cron per jam, jadi angka ini cuma menahan penebak.
+ */
+const RATE_LIMIT = 10;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
 // Separate from /api/cron/revoke-expired on purpose, even though both sweep
 // expired orders: this one never calls the Drive API for revocation, so it can
 // be scheduled hourly.
 //
 // Scheduled by a cPanel cron job that curls this route with
-// `Authorization: Bearer $CRON_SECRET`, same as the revoke sweep.
-//
-// Dua pekerjaan, keduanya menutup hal yang tidak bisa ditutup webhook sendiri:
-//
-// 1. Rekonsiliasi. Order pending yang jendela bayarnya lewat DITANYAKAN dulu ke
-//    Midtrans sebelum ditandai gagal. Dari database, order yang notifikasi
-//    lunasnya hilang terlihat persis sama dengan order yang ditinggal pembeli.
-// 2. Pengiriman tertunda. Order lunas yang email aksesnya atau izin Drive-nya
-//    belum tercatat terkirim diulang di sini.
+// `Authorization: Bearer $CRON_SECRET`, same as the revoke sweep. Isi
+// sapuannya ada di sapuanPending.ts, dan dijaga test di sana.
 export async function GET(request: NextRequest) {
+  if (isRateLimited(`cron-expire-pending:${getClientIp(request)}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
+    return NextResponse.json({ error: 'Terlalu banyak permintaan.' }, { status: 429 });
+  }
+
   const cronSecret = process.env.CRON_SECRET;
   // Fail closed, for the same reason as the revoke sweep: an unset secret must
   // not read as "no auth configured" and leave the endpoint open.
@@ -47,55 +51,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'MIDTRANS_SERVER_KEY belum dikonfigurasi.' }, { status: 500 });
   }
 
-  const now = new Date();
-  const hasil = { gagal: [] as string[], lunas: [] as string[], dibiarkan: [] as string[], dikirimUlang: [] as string[] };
-
+  const hasil = buatHasilSapuan();
   try {
-    const kandidat = await getExpiredPendingOrders(now);
-    for (const order of kandidat) {
-      let status;
-      try {
-        status = await ambilStatusTransaksi(order.orderId, serverKey);
-      } catch (err) {
-        // Midtrans tidak terjangkau: tanya lagi jam berikutnya.
-        console.error(`Cron expire-pending: status ${order.orderId} tidak bisa ditanyakan:`, err);
-        hasil.dibiarkan.push(order.orderId);
-        continue;
-      }
-
-      const keputusan = putuskanRekonsiliasi({
-        ...status,
-        serverKey,
-        orderId: order.orderId,
-        expectedAmount: order.amount,
-        lewatBatasTunggu: lewatBatasTungguPending(order, now),
-      });
-
-      // Per order, supaya satu tulisan yang gagal tidak menahan sisa antrean.
-      try {
-        if (keputusan === 'gagal') {
-          if (await markPendingOrderFailed(order.orderId)) hasil.gagal.push(order.orderId);
-        } else if (keputusan === 'lunas') {
-          console.error(
-            `Cron expire-pending: order ${order.orderId} ternyata LUNAS di Midtrans tapi notifikasinya tidak pernah tercatat. Dilunasi dari sini.`
-          );
-          await tandaiLunasLaluKirim(order);
-          hasil.lunas.push(order.orderId);
-        } else {
-          hasil.dibiarkan.push(order.orderId);
-        }
-      } catch (err) {
-        console.error(`Cron expire-pending: gagal memproses ${order.orderId}:`, err);
-        hasil.dibiarkan.push(order.orderId);
-      }
-    }
-
-    for (const order of await getPaidOrdersPendingDelivery(now)) {
-      const pengiriman = await lengkapiPengiriman(order, depsPengiriman);
-      if (pengiriman.drive === 'terkirim' || pengiriman.email === 'terkirim') {
-        hasil.dikirimUlang.push(order.orderId);
-      }
-    }
+    await sapuPendingKedaluwarsa<Order>(
+      new Date(),
+      serverKey,
+      {
+        ambilPendingKedaluwarsa: (now) => getExpiredPendingOrders(now),
+        tanyaStatus: (orderId) => ambilStatusTransaksi(orderId, serverKey),
+        tandaiGagal: markPendingOrderFailed,
+        tandaiLunasLaluKirim,
+        ambilLunasTertunda: (now) => getPaidOrdersPendingDelivery(now),
+        susulPengiriman,
+        log: (pesan, err) => console.error(pesan, err ?? ''),
+      },
+      hasil
+    );
   } catch (err) {
     console.error('Cron expire-pending gagal:', err);
     return NextResponse.json({ error: 'Gagal menyapu order kedaluwarsa.', ...hasil }, { status: 500 });

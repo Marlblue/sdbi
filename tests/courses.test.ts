@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { courses, getCourseBySlug, getCourseDriveUrl } from '../app/lib/courses.ts';
+import { courses, getCourseBySlug } from '../app/lib/courses.ts';
+import { FOLDER_DRIVE_KELAS, folderDriveKelas, getCourseDriveUrl } from '../app/lib/courseDrive.ts';
 import { localImageVariants } from '../app/lib/localImageVariants.ts';
 
 /**
@@ -24,34 +27,68 @@ describe('katalog courses', () => {
     }
   });
 
+  it('punya folder Drive untuk setiap kelas, dan tidak ada folder untuk slug yang tidak ada', () => {
+    // Kelas tanpa folder tetap bisa dibeli, lalu pengirimannya gagal di
+    // failed_grants untuk setiap pembeli. Folder untuk slug yang tidak ada
+    // biasanya slug yang diganti di courses.ts tapi lupa diganti di sini.
+    for (const course of courses) {
+      assert.ok(folderDriveKelas(course.slug), `${course.slug}: belum ada folder di courseDrive.ts`);
+    }
+    for (const slug of Object.keys(FOLDER_DRIVE_KELAS)) {
+      assert.ok(getCourseBySlug(slug), `courseDrive.ts menyebut slug yang tidak ada di katalog: ${slug}`);
+    }
+  });
+
+  it('tidak menjawab slug yang kebetulan nama properti bawaan objek', () => {
+    assert.equal(folderDriveKelas('constructor'), undefined);
+    assert.equal(folderDriveKelas('__proto__'), undefined);
+  });
+
   it('tidak memakai satu folder Drive untuk dua kelas', () => {
     const terlihat = new Map<string, string>();
-    for (const course of courses) {
-      const pemilik = terlihat.get(course.driveFileId);
+    for (const [slug, folder] of Object.entries(FOLDER_DRIVE_KELAS)) {
+      const pemilik = terlihat.get(folder);
       // Satu grant Drive membuka seluruh isi folder, jadi dua kelas yang berbagi
       // folder berarti membeli yang termurah sekaligus membuka yang termahal.
-      assert.equal(
-        pemilik,
-        undefined,
-        `${course.slug} memakai folder yang sama dengan ${pemilik}`
-      );
-      terlihat.set(course.driveFileId, course.slug);
+      assert.equal(pemilik, undefined, `${slug} memakai folder yang sama dengan ${pemilik}`);
+      terlihat.set(folder, slug);
     }
   });
 
   it('menyimpan ID folder Drive, bukan URL-nya', () => {
-    for (const course of courses) {
-      assert.notEqual(course.driveFileId.trim(), '', `${course.slug}: driveFileId kosong`);
+    for (const [slug, folder] of Object.entries(FOLDER_DRIVE_KELAS)) {
       // getCourseDriveUrl() menempelkan nilai ini di belakang URL folder. Satu
       // URL utuh yang tersalin ke sini menghasilkan tautan yang 404, dan
       // grantDriveAccess() menolaknya dengan error yang tidak menyebut sebabnya.
-      assert.match(
-        course.driveFileId,
-        /^[a-zA-Z0-9_-]{10,}$/,
-        `${course.slug}: driveFileId bukan ID Drive polos`
-      );
-      assert.ok(getCourseDriveUrl(course.driveFileId).startsWith('https://drive.google.com/'));
+      assert.match(folder, /^[a-zA-Z0-9_-]{10,}$/, `${slug}: bukan ID Drive polos`);
+      assert.ok(getCourseDriveUrl(folder).startsWith('https://drive.google.com/'));
     }
+  });
+
+  it('tidak membawa ID folder Drive di objek katalog yang ikut terbundel ke browser', () => {
+    for (const course of courses) {
+      assert.equal('driveFileId' in course, false, `${course.slug}: driveFileId kembali ke katalog`);
+    }
+  });
+
+  it('tidak diimpor dari komponen klien', () => {
+    // Satu impor dari berkas 'use client' sudah cukup untuk mencetak seluruh
+    // ID folder ke bundel JavaScript publik lagi.
+    const berkas: string[] = [];
+    const telusuri = (dir: string) => {
+      for (const nama of readdirSync(dir)) {
+        const jalur = join(dir, nama);
+        if (statSync(jalur).isDirectory()) telusuri(jalur);
+        else if (/\.(ts|tsx)$/.test(nama)) berkas.push(jalur);
+      }
+    };
+    telusuri(fileURLToPath(new URL('../app/', import.meta.url)));
+    assert.ok(berkas.length > 50, 'penelusuran app/ tidak menemukan berkas, test ini tidak memeriksa apa pun');
+    const pelanggar = berkas.filter((jalur) => {
+      const isi = readFileSync(jalur, 'utf8');
+      return /^\s*['"]use client['"]/m.test(isi) && /courseDrive/.test(isi);
+    });
+    assert.deepEqual(pelanggar, []);
   });
 
   it('memakai harga rupiah bulat yang lebih murah dari harga coret', () => {

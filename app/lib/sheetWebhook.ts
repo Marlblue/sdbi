@@ -14,6 +14,21 @@
 // bawaan Node saat `pnpm test`, yang meresolusi impor relatif apa adanya.
 import { sheetSafePayload } from './formInput.ts';
 
+/**
+ * Batas tunggu satu permintaan ke Apps Script.
+ *
+ * Tanpa batas, timeout bawaan undici (sekitar lima menit) yang berlaku, dan
+ * selama itu pendaftar menatap tombol "Mengirim...". Dua puluh detik, bukan
+ * sepuluh, karena doPost bootcamp menunggu LockService sampai 30 detik saat
+ * dua kiriman tiba bersamaan, dan kiriman kedua biasanya selesai jauh sebelum
+ * batas itu.
+ */
+export const SHEET_WEBHOOK_TIMEOUT_MS = 20 * 1000;
+
+function galatTimeout(err: unknown): boolean {
+  return err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+}
+
 /** null kalau barisnya tertulis, atau keterangan singkat kegagalannya. */
 export async function postToSheetWebhook(
   webhookUrl: string,
@@ -30,8 +45,15 @@ export async function postToSheetWebhook(
       body: JSON.stringify({ ...sheetSafePayload(payload), timestamp: new Date().toISOString() }),
       // Google Apps Script kadang rewel dengan redirect otomatis, set manual.
       redirect: 'manual',
+      signal: AbortSignal.timeout(SHEET_WEBHOOK_TIMEOUT_MS),
     });
   } catch (err) {
+    // Dibedakan dari gagal terhubung: doPost yang lambat bisa saja tetap
+    // menulis barisnya setelah kita berhenti menunggu, jadi yang menyalin
+    // manual perlu tahu untuk memeriksa sheet dulu supaya tidak dobel.
+    if (galatTimeout(err)) {
+      return `Apps Script tidak menjawab dalam ${SHEET_WEBHOOK_TIMEOUT_MS / 1000} detik (barisnya mungkin tetap tertulis, periksa sheet dulu)`;
+    }
     return `server tidak bisa menghubungi Apps Script (${
       err instanceof Error ? err.message : String(err)
     })`;
@@ -48,7 +70,11 @@ export async function postToSheetWebhook(
   try {
     let body = '';
     if (isRedirect) {
-      if (resultUrl) body = await (await fetch(resultUrl)).text();
+      if (resultUrl) {
+        body = await (
+          await fetch(resultUrl, { signal: AbortSignal.timeout(SHEET_WEBHOOK_TIMEOUT_MS) })
+        ).text();
+      }
     } else {
       body = await response.text();
     }

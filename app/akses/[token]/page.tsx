@@ -6,7 +6,8 @@ import Footer from '../../components/Footer';
 import { getOrderByAccessToken } from '../../lib/orders';
 import { halamanDibatasi } from '../../lib/pageRateLimit';
 import { isAccessExpired } from '../../lib/orderExpiry';
-import { getCourseBySlug, getCourseDriveUrl } from '../../lib/courses';
+import { getCourseBySlug } from '../../lib/courses';
+import { folderDriveKelas, getCourseDriveUrl } from '../../lib/courseDrive';
 import { maskEmail, whatsappHref } from '../../lib/support';
 
 export const dynamic = 'force-dynamic';
@@ -65,6 +66,7 @@ export default async function AksesPage({
   }
 
   let course = null;
+  let folderDrive: string | undefined;
   let isExpired = false;
   let maskedEmail: string | null = null;
   // Database yang tidak terjawab bukan berarti tautannya salah. Dulu keduanya
@@ -79,6 +81,7 @@ export default async function AksesPage({
       isExpired = isAccessExpired(order);
       if (!isExpired) {
         course = getCourseBySlug(order.slug) ?? null;
+        folderDrive = folderDriveKelas(order.slug);
       }
     }
   } catch (err) {
@@ -91,7 +94,7 @@ export default async function AksesPage({
       <StickyHeader />
       <main className="bg-white min-h-[70vh]">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-40 pb-24 text-center">
-          {course ? (
+          {course && folderDrive ? (
             <>
               <div className="relative w-full max-w-xs aspect-video mx-auto mb-6 rounded-2xl overflow-hidden shadow-md bg-gray-100">
                 <Image src={course.image} alt={course.title} fill className="object-contain" />
@@ -123,7 +126,7 @@ export default async function AksesPage({
                 </div>
               )}
               <a
-                href={getCourseDriveUrl(course.driveFileId)}
+                href={getCourseDriveUrl(folderDrive)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-block bg-[#F5821F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition-all shadow-md"

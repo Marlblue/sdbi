@@ -26,6 +26,7 @@ export interface Order {
   accessEmailSentAt: string | null;
   driveGrantedAt: string | null;
   drivePermissionId: string | null;
+  refundedAt: string | null;
 }
 
 interface OrderRow {
@@ -48,6 +49,7 @@ interface OrderRow {
   access_email_sent_at: string | null;
   drive_granted_at: string | null;
   drive_permission_id: string | null;
+  refunded_at: string | null;
 }
 
 function fromRow(row: OrderRow): Order {
@@ -71,6 +73,7 @@ function fromRow(row: OrderRow): Order {
     accessEmailSentAt: row.access_email_sent_at ?? null,
     driveGrantedAt: row.drive_granted_at ?? null,
     drivePermissionId: row.drive_permission_id ?? null,
+    refundedAt: row.refunded_at ?? null,
   };
 }
 
@@ -136,6 +139,9 @@ export async function markOrderPaid(orderId: string, accessToken: string): Promi
       paid_at: paidAt.toISOString(),
       access_token: accessToken,
       access_expires_at: accessExpiresAt.toISOString(),
+      // Pemanggil yang memenangkan transisi ini langsung mengirim, jadi klaim
+      // pengirimannya dipegang sejak di sini. Lihat klaimPengiriman().
+      pengiriman_dikunci_sampai: new Date(paidAt.getTime() + KUNCI_PENGIRIMAN_MS).toISOString(),
     })
     .eq('order_id', orderId)
     .neq('status', 'paid')
@@ -167,8 +173,16 @@ export async function markDriveAccessRevoked(orderId: string): Promise<void> {
   if (error) throw new Error(`Gagal menandai akses Drive dicabut: ${error.message}`);
 }
 
-/** Paid orders whose access window has passed but haven't had Drive access revoked yet. */
-export async function getExpiredPaidOrdersPendingRevoke(): Promise<Order[]> {
+/**
+ * Paid orders whose access window has passed but haven't had Drive access revoked yet.
+ *
+ * Dibatasi per sapuan, sama seperti getExpiredPendingOrders: satu panggilan
+ * Drive per order, dan tanpa batas, tumpukan yang terkumpul (cron yang mati
+ * beberapa hari, atau gelombang order setahun lalu) membuat satu permintaan cron
+ * melewati batas waktu HTTP-nya. Setiap order ditandai sendiri-sendiri, jadi
+ * sisanya aman diambil sapuan besok.
+ */
+export async function getExpiredPaidOrdersPendingRevoke(limit = 100): Promise<Order[]> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('orders')
@@ -176,7 +190,9 @@ export async function getExpiredPaidOrdersPendingRevoke(): Promise<Order[]> {
     .eq('status', 'paid')
     .eq('drive_access_revoked', false)
     .not('access_expires_at', 'is', null)
-    .lt('access_expires_at', new Date().toISOString());
+    .lt('access_expires_at', new Date().toISOString())
+    .order('access_expires_at', { ascending: true })
+    .limit(limit);
   if (error) throw new Error(`Gagal mengambil order yang kedaluwarsa: ${error.message}`);
   return (data ?? []).map((row) => fromRow(row as OrderRow));
 }
@@ -250,12 +266,79 @@ export async function getPaidOrdersPendingDelivery(
     .select('*')
     .eq('status', 'paid')
     .or('access_email_sent_at.is.null,drive_granted_at.is.null')
+    // Akses yang sudah berakhir (refund penuh) tidak dikirim ulang: izin Drive
+    // yang diberikan sekarang akan hidup lagi sampai cron revoke berikutnya.
+    .gt('access_expires_at', now.toISOString())
     .lt('paid_at', new Date(now.getTime() - minAgeMs).toISOString())
     .gt('paid_at', new Date(now.getTime() - maxAgeMs).toISOString())
     .order('paid_at', { ascending: true })
     .limit(limit);
   if (error) throw new Error(`Gagal mengambil order yang pengirimannya tertunda: ${error.message}`);
   return (data ?? []).map((row) => fromRow(row as OrderRow));
+}
+
+/**
+ * Lama sebuah klaim pengiriman dipegang. Satu pengiriman adalah satu panggilan
+ * Drive dan satu panggilan Resend, jauh di bawah ini; yang lebih lama berarti
+ * prosesnya mati, dan klaimnya harus lepas supaya sapuan berikutnya bisa lanjut.
+ */
+export const KUNCI_PENGIRIMAN_MS = 5 * 60 * 1000;
+
+/**
+ * Mengambil hak mengirim (izin Drive + email akses) untuk satu order, atau
+ * false kalau pemanggil lain sedang memegangnya.
+ *
+ * Webhook susulan dan sapuan cron sama-sama bisa melihat langkah yang belum
+ * tercatat pada detik yang sama. lengkapiPengiriman() aman diulang, tapi tidak
+ * aman DIJALANKAN BERSAMAAN: keduanya mengirim email akses yang sama. Update
+ * bersyarat ini atomik di level baris, pola yang sama dengan markOrderPaid.
+ */
+export async function klaimPengiriman(orderId: string, now: Date = new Date()): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ pengiriman_dikunci_sampai: new Date(now.getTime() + KUNCI_PENGIRIMAN_MS).toISOString() })
+    .eq('order_id', orderId)
+    .or(`pengiriman_dikunci_sampai.is.null,pengiriman_dikunci_sampai.lt."${now.toISOString()}"`)
+    .select('order_id');
+  if (error) throw new Error(`Gagal mengklaim pengiriman: ${error.message}`);
+  return (data?.length ?? 0) > 0;
+}
+
+/**
+ * Refund atau chargeback PENUH: masa akses diakhiri sekarang, sehingga /akses
+ * menampilkan kedaluwarsa, sapuan pengiriman berhenti mengirim ulang, dan cron
+ * revoke mencabut izin Drive-nya lewat jalur yang sudah ada.
+ *
+ * Bersyarat pada akses yang masih berjalan, jadi hanya notifikasi pertama yang
+ * mendapat true (dan mengabari admin); ulangan Midtrans mendapat false.
+ */
+export async function akhiriAksesKarenaRefund(orderId: string, now: Date = new Date()): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  const nowIso = now.toISOString();
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ access_expires_at: nowIso, refunded_at: nowIso })
+    .eq('order_id', orderId)
+    .eq('status', 'paid')
+    .gt('access_expires_at', nowIso)
+    .select('order_id');
+  if (error) throw new Error(`Gagal mengakhiri akses order yang di-refund: ${error.message}`);
+  return (data?.length ?? 0) > 0;
+}
+
+/** Refund atau chargeback SEBAGIAN: dicatat sekali, akses tidak disentuh. */
+export async function catatRefundSebagian(orderId: string, now: Date = new Date()): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ refunded_at: now.toISOString() })
+    .eq('order_id', orderId)
+    .eq('status', 'paid')
+    .is('refunded_at', null)
+    .select('order_id');
+  if (error) throw new Error(`Gagal mencatat refund sebagian: ${error.message}`);
+  return (data?.length ?? 0) > 0;
 }
 
 export async function markAccessEmailSent(orderId: string): Promise<void> {

@@ -5,6 +5,7 @@ import {
   classifyTransaction,
   isExpectedAmount,
   isValidSignature,
+  putuskanPembatalanLunas,
   putuskanRekonsiliasi,
 } from '../app/lib/midtransWebhook.ts';
 
@@ -86,6 +87,26 @@ describe('isValidSignature', () => {
 
   it('rejects an empty payload', () => {
     assert.equal(isValidSignature({}, SERVER_KEY), false);
+  });
+});
+
+describe('putuskanPembatalanLunas', () => {
+  it('mencabut hanya pada pembatalan penuh', () => {
+    assert.equal(putuskanPembatalanLunas('refund'), 'cabut');
+    assert.equal(putuskanPembatalanLunas('chargeback'), 'cabut');
+  });
+
+  // Refund sebagian di sini hampir selalu kompensasi, bukan pembatalan
+  // pembelian. Memutus akses atas dasar itu tidak bisa dibalikkan pembeli.
+  it('hanya mengabari pada pembatalan sebagian', () => {
+    assert.equal(putuskanPembatalanLunas('partial_refund'), 'kabari');
+    assert.equal(putuskanPembatalanLunas('partial_chargeback'), 'kabari');
+  });
+
+  it('tidak menganggap status lain sebagai pembatalan', () => {
+    for (const status of ['settlement', 'capture', 'pending', 'expire', 'cancel', 'deny', '']) {
+      assert.equal(putuskanPembatalanLunas(status), null, status);
+    }
   });
 });
 

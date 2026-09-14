@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCourseBySlug } from '../../../lib/courses';
+import { folderDriveKelas } from '../../../lib/courseDrive';
 import {
   getActivePaidEmailsForSlug,
   getExpiredPaidOrdersPendingRevoke,
@@ -8,6 +9,7 @@ import {
 } from '../../../lib/orders';
 import { revokeDriveAccess } from '../../../lib/googleDrive';
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
+import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { getRegistrants } from '../../../lib/bootcampSheet';
 import { laporkanKegagalan } from '../../../lib/pengirimanPesanan';
 import { depsPengiriman } from '../../../lib/pesananLunas';
@@ -19,6 +21,12 @@ export const dynamic = 'force-dynamic';
 // `Authorization: Bearer $CRON_SECRET`. The check below is what keeps the
 // endpoint from being triggered by anyone who guesses the URL.
 export async function GET(request: NextRequest) {
+  // Dihitung sebelum CRON_SECRET diperiksa, mengikuti /api/diag/config.
+  // Pemanggil sahnya satu cron per hari, jadi angka ini cuma menahan penebak.
+  if (isRateLimited(`cron-revoke-expired:${getClientIp(request)}`, 10, 60 * 1000)) {
+    return NextResponse.json({ error: 'Terlalu banyak permintaan.' }, { status: 429 });
+  }
+
   const cronSecret = process.env.CRON_SECRET;
   // Fail closed. On Vercel the secret was injected automatically, so treating a
   // missing one as "no auth configured" was safe. Self-hosted there is no such
@@ -66,6 +74,7 @@ export async function GET(request: NextRequest) {
 
   for (const order of orders) {
     const course = getCourseBySlug(order.slug);
+    const folder = folderDriveKelas(order.slug);
     const laporan = {
       orderId: order.orderId,
       customerEmail: order.customerEmail,
@@ -73,13 +82,13 @@ export async function GET(request: NextRequest) {
       action: 'revoke' as const,
     };
 
-    if (!course) {
+    if (!course || !folder) {
       // Dihitung sebagai gagal dan dicatat, bukan dilewati diam-diam. Barisnya
       // tetap `drive_access_revoked = false`, jadi tiap hari ia muncul lagi di
       // sapuan ini: pembeli memegang folder kelas selamanya dan tidak ada satu
       // pun angka yang menunjukkannya.
       failed++;
-      const errorMessage = `Slug "${order.slug}" tidak ada di katalog courses.ts, folder yang harus dicabut tidak diketahui.`;
+      const errorMessage = `Slug "${order.slug}" tidak ada di katalog courses.ts atau courseDrive.ts, folder yang harus dicabut tidak diketahui.`;
       console.error(`Cron revoke: ${errorMessage} (order ${order.orderId})`);
       await laporkanKegagalan({ ...laporan, driveFileId: SLUG_TIDAK_DIKENAL, errorMessage }, depsPengiriman);
       continue;
@@ -105,7 +114,7 @@ export async function GET(request: NextRequest) {
         continue;
       }
       if (keputusan === 'cabut') {
-        await revokeDriveAccess(course.driveFileId, order.customerEmail, order.drivePermissionId);
+        await revokeDriveAccess(folder, order.customerEmail, order.drivePermissionId);
         revoked++;
       } else {
         // Izinnya juga milik hak lain yang masih berlaku. Order ini tetap
@@ -118,7 +127,7 @@ export async function GET(request: NextRequest) {
       failed++;
       const errorMessage = err instanceof Error ? err.message : String(err);
       console.error(`Cron revoke: gagal mencabut akses order ${order.orderId}:`, err);
-      await laporkanKegagalan({ ...laporan, driveFileId: course.driveFileId, errorMessage }, depsPengiriman);
+      await laporkanKegagalan({ ...laporan, driveFileId: folder, errorMessage }, depsPengiriman);
     }
   }
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabase';
-import { getCourseBySlug } from '../../../lib/courses';
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
+import { folderDriveKelas } from '../../../lib/courseDrive';
 import { keysCollide, MIN_CHECKIN_KEY_LENGTH, secretWeakness } from '../../../lib/adminKey';
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { bacaKunciServiceAccount, DRIVE_SCOPES } from '../../../lib/googleAuth';
@@ -98,6 +98,8 @@ function shape(
  * tetap sukses, notifikasi WhatsApp tetap terkirim, dan URL yang salah atau
  * deployment lama membalas dengan sopan seolah tidak ada masalah.
  */
+const WEBHOOK_TIMEOUT_MS = 10 * 1000;
+
 async function webhook(name: string) {
   const url = process.env[name];
   if (!url) return { set: false, problem: 'tidak di-set (atau nama variabelnya salah tulis)' };
@@ -109,7 +111,10 @@ async function webhook(name: string) {
   out.deployment = id ? `${id.slice(0, 12)}…${id.slice(-6)}` : '(bukan URL /exec Apps Script?)';
 
   try {
-    const response = await fetch(url, { redirect: 'follow' });
+    const response = await fetch(url, {
+      redirect: 'follow',
+      signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
+    });
     const body = (await response.text()).slice(0, 300);
     out.status = response.status;
     try {
@@ -213,11 +218,15 @@ export async function GET(request: NextRequest) {
     SANITY_REVALIDATE_SECRET: shape('SANITY_REVALIDATE_SECRET', { secret: true }),
   };
 
+  // Bersamaan, bukan berurutan: masing-masing sudah dibatasi WEBHOOK_TIMEOUT_MS,
+  // jadi deployment yang macet tidak lagi menahan yang lain di belakangnya.
+  const [chatLead, bootcamp] = await Promise.all([
+    webhook('GOOGLE_SHEET_WEBHOOK_URL'),
+    webhook('BOOTCAMP_SHEET_WEBHOOK_URL'),
+  ]);
   const sheets = {
-    GOOGLE_SHEET_WEBHOOK_URL: await webhook('GOOGLE_SHEET_WEBHOOK_URL'),
-    BOOTCAMP_SHEET_WEBHOOK_URL: await webhook('BOOTCAMP_SHEET_WEBHOOK_URL'),
-    // Merek lain, sheet lain, dan sama-sama menerima lead dari formulir publik.
-    STS_SHEET_WEBHOOK_URL: await webhook('STS_SHEET_WEBHOOK_URL'),
+    GOOGLE_SHEET_WEBHOOK_URL: chatLead,
+    BOOTCAMP_SHEET_WEBHOOK_URL: bootcamp,
   };
 
   // A value can be perfectly shaped and still be the wrong credential, so hit
@@ -232,7 +241,6 @@ export async function GET(request: NextRequest) {
   }
 
   let drive: unknown;
-  const course = getCourseBySlug('3-ebook-praktis-bisnis-yoso-lukito');
   try {
     const { google } = await import('googleapis');
     const auth = new google.auth.GoogleAuth({
@@ -240,7 +248,7 @@ export async function GET(request: NextRequest) {
       scopes: DRIVE_SCOPES,
     });
     const { data } = await google.drive({ version: 'v3', auth }).files.get({
-      fileId: course?.driveFileId ?? '',
+      fileId: folderDriveKelas('3-ebook-praktis-bisnis-yoso-lukito') ?? '',
       fields: 'name,mimeType,capabilities(canShare)',
       supportsAllDrives: true,
     });

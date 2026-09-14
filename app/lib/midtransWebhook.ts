@@ -101,6 +101,38 @@ export function classifyTransaction(
   return 'pending';
 }
 
+export type PembatalanLunas = 'cabut' | 'kabari';
+
+/**
+ * Apa yang harus terjadi pada order LUNAS saat Midtrans melaporkan uangnya
+ * ditarik kembali, atau null kalau statusnya bukan pembatalan.
+ *
+ * classifyTransaction() sengaja tidak disentuh: status-status ini memetakan ke
+ * 'pending' di sana, dan itu tetap benar untuk order yang belum lunas (yang
+ * memang tidak mungkin di-refund). Yang dulu hilang adalah order yang sudah
+ * lunas: webhook berhenti di pemeriksaan status tanpa mencatat apa pun, jadi
+ * chargeback kartu meninggalkan pembeli dengan akses setahun penuh.
+ *
+ * Asimetris dengan sengaja:
+ * - `cabut` hanya untuk pembatalan PENUH. Uangnya kembali utuh, jadi haknya
+ *   ikut berakhir.
+ * - `kabari` untuk yang sebagian. Refund sebagian di bisnis ini hampir selalu
+ *   kebijakan baik hati (potongan, kompensasi), bukan pembatalan pembelian, dan
+ *   memutus akses atas dasar itu adalah kesalahan yang tidak bisa dibalikkan
+ *   pembeli sendiri. Admin yang memutuskan.
+ *
+ * Tidak ada pemeriksaan nominal di sini, beda dengan jalur lunas: yang dilepas
+ * bukan materi berbayar, melainkan pencabutan, dan tanda tangannya sudah
+ * mengikat notifikasi ini ke server key kita.
+ */
+export function putuskanPembatalanLunas(transactionStatus: string): PembatalanLunas | null {
+  if (transactionStatus === 'refund' || transactionStatus === 'chargeback') return 'cabut';
+  if (transactionStatus === 'partial_refund' || transactionStatus === 'partial_chargeback') {
+    return 'kabari';
+  }
+  return null;
+}
+
 export type KeputusanRekonsiliasi = 'lunas' | 'gagal' | 'biarkan';
 
 /**

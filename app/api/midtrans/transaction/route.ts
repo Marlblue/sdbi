@@ -31,7 +31,9 @@ const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 // (fixed: the caveat on /pesanan/[orderId]).
 const PAYMENT_EXPIRY_HOURS = 24;
 
-const PHONE_REGEX = /^(\+62|62|0)8[0-9]{7,11}$/;
+const SNAP_TIMEOUT_MS = 15 * 1000;
+
+const PHONE_REGEX =/^(\+62|62|0)8[0-9]{7,11}$/;
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
@@ -138,6 +140,11 @@ export async function POST(request: NextRequest) {
           finish: `${siteBaseAtauBawaan()}/pesanan/${orderId}`,
         },
       }),
+      // Pembeli sedang menunggu tombolnya berputar. Kalau Snap sempat membuat
+      // transaksi tapi jawabannya tidak sampai, tokennya juga tidak pernah
+      // sampai ke pembeli, jadi tidak ada yang bisa dibayar dan order ini
+      // aman ditandai gagal di catch di bawah.
+      signal: AbortSignal.timeout(SNAP_TIMEOUT_MS),
     });
 
     const data = await snapResponse.json();

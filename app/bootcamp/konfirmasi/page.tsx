@@ -21,21 +21,22 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function BootcampKonfirmasiPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ nama?: string }>;
-}) {
+export default async function BootcampKonfirmasiPage() {
   // Only reachable right after a successful /api/bootcamp-registration submit
   // (that route sets this cookie), which keeps people from landing here, and on
   // its payment instructions, by guessing the URL instead of registering.
   const cookieStore = await cookies();
-  if (!cookieStore.get(BOOTCAMP_REGISTERED_COOKIE)) {
+  const terdaftar = cookieStore.get(BOOTCAMP_REGISTERED_COOKIE);
+  if (!terdaftar) {
     redirect('/bootcamp#form-section');
   }
 
-  const { nama } = await searchParams;
-  const namaPeserta = nama?.trim() || 'Peserta';
+  // Nama dibawa cookie itu, bukan `?nama=` di URL: halaman ini memuat GTM, dan
+  // alamat halaman ikut terkirim ke GA4 dan Meta. Alasannya di route pendaftaran.
+  // "1" adalah nilai cookie versi lama yang mungkin masih hidup di browser
+  // seseorang selama 30 menit setelah deploy.
+  const namaCookie = terdaftar.value.trim();
+  const namaPeserta = namaCookie && namaCookie !== '1' ? namaCookie : 'Peserta';
 
   const waMessage = `Halo, saya ${namaPeserta} sudah melakukan pembayaran untuk pendaftaran ${BOOTCAMP_EVENT.title}. Berikut bukti pembayarannya.`;
   const waHref = `https://wa.me/${BOOTCAMP_EVENT.whatsappAdmin}?text=${encodeURIComponent(waMessage)}`;

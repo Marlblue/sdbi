@@ -42,6 +42,8 @@ export function normalizeWhatsappNumber(raw: string): string | null {
   return normalized;
 }
 
+const FONNTE_TIMEOUT_MS = 20 * 1000;
+
 /**
  * Kirim satu pesan WhatsApp lewat Fonnte. `mediaUrl` diisi kalau pesannya perlu
  * membawa gambar (mis. QR e-tiket): Fonnte mengunduh sendiri URL itu, jadi URL-nya
@@ -73,6 +75,12 @@ export async function sendFonnteTo(
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body,
+    // Blast tiket dan sertifikat mengirim berurutan di dalam satu permintaan,
+    // jadi satu panggilan yang macet menahan seluruh sisa potongan sampai
+    // timeout bawaan undici (sekitar lima menit). Yang lewat batas dilempar
+    // seperti kegagalan lain: barisnya tidak distempel dan masuk antrean ulang.
+    // Longgar karena Fonnte ikut mengunduh gambar QR sebelum menjawab.
+    signal: AbortSignal.timeout(FONNTE_TIMEOUT_MS),
   });
 
   if (!res.ok) {

@@ -93,6 +93,23 @@ describe('postToSheetWebhook', () => {
     assert.match((await postToSheetWebhook(URL_WEBHOOK, {})) ?? '', /ENOTFOUND/);
   });
 
+  it('membedakan Apps Script yang lambat dari yang tidak terjangkau', async () => {
+    // doPost yang lambat bisa tetap menulis barisnya setelah kita berhenti
+    // menunggu, jadi pesannya harus meminta sheet diperiksa sebelum disalin.
+    pasangFetch([
+      () => {
+        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      },
+    ]);
+    assert.match((await postToSheetWebhook(URL_WEBHOOK, {})) ?? '', /mungkin tetap tertulis/);
+  });
+
+  it('memasang batas tunggu pada permintaan ke Apps Script', async () => {
+    const tercatat = pasangFetch([new Response('{"ok":true}', { status: 200 })]);
+    await postToSheetWebhook(URL_WEBHOOK, {});
+    assert.ok(tercatat[0].init?.signal instanceof AbortSignal);
+  });
+
   it('tidak membunyikan alarm palsu saat balasannya tidak terbaca', async () => {
     // doPost sudah dijalankan sebelum redirect dibuat, jadi balasan yang bukan
     // JSON (halaman login, HTML kosong) bukan bukti barisnya gagal ditulis.

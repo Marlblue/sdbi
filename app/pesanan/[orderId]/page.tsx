@@ -4,7 +4,7 @@ import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
 import { getOrderById } from '../../lib/orders';
 import { halamanDibatasi } from '../../lib/pageRateLimit';
-import { isPaymentExpired } from '../../lib/orderExpiry';
+import { aksesDiakhiriRefund, isPaymentExpired, tombolAksesBolehTampil } from '../../lib/orderExpiry';
 import { maskEmail, whatsappHref } from '../../lib/support';
 
 export const dynamic = 'force-dynamic';
@@ -78,6 +78,10 @@ export default async function PesananPage({
   const expired = order ? isPaymentExpired(order) : false;
   const canResume = Boolean(order?.status === 'pending' && order.snapRedirectUrl && !expired);
   const deadline = formatDeadline(order?.paymentExpiresAt ?? null);
+  const direfund = order ? aksesDiakhiriRefund(order) : false;
+  // Lihat JENDELA_TOMBOL_AKSES_MS: nomor pesanan beredar jauh lebih luas
+  // daripada token akses, jadi tombolnya tidak tampil selamanya.
+  const tampilkanTombolAkses = order ? !direfund && tombolAksesBolehTampil(order) : false;
 
   return (
     <>
@@ -122,7 +126,9 @@ export default async function PesananPage({
             <>
               <h1 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-2">
                 {order.status === 'paid'
-                  ? 'Pembayaran Berhasil'
+                  ? direfund
+                    ? 'Pembayaran Dikembalikan'
+                    : 'Pembayaran Berhasil'
                   : order.status === 'failed'
                     ? 'Pembayaran Dibatalkan'
                     : expired
@@ -168,12 +174,27 @@ export default async function PesananPage({
                 </p>
               )}
 
-              {order.status === 'paid' ? (
+              {order.status === 'paid' && direfund ? (
+                <div className="text-center">
+                  <p className="text-[#6B7280] mb-6">
+                    Pembayaran untuk pesanan ini sudah dikembalikan, sehingga akses materinya
+                    berakhir. Hubungi kami kalau menurut Anda ini keliru.
+                  </p>
+                  <Link
+                    href={WHATSAPP_SUPPORT_HREF}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block bg-[#0A1E3F] text-white font-bold rounded-xl px-6 py-3"
+                  >
+                    Hubungi Admin via WhatsApp
+                  </Link>
+                </div>
+              ) : order.status === 'paid' ? (
                 <div className="text-center">
                   <p className="text-[#6B7280] mb-6">
                     Terima kasih. Link akses materi juga sudah kami kirim ke email Anda.
                   </p>
-                  {order.accessToken && (
+                  {tampilkanTombolAkses && (
                     <Link
                       href={`/akses/${order.accessToken}`}
                       className="inline-block bg-[#F5821F] text-white font-bold rounded-xl px-8 py-4"

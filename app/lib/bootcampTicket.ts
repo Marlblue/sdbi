@@ -3,7 +3,7 @@
  * dan layar check-in panitia.
  *
  * Kode ini yang berdiri sendiri sebagai bukti lunas, jadi harus cukup acak
- * untuk tidak bisa ditebak (32^8 ≈ 1,1 triliun kemungkinan untuk ~50 tiket
+ * untuk tidak bisa ditebak (31^8 ≈ 850 miliar kemungkinan untuk ~50 tiket
  * terbit), tapi masih bisa dibacakan lewat telepon dan diketik manual di meja
  * registrasi kalau kamera panitia bermasalah.
  */

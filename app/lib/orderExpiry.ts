@@ -12,6 +12,39 @@ export function isAccessExpired(order: Order): boolean {
 }
 
 /**
+ * Berapa lama setelah lunas /pesanan/[orderId] masih menampilkan tombol ke
+ * /akses/<token>.
+ *
+ * Nomor pesanan bukan rahasia sekuat token akses: ia ada di URL finish Snap,
+ * di email pengingat pembayaran, di riwayat browser, dan di dasbor Midtrans.
+ * Selama halaman pesanan selalu menampilkan tombol akses, siapa pun yang
+ * memegang nomor itu memegang tokennya juga. Satu jam cukup untuk pembeli yang
+ * baru kembali dari halaman pembayaran; sesudah itu tautannya tetap ada di email
+ * akses, yang memang satu-satunya salinan tetap milik pembeli.
+ */
+export const JENDELA_TOMBOL_AKSES_MS = 60 * 60 * 1000;
+
+export function tombolAksesBolehTampil(
+  order: Pick<Order, 'status' | 'paidAt' | 'accessToken'>,
+  now: number = Date.now()
+): boolean {
+  if (order.status !== 'paid' || !order.accessToken || !order.paidAt) return false;
+  return now - new Date(order.paidAt).getTime() <= JENDELA_TOMBOL_AKSES_MS;
+}
+
+/**
+ * Refund penuh sudah mengakhiri aksesnya. Refund sebagian juga mengisi
+ * refunded_at, tapi aksesnya tetap berjalan, jadi keduanya harus dicek bersama.
+ */
+export function aksesDiakhiriRefund(
+  order: Pick<Order, 'refundedAt' | 'accessExpiresAt'>,
+  now: number = Date.now()
+): boolean {
+  if (!order.refundedAt || !order.accessExpiresAt) return false;
+  return new Date(order.accessExpiresAt).getTime() <= now;
+}
+
+/**
  * Whether the 24h Snap payment window has closed. Once it has, the stored
  * snap_redirect_url is dead and the buyer needs a fresh order.
  */
@@ -63,7 +96,10 @@ export function filterPendingKedaluwarsa(now: Date = new Date()): string {
  */
 const BATAS_TUNGGU_PENDING_MS = 3 * 24 * 60 * 60 * 1000;
 
-export function lewatBatasTungguPending(order: Order, now: Date = new Date()): boolean {
+export function lewatBatasTungguPending(
+  order: Pick<Order, 'paymentExpiresAt' | 'createdAt'>,
+  now: Date = new Date()
+): boolean {
   const tenggat = order.paymentExpiresAt
     ? new Date(order.paymentExpiresAt).getTime()
     : new Date(order.createdAt).getTime() + STALE_PENDING_HOURS * 60 * 60 * 1000;

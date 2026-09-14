@@ -3,7 +3,7 @@ import { checkInTicket, getRegistrantsFresh } from '../../lib/bootcampSheet';
 import { urutanCheckin } from '../../lib/bootcampSheetFormat';
 import { normalizeTicketCode } from '../../lib/bootcampTicket';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
-import { matchesSecret } from '../../lib/secretCompare';
+import { bukaGerbangKunci } from '../../lib/gerbangKunci';
 
 /**
  * Check-in peserta di meja registrasi. Dipanggil dari /checkin, layar pemindai
@@ -41,38 +41,31 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const expectedKey = process.env.BOOTCAMP_CHECKIN_KEY;
-  if (!expectedKey) {
-    return NextResponse.json(
-      { ok: false, status: 'error', message: 'BOOTCAMP_CHECKIN_KEY belum dikonfigurasi di server.' },
-      { status: 500 }
-    );
+  // Urutan gerbangnya dibagi dengan panel blast. Lihat gerbangKunci.ts.
+  const gerbang = await bukaGerbangKunci(request, process.env.BOOTCAMP_CHECKIN_KEY);
+  switch (gerbang.jenis) {
+    case 'env-kosong':
+      return NextResponse.json(
+        { ok: false, status: 'error', message: 'BOOTCAMP_CHECKIN_KEY belum dikonfigurasi di server.' },
+        { status: 500 }
+      );
+    case 'payload-tidak-valid':
+      return NextResponse.json(
+        { ok: false, status: 'error', message: 'Payload tidak valid.' },
+        { status: 400 }
+      );
+    case 'kunci-salah':
+      return NextResponse.json(
+        { ok: false, status: 'kunci-salah', message: 'Kunci panitia salah.' },
+        { status: 401 }
+      );
+    // Gerbang kunci di /checkin memanggil ini tanpa kode tiket, hanya untuk
+    // memastikan kuncinya benar sebelum panitia dilepas ke layar pemindai.
+    // Dijawab sebelum menyentuh spreadsheet: yang ditanyakan cuma kunci.
+    case 'kunci-ok':
+      return NextResponse.json({ ok: true, status: 'kunci-ok', message: 'Kunci panitia benar.' });
   }
-
-  let body: { kode?: unknown; kunci?: unknown; periksaKunci?: unknown; ringkasan?: unknown };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { ok: false, status: 'error', message: 'Payload tidak valid.' },
-      { status: 400 }
-    );
-  }
-
-  const kunci = typeof body.kunci === 'string' ? body.kunci : '';
-  if (!matchesSecret(kunci, expectedKey)) {
-    return NextResponse.json(
-      { ok: false, status: 'kunci-salah', message: 'Kunci panitia salah.' },
-      { status: 401 }
-    );
-  }
-
-  // Gerbang kunci di /checkin memanggil ini tanpa kode tiket, hanya untuk
-  // memastikan kuncinya benar sebelum panitia dilepas ke layar pemindai.
-  // Dijawab di sini, sebelum menyentuh spreadsheet: yang ditanyakan cuma kunci.
-  if (body.periksaKunci === true) {
-    return NextResponse.json({ ok: true, status: 'kunci-ok', message: 'Kunci panitia benar.' });
-  }
+  const body = gerbang.body;
 
   // Penghitung hadir yang menyegarkan dirinya sendiri di layar panitia.
   // Dengan dua meja registrasi, yang satu harus bisa melihat hasil pindaian

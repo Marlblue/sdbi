@@ -46,10 +46,19 @@ function isDuplicateSubmission(key: string): boolean {
   return last !== undefined && now - last <= DUPLICATE_WINDOW_MS;
 }
 
-/** Cookie di sini yang membuka akses ke /bootcamp/konfirmasi. */
-function registeredResponse(): NextResponse {
+/**
+ * Cookie di sini yang membuka akses ke /bootcamp/konfirmasi, sekaligus membawa
+ * nama yang disapa dan dicetak di invoice halaman itu.
+ *
+ * Nama dulu dibawa lewat `?nama=` di URL. Halaman konfirmasi memuat GTM (ia
+ * titik konversi pendaftaran), dan GA4 serta Meta Pixel mengirim alamat halaman
+ * lengkap, jadi nama lengkap setiap pendaftar ikut tersimpan di laporan iklan.
+ * Di cookie ber-path sempit, nama itu hanya bolak-balik antara browser
+ * pemiliknya dan server ini.
+ */
+function registeredResponse(nama: string): NextResponse {
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(BOOTCAMP_REGISTERED_COOKIE, '1', {
+  response.cookies.set(BOOTCAMP_REGISTERED_COOKIE, nama, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
@@ -157,7 +166,7 @@ export async function POST(request: NextRequest) {
   const duplicateKey = `${whatsapp.replace(/\D/g, '')}|${nama.toLowerCase()}`;
   if (isDuplicateSubmission(duplicateKey)) {
     console.warn('Bootcamp registration duplikat, tidak ditulis ulang:', duplicateKey);
-    return registeredResponse();
+    return registeredResponse(nama);
   }
 
   // Sheet dulu, notifikasi belakangan: hasil penulisan sheet ikut dibawa ke
@@ -176,5 +185,5 @@ export async function POST(request: NextRequest) {
   // Pendaftar tetap dibalas sukses walau sheet-nya gagal. Datanya sudah aman di
   // notifikasi WhatsApp, dan menampilkan error di sini cuma memancing dia
   // mengirim ulang formulir yang sama.
-  return registeredResponse();
+  return registeredResponse(nama);
 }

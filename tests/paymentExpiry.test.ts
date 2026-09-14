@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  aksesDiakhiriRefund,
   filterPendingKedaluwarsa,
   isAccessExpired,
   isPaymentExpired,
+  JENDELA_TOMBOL_AKSES_MS,
   lewatBatasTungguPending,
   stalePendingCutoff,
+  tombolAksesBolehTampil,
 } from '../app/lib/orderExpiry.ts';
 // Type-only: erased before Node resolves it, so this never pulls in Supabase.
 import type { Order } from '../app/lib/orders.ts';
@@ -31,6 +34,7 @@ function order(overrides: Partial<Order> = {}): Order {
     accessEmailSentAt: null,
     driveGrantedAt: null,
     drivePermissionId: null,
+    refundedAt: null,
     ...overrides,
   };
 }
@@ -123,5 +127,45 @@ describe('lewatBatasTungguPending', () => {
   it('menghitung dari created_at kalau tenggat tidak pernah tercatat', () => {
     assert.equal(lewatBatasTungguPending(order({ createdAt: jam(24) }), now), false);
     assert.equal(lewatBatasTungguPending(order({ createdAt: jam(24 * 5) }), now), true);
+  });
+});
+
+describe('tombolAksesBolehTampil', () => {
+  const paidAt = Date.parse('2026-09-14T10:00:00Z');
+  const lunas = (overrides: Partial<Order> = {}) =>
+    order({ status: 'paid', accessToken: 'token', paidAt: new Date(paidAt).toISOString(), ...overrides });
+
+  it('menampilkan tombol bagi pembeli yang baru kembali dari halaman pembayaran', () => {
+    assert.equal(tombolAksesBolehTampil(lunas(), paidAt + 5 * 60 * 1000), true);
+  });
+
+  // Nomor pesanan beredar di URL finish, email pengingat, dan riwayat browser,
+  // jadi setelah jendelanya lewat tautan akses cuma ada di email akses.
+  it('menyembunyikan tombol setelah jendelanya lewat', () => {
+    assert.equal(tombolAksesBolehTampil(lunas(), paidAt + JENDELA_TOMBOL_AKSES_MS + 1), false);
+  });
+
+  it('tidak pernah menampilkan tombol untuk order yang belum lunas atau tanpa token', () => {
+    assert.equal(tombolAksesBolehTampil(lunas({ status: 'pending' }), paidAt), false);
+    assert.equal(tombolAksesBolehTampil(lunas({ accessToken: null }), paidAt), false);
+    assert.equal(tombolAksesBolehTampil(lunas({ paidAt: null }), paidAt), false);
+  });
+});
+
+describe('aksesDiakhiriRefund', () => {
+  const now = Date.parse('2026-09-14T10:00:00Z');
+
+  it('benar untuk refund penuh, yang memotong masa akses', () => {
+    const o = order({ refundedAt: new Date(now - 1000).toISOString(), accessExpiresAt: new Date(now - 1000).toISOString() });
+    assert.equal(aksesDiakhiriRefund(o, now), true);
+  });
+
+  it('salah untuk refund sebagian, yang aksesnya tetap berjalan', () => {
+    const o = order({ refundedAt: new Date(now - 1000).toISOString(), accessExpiresAt: new Date(now + 1e9).toISOString() });
+    assert.equal(aksesDiakhiriRefund(o, now), false);
+  });
+
+  it('salah untuk akses yang kedaluwarsa biasa tanpa refund', () => {
+    assert.equal(aksesDiakhiriRefund(order({ accessExpiresAt: new Date(now - 1000).toISOString() }), now), false);
   });
 });

@@ -1,11 +1,13 @@
 import crypto from 'node:crypto';
 import { getCourseBySlug } from './courses';
+import { folderDriveKelas } from './courseDrive';
 import { sendCourseAccessEmail, sendDriveGrantFailureAlert } from './email';
 import { sendFonnteMessage } from './fonnte';
 import { oneLine } from './formInput';
 import { grantDriveAccess } from './googleDrive';
 import {
   hasOpenFailure,
+  klaimPengiriman,
   markAccessEmailSent,
   markDriveGranted,
   markOrderPaid,
@@ -26,7 +28,11 @@ import {
 
 /** Efek samping sungguhan untuk lengkapiPengiriman(). */
 export const depsPengiriman: DepsPengiriman = {
-  cariKelas: (slug) => getCourseBySlug(slug),
+  cariKelas: (slug) => {
+    const kelas = getCourseBySlug(slug);
+    const driveFileId = folderDriveKelas(slug);
+    return kelas && driveFileId ? { driveFileId, isEbook: kelas.isEbook } : undefined;
+  },
   beriAksesDrive: grantDriveAccess,
   tandaiDriveDiberikan: markDriveGranted,
   kirimEmailAkses: sendCourseAccessEmail,
@@ -78,4 +84,25 @@ export async function tandaiLunasLaluKirim(order: Order): Promise<HasilPengirima
     { ...order, accessToken, accessEmailSentAt: null, driveGrantedAt: null },
     depsPengiriman
   );
+}
+
+/**
+ * Mengulang langkah pengiriman yang belum tercatat, untuk webhook susulan dan
+ * sapuan cron. markOrderPaid() sudah memegang klaim untuk pengiriman pertama;
+ * yang ini harus mengambilnya sendiri supaya dua penyusul tidak mengirim email
+ * akses yang sama pada detik yang sama.
+ *
+ * `null` berarti ada pemanggil lain yang sedang memegang klaimnya. Tidak pernah
+ * melempar: klaim yang gagal dibaca cukup dicoba lagi oleh sapuan berikutnya.
+ */
+export async function susulPengiriman(order: Order): Promise<HasilPengiriman | null> {
+  let dapat: boolean;
+  try {
+    dapat = await klaimPengiriman(order.orderId);
+  } catch (err) {
+    console.error(`Gagal mengklaim pengiriman order ${order.orderId}:`, err);
+    return null;
+  }
+  if (!dapat) return null;
+  return lengkapiPengiriman(order, depsPengiriman);
 }

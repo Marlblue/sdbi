@@ -8,7 +8,7 @@ import {
   type Registrant,
 } from './bootcampSheet';
 import { getClientIp, isRateLimited } from './rateLimit';
-import { matchesSecret } from './secretCompare';
+import { bukaGerbangKunci } from './gerbangKunci';
 
 /**
  * Kerangka panel blast panitia, dipakai /api/bootcamp-tiket dan
@@ -80,37 +80,26 @@ export async function tanganiPanelBlast(
     );
   }
 
-  const expectedKey = process.env.BOOTCAMP_ADMIN_KEY;
-  if (!expectedKey) {
-    return NextResponse.json(
-      { ok: false, error: 'BOOTCAMP_ADMIN_KEY belum dikonfigurasi di server.' },
-      { status: 500 }
-    );
+  // Urutan gerbangnya dibagi dengan layar check-in. Lihat gerbangKunci.ts.
+  const gerbang = await bukaGerbangKunci(request, process.env.BOOTCAMP_ADMIN_KEY);
+  switch (gerbang.jenis) {
+    case 'env-kosong':
+      return NextResponse.json(
+        { ok: false, error: 'BOOTCAMP_ADMIN_KEY belum dikonfigurasi di server.' },
+        { status: 500 }
+      );
+    case 'payload-tidak-valid':
+      return NextResponse.json({ ok: false, error: 'Payload tidak valid.' }, { status: 400 });
+    case 'kunci-salah':
+      return NextResponse.json({ ok: false, error: 'Kunci admin salah.' }, { status: 401 });
+    // Gerbang kunci di panel memanggil ini tanpa aksi apa pun, hanya untuk
+    // memastikan kuncinya benar sebelum disimpan di browser panitia. Dijawab
+    // sebelum menyentuh spreadsheet: yang ditanyakan cuma kunci, dan 'daftar'
+    // akan membaca rentang penuh A1:BZ demi satu jawaban ya atau tidak.
+    case 'kunci-ok':
+      return NextResponse.json({ ok: true, status: 'kunci-ok' });
   }
-
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: 'Payload tidak valid.' }, { status: 400 });
-  }
-
-  if (!matchesSecret(typeof body.kunci === 'string' ? body.kunci : '', expectedKey)) {
-    return NextResponse.json({ ok: false, error: 'Kunci admin salah.' }, { status: 401 });
-  }
-
-  // Gerbang kunci di panel memanggil ini tanpa aksi apa pun, hanya untuk
-  // memastikan kuncinya benar sebelum disimpan di browser panitia. Dijawab di
-  // sini, sebelum menyentuh spreadsheet: yang ditanyakan cuma kunci, dan
-  // 'daftar' akan membaca rentang penuh A1:BZ demi satu jawaban ya atau tidak.
-  //
-  // Mengikuti `periksaKunci` yang sudah lama ada di /api/bootcamp-checkin.
-  // Tanpa ini, panel menyimpan apa pun yang diketik, lalu poll berikutnya
-  // dijawab 401 dan kunci itu dibuang diam-diam: yang salah ketik kembali ke
-  // layar gerbang tanpa satu kata pun soal apa yang terjadi.
-  if (body.periksaKunci === true) {
-    return NextResponse.json({ ok: true, status: 'kunci-ok' });
-  }
+  const body = gerbang.body;
 
   const aksi = typeof body.aksi === 'string' ? body.aksi : '';
 

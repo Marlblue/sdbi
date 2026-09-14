@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCourseBySlug, hadiahBootcampTersedia } from '../../lib/courses';
+import { folderDriveKelas } from '../../lib/courseDrive';
 import { normalizeCertificateCode } from '../../lib/bootcampCertificate';
 import { normalizeEmpatDigit } from '../../lib/bootcampKlaim';
 import { catatGagal, lupakan, terkunci } from '../../lib/klaimPercobaan';
@@ -79,7 +80,8 @@ export async function POST(request: NextRequest) {
 
   const slug = typeof body.slug === 'string' ? body.slug.trim() : '';
   const course = getCourseBySlug(slug);
-  if (!course || !course.bootcampGift) {
+  const folder = folderDriveKelas(slug);
+  if (!course || !course.bootcampGift || !folder) {
     return bad('Kelas ini tidak termasuk hadiah bootcamp.');
   }
 
@@ -185,7 +187,7 @@ export async function POST(request: NextRequest) {
   // walau `sudahPernah`: baris yang tercatat tapi grant-nya gagal kemarin cuma
   // bisa diperbaiki dari sini.
   try {
-    await grantDriveAccess(course.driveFileId, email);
+    await grantDriveAccess(folder, email);
   } catch (err) {
     // Google menolak pemberian izin yang sudah ada. Peserta yang menekan tombol
     // dua kali sebenarnya sudah punya aksesnya, jadi itu bukan kegagalan yang

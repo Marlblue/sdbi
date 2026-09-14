@@ -36,13 +36,8 @@ export interface Course {
   modules: CourseModule[];
   testimonials: CourseTestimonial[];
   updated: string;
-  /**
-   * ID folder Google Drive (bukan URL) berisi seluruh video modul kelas ini,
-   * shared dengan setting "Restricted". Akses diberikan per-email lewat
-   * grantDriveAccess() di app/lib/googleDrive.ts setelah pembayaran lunas:
-   * satu grant ke folder ini otomatis mencakup semua video di dalamnya.
-   */
-  driveFileId: string;
+  // Folder Drive kelas sengaja TIDAK di sini: katalog ini ikut terbundel ke
+  // browser. Lihat courseDrive.ts.
   /**
    * Termasuk hadiah bootcamp: bisa ditukar gratis oleh peserta memakai nomor
    * sertifikatnya, lewat formulir di halaman detail kelas ini.
@@ -113,8 +108,6 @@ export const courses: Course[] = [
     ],
     testimonials: [],
     updated: "Agustus 2026",
-    // Folder Drive "50 Video Strategi Bisnis untuk Meningkatkan Penjualan di Era Digital".
-    driveFileId: "1ox70XMaRTebOlU4QHbMWmJX3WBF2YY-2",
     image: "/ecourse/50-ecourse.webp",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     videoCount: 50,
@@ -169,8 +162,6 @@ export const courses: Course[] = [
     ],
     testimonials: [],
     updated: "Agustus 2026",
-    // Folder Drive "10 E-course".
-    driveFileId: "1EeyIumfFtqnhjXMNiCeyDVAOA9KDYwgS",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     features: [
       "10 Video Pembelajaran",
@@ -208,8 +199,6 @@ export const courses: Course[] = [
     ],
     testimonials: [],
     updated: "Agustus 2026",
-    // Folder Drive "Materi AI SEO Bandung".
-    driveFileId: "1Ofl9Tyxf4tWFZlTkAzxnbN2B_-1X3Qu3",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     isEbook: true,
     features: [
@@ -251,8 +240,6 @@ export const courses: Course[] = [
     ],
     testimonials: [],
     updated: "Agustus 2026",
-    // Folder Drive "3 Ebook Praktis untuk Membangun Bisnis & Meningkatkan Penjualan".
-    driveFileId: "1kgWo64s2ElnCpeQOCP-yCc6eUN590GrE",
     image: "/ecourse/ebook.webp",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     isEbook: true,
@@ -290,8 +277,6 @@ export const courses: Course[] = [
     ],
     testimonials: [],
     updated: "Agustus 2026",
-    // Folder Drive "50 Formula Copywriting AI untuk Meningkatkan Penjualan".
-    driveFileId: "1wVr1K9oDAMWh5YyZ5lt26PnzBenO5bSC",
     image: "/ecourse/50-formula-copywriting.webp",
     mentorImage: "/bootcamp-image/coach-yoso.webp",
     isEbook: true,
@@ -340,11 +325,6 @@ export function formatRupiah(value: number): string {
 
 export function discountPercent(price: number, originalPrice: number): number {
   return Math.round(100 - (price / originalPrice) * 100);
-}
-
-/** Builds the Drive folder URL a buyer opens after being granted per-email access. */
-export function getCourseDriveUrl(driveFileId: string): string {
-  return `https://drive.google.com/drive/folders/${driveFileId}`;
 }
 
 /**

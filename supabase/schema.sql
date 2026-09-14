@@ -35,7 +35,14 @@ create table if not exists orders (
   access_email_sent_at timestamptz,
   drive_granted_at timestamptz,
   -- Id izin dari Drive, dipakai pencabutan untuk menghapus langsung.
-  drive_permission_id text
+  drive_permission_id text,
+  -- Refund dan kunci pengiriman (0010_refund_dan_kunci_pengiriman.sql).
+  -- Diisi webhook pada notifikasi refund/chargeback pertama. Refund penuh juga
+  -- memotong access_expires_at ke saat itu, sehingga cron revoke mencabut Drive.
+  refunded_at timestamptz,
+  -- Klaim atomik atas pengiriman susulan, supaya webhook dan cron tidak
+  -- mengirim email akses yang sama. Batas waktu, jadi lepas sendiri.
+  pengiriman_dikunci_sampai timestamptz
 );
 
 -- Tidak ada index terpisah untuk `access_token`: deklarasi `unique` di atas
@@ -51,9 +58,10 @@ create index if not exists orders_expiry_revoke_idx
 create index if not exists orders_pending_expiry_idx
   on orders (payment_expires_at, created_at)
   where status = 'pending';
--- Sapuan pengiriman tertunda (0009).
+-- Sapuan pengiriman tertunda (0009, diganti di 0010 supaya ikut memuat
+-- access_expires_at: order yang aksesnya sudah berakhir tidak dikirim ulang).
 create index if not exists orders_pengiriman_tertunda_idx
-  on orders (paid_at)
+  on orders (paid_at, access_expires_at)
   where status = 'paid' and (access_email_sent_at is null or drive_granted_at is null);
 
 create table if not exists failed_grants (
