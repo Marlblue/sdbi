@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import IsianJebakan, { bacaIsianJebakan } from './IsianJebakan';
-import { countries } from './countryCodes';
+import { cariNegara, countries } from './countryCodes';
 
 const layananLabels: Record<string, string> = {
   'digital-marketing': 'Digital Marketing Management',
@@ -40,7 +40,12 @@ export default function CTAForm() {
   const [isSuccess, setIsSuccess] = useState(false);
 
   const [countryOpen, setCountryOpen] = useState(false);
+  const [countryQuery, setCountryQuery] = useState('');
+  const [countryActive, setCountryActive] = useState(0);
   const countryRef = useRef<HTMLDivElement>(null);
+  const countryTriggerRef = useRef<HTMLButtonElement>(null);
+  const countryListRef = useRef<HTMLUListElement>(null);
+  const filteredCountries = cariNegara(countries, countryQuery);
   const namaRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
@@ -48,16 +53,60 @@ export default function CTAForm() {
   const selectedCountry =
     countries.find((c) => c.iso2 === formData.countryCode) ?? countries.find((c) => c.iso2 === 'ID')!;
 
+  // Kueri dikosongkan setiap kali ditutup: membuka lagi lalu melihat daftar
+  // yang masih tersaring sisa ketikan tadi terasa seperti negaranya hilang.
+  const closeCountry = () => {
+    setCountryOpen(false);
+    setCountryQuery('');
+    setCountryActive(0);
+  };
+
+  const pickCountry = (iso2: string) => {
+    setFormData((prev) => ({ ...prev, countryCode: iso2 }));
+    closeCountry();
+    countryTriggerRef.current?.focus();
+  };
+
   useEffect(() => {
     if (!countryOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (countryRef.current && !countryRef.current.contains(e.target as Node)) {
+        // Setter langsung, bukan closeCountry(): fungsi itu dibuat ulang tiap
+        // render dan akan memaksa listener ini dipasang ulang terus.
         setCountryOpen(false);
+        setCountryQuery('');
+        setCountryActive(0);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [countryOpen]);
+
+  useEffect(() => {
+    if (!countryOpen) return;
+    countryListRef.current
+      ?.querySelector<HTMLElement>(`[data-index="${countryActive}"]`)
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [countryOpen, countryActive]);
+
+  const handleCountryKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setCountryActive((i) => Math.min(i + 1, filteredCountries.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setCountryActive((i) => Math.max(i - 1, 0));
+    } else if (e.key === 'Enter') {
+      // Tanpa preventDefault, Enter di kotak cari ikut mengirim form.
+      e.preventDefault();
+      const c = filteredCountries[countryActive];
+      if (c) pickCountry(c.iso2);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeCountry();
+      countryTriggerRef.current?.focus();
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,8 +270,9 @@ export default function CTAForm() {
                   <div className={`relative flex items-center border-b-2 ${errors.phone ? 'border-red-400' : 'border-gray-200'} focus-within:border-[#0A1E3F] transition-colors`}>
                     <div className="relative shrink-0" ref={countryRef}>
                       <button
+                        ref={countryTriggerRef}
                         type="button"
-                        onClick={() => setCountryOpen((o) => !o)}
+                        onClick={() => (countryOpen ? closeCountry() : setCountryOpen(true))}
                         className="flex items-center gap-1.5 py-3 pl-1 pr-3 text-sm text-gray-600 outline-none cursor-pointer"
                         // The dial code is the button's visible text, so it has
                         // to appear in the accessible name too, otherwise a
@@ -262,32 +312,71 @@ export default function CTAForm() {
                       </button>
 
                       {countryOpen && (
-                        <div className="absolute z-20 top-full left-0 mt-2 w-64 max-h-64 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-lg py-1">
-                          {countries.map((c) => (
-                            <button
-                              key={c.iso2}
-                              type="button"
-                              onClick={() => {
-                                setFormData({ ...formData, countryCode: c.iso2 });
-                                setCountryOpen(false);
+                        <div className="absolute z-20 top-full left-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+                          <div className="p-2 border-b border-gray-100">
+                            <input
+                              type="text"
+                              // Langsung fokus karena alasan orang membuka
+                              // dropdown ini hampir selalu mencari satu negara
+                              // di antara ~180 pilihan.
+                              autoFocus
+                              value={countryQuery}
+                              onChange={(e) => {
+                                setCountryQuery(e.target.value);
+                                setCountryActive(0);
                               }}
-                              className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-gray-50 ${c.iso2 === formData.countryCode ? 'bg-gray-50' : ''
-                                }`}
-                            >
-                              {/* Same reasoning as the trigger button above,
-                                  multiplied by every country in the list. */}
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={`https://flagcdn.com/${c.iso2.toLowerCase()}.svg`}
-                                alt={c.name}
-                                loading="lazy"
-                                decoding="async"
-                                className="w-5 h-3.5 object-cover rounded-sm shrink-0"
-                              />
-                              <span className="flex-1 truncate text-gray-700">{c.name}</span>
-                              <span className="text-gray-500">+{c.dial}</span>
-                            </button>
-                          ))}
+                              onKeyDown={handleCountryKeyDown}
+                              placeholder="Cari negara atau kode, mis. +60"
+                              aria-label="Cari negara"
+                              role="combobox"
+                              aria-expanded
+                              aria-controls="cta-country-list"
+                              aria-activedescendant={
+                                filteredCountries[countryActive]
+                                  ? `cta-country-${filteredCountries[countryActive].iso2}`
+                                  : undefined
+                              }
+                              autoComplete="off"
+                              className="w-full rounded-lg bg-gray-50 border border-gray-200 focus:border-[#0A1E3F] px-3 py-2 text-sm outline-none placeholder:text-gray-400"
+                            />
+                          </div>
+                          <ul
+                            ref={countryListRef}
+                            id="cta-country-list"
+                            role="listbox"
+                            aria-label="Kode negara"
+                            className="max-h-60 overflow-y-auto py-1"
+                          >
+                            {filteredCountries.length === 0 && (
+                              <li className="px-3 py-3 text-sm text-gray-400">Negara tidak ditemukan.</li>
+                            )}
+                            {filteredCountries.map((c, i) => (
+                              <li
+                                key={c.iso2}
+                                id={`cta-country-${c.iso2}`}
+                                data-index={i}
+                                role="option"
+                                aria-selected={c.iso2 === formData.countryCode}
+                                onClick={() => pickCountry(c.iso2)}
+                                onMouseEnter={() => setCountryActive(i)}
+                                className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer ${i === countryActive ? 'bg-gray-100' : ''
+                                  } ${c.iso2 === formData.countryCode ? 'font-semibold' : ''}`}
+                              >
+                                {/* Same reasoning as the trigger button above,
+                                    multiplied by every country in the list. */}
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={`https://flagcdn.com/${c.iso2.toLowerCase()}.svg`}
+                                  alt=""
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="w-5 h-3.5 object-cover rounded-sm shrink-0"
+                                />
+                                <span className="flex-1 truncate text-gray-700">{c.name}</span>
+                                <span className="text-gray-500">+{c.dial}</span>
+                              </li>
+                            ))}
+                          </ul>
                         </div>
                       )}
                     </div>

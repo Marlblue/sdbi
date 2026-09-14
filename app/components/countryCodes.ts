@@ -12,6 +12,38 @@ export function flagEmoji(iso2: string): string {
     .replace(/./g, (char) => String.fromCodePoint(char.charCodeAt(0) + 0x1f1e6 - 65));
 }
 
+/**
+ * Menyaring daftar negara untuk kotak cari di dropdown kode telepon.
+ *
+ * Orang mencari dengan tiga cara: nama ("mala"), kode yang mereka hafal
+ * ("+60" atau "60"), atau kode ISO ("MY"). Kode ISO hanya dicocokkan utuh,
+ * karena dua huruf sebagai awalan akan menjaring hampir semua nama.
+ * Nama yang diawali kueri naik ke atas supaya "in" menampilkan India dan
+ * Indonesia lebih dulu, bukan Argentina.
+ */
+export function cariNegara(list: Country[], query: string): Country[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return list;
+
+  const digits = q.replace(/^\+/, '');
+  const isDial = /^\d+$/.test(digits);
+
+  const cocok = list.filter((c) => {
+    if (isDial) return c.dial.startsWith(digits);
+    const name = c.name.toLowerCase();
+    return name.includes(q) || c.iso2.toLowerCase() === q;
+  });
+
+  if (isDial) {
+    // Kode yang persis sama didahulukan: "1" harus memunculkan Amerika
+    // Serikat sebelum Bahama (1242) dan kawan-kawannya.
+    return cocok.sort((a, b) => Number(b.dial === digits) - Number(a.dial === digits));
+  }
+  return cocok.sort(
+    (a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)),
+  );
+}
+
 export const countries: Country[] = [
   { name: 'Indonesia', iso2: 'ID', dial: '62' },
   { name: 'Malaysia', iso2: 'MY', dial: '60' },
