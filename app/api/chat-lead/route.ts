@@ -1,8 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { kabariAdminLead } from '../../lib/fonnte';
+import { kabariAdminLead, sendFonnteMessage } from '../../lib/fonnte';
+import { sendLeadFallbackEmail } from '../../lib/email';
+import { kabariLead, type DepsKabarLead } from '../../lib/kabarLead';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
-import { EMAIL_MAX_LENGTH, kenaJebakan, oneLine, readField } from '../../lib/formInput';
+import {
+  EMAIL_MAX_LENGTH,
+  kenaJebakan,
+  nomorTeleponWajar,
+  oneLine,
+  readField,
+} from '../../lib/formInput';
+
+/** Efek samping sungguhan untuk kabariLead(). Urutannya dijaga test di kabarLead.test.ts. */
+const depsKabarLead: DepsKabarLead = {
+  kirimWaTerbatas: kabariAdminLead,
+  kirimWa: sendFonnteMessage,
+  kirimEmail: sendLeadFallbackEmail,
+  log: (pesan, err) => console.error(pesan, err ?? ''),
+};
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
@@ -76,6 +92,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Nama tidak boleh kosong.' }, { status: 400 });
   }
   const phone = readField(body.phone, 25);
+  // Formulir di browser sudah memeriksa ini, tapi route ini bisa dipanggil
+  // langsung, dan lead yang nomornya "123" tidak bisa dihubungi siapa pun.
+  if (!nomorTeleponWajar(phone)) {
+    return NextResponse.json({ error: 'Nomor HP tidak valid.' }, { status: 400 });
+  }
   const email = readField(body.email, EMAIL_MAX_LENGTH);
   const layanan = readField(body.layanan);
   const sumber = readField(body.sumber);
@@ -97,11 +118,21 @@ export async function POST(request: NextRequest) {
     console.error('Chat Lead Sheet Error:', sheetError);
   }
 
-  kabariAdminLead(buildLeadMessage({ nama, phone, email, layanan, sumber, page }, sheetError)).catch(
-    (err) => console.error('Fonnte Fetch Error:', err)
+  const kabar = await kabariLead(
+    buildLeadMessage({ nama, phone, email, layanan, sumber, page }, sheetError),
+    sheetError,
+    depsKabarLead
   );
 
-  // Pengirim tetap dibalas sukses walau sheet-nya gagal: datanya sudah aman di
-  // notifikasi WhatsApp, dan error di sini cuma memancing dia mengirim ulang.
+  // Selama ada satu salinan yang sampai ke manusia (sheet, WhatsApp, atau email),
+  // pengirim dibalas sukses: error di sini cuma memancing dia mengirim ulang data
+  // yang sudah aman. Kalau tidak ada sama sekali, justru kiriman ulang itulah
+  // satu-satunya jalan datanya selamat.
+  if (kabar === 'hilang') {
+    return NextResponse.json(
+      { error: 'Data belum berhasil tersimpan. Silakan coba lagi beberapa saat lagi.' },
+      { status: 502 }
+    );
+  }
   return NextResponse.json({ ok: true });
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
 import { isEmail } from '../lib/formInput';
+import { KUNCI_PEMBELIAN_TERTUNDA } from '../lib/pembelianTertunda';
 
 declare global {
   interface Window {
@@ -187,6 +188,17 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
       window.snap.pay(data.token, {
         onSuccess: () => {
           clearTimeout(stuckTimeout);
+          // Event `purchase` didorong di halaman tujuan, bukan di sini: pemuatan
+          // penuh di bawah membuang dataLayer halaman ini sebelum GTM sempat
+          // mengirimnya. Lihat pembelianTertunda.ts.
+          try {
+            window.sessionStorage.setItem(
+              KUNCI_PEMBELIAN_TERTUNDA,
+              JSON.stringify({ slug, id: crypto.randomUUID() })
+            );
+          } catch {
+            // Penyimpanan yang diblokir cuma menghilangkan satu event pelacakan.
+          }
           // Pemuatan ulang penuh memang yang diinginkan, jadi aturan lint yang
           // menyarankan router.push() tidak berlaku di sini: status pesanan
           // baru saja berubah di server, sedangkan transisi klien bisa

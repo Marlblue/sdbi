@@ -121,3 +121,17 @@ export function sheetSafePayload<T extends Record<string, unknown>>(payload: T):
 export function oneLine(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
 }
+
+/**
+ * Apakah nomor telepon internasional (kode negara ikut) punya jumlah digit yang
+ * masuk akal: 8 sampai 15, batas atas dari E.164.
+ *
+ * Longgar dengan sengaja, karena form konsultasi menerima nomor dari negara mana
+ * pun dan aturan panjang per negara tidak sepadan dirawat di sini. Yang ditahan
+ * cuma isian yang jelas tidak bisa dihubungi, seperti "123", yang dulu diterima
+ * server dan mendarat di sheet sebagai lead tanpa jalan untuk dihubungi.
+ */
+export function nomorTeleponWajar(raw: string): boolean {
+  const digits = raw.replace(/\D/g, '');
+  return digits.length >= 8 && digits.length <= 15;
+}

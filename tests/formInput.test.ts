@@ -4,6 +4,7 @@ import {
   DEFAULT_MAX_LENGTH,
   isEmail,
   kenaJebakan,
+  nomorTeleponWajar,
   oneLine,
   readField,
   sheetSafe,
@@ -129,5 +130,19 @@ describe('kenaJebakan', () => {
     assert.equal(kenaJebakan({ nama: 'Budi', situs: '   ' }), false);
     assert.equal(kenaJebakan({ nama: 'Budi' }), false);
     assert.equal(kenaJebakan({ nama: 'Budi', situs: 42 }), false);
+  });
+});
+
+describe('nomorTeleponWajar', () => {
+  it('menerima nomor Indonesia dan internasional yang lazim', () => {
+    for (const nomor of ['+6281234567890', '+6591234567', '+14155552671']) {
+      assert.equal(nomorTeleponWajar(nomor), true, nomor);
+    }
+  });
+
+  it('menolak nomor yang terlalu pendek atau terlalu panjang', () => {
+    for (const nomor of ['', '-', '+62123', '+6281234567890123']) {
+      assert.equal(nomorTeleponWajar(nomor), false, nomor);
+    }
   });
 });

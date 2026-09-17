@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import PaymentSuccessDialog from './PaymentSuccessDialog';
+import { kirimEventDataLayer } from '../lib/dataLayer';
+import { bacaPembelianTertunda, KUNCI_PEMBELIAN_TERTUNDA } from '../lib/pembelianTertunda';
 
 /**
  * Kabar hasil pembayaran yang dibawa `?status=` saat Snap memulangkan pembeli
@@ -20,9 +22,13 @@ import PaymentSuccessDialog from './PaymentSuccessDialog';
  * dibawa pembeli yang baru selesai dari Snap.
  */
 export default function CourseStatusNotice({
+  slug,
+  price,
   courseTitle,
   isEbook,
 }: {
+  slug: string;
+  price: number;
   courseTitle: string;
   isEbook?: boolean;
 }) {
@@ -31,7 +37,30 @@ export default function CourseStatusNotice({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- membaca URL browser, bukan menurunkan state dari props
     setStatus(new URLSearchParams(window.location.search).get('status'));
-  }, []);
+
+    // Dibaca dari penanda yang ditinggalkan onSuccess Snap, bukan dari
+    // `?status=`, dan langsung dihapus: memuat ulang halaman ini tidak boleh
+    // menghitung pembelian yang sama dua kali. Lihat pembelianTertunda.ts.
+    let pembelian = null;
+    try {
+      pembelian = bacaPembelianTertunda(window.sessionStorage.getItem(KUNCI_PEMBELIAN_TERTUNDA), slug);
+      if (pembelian) window.sessionStorage.removeItem(KUNCI_PEMBELIAN_TERTUNDA);
+    } catch {
+      // Penyimpanan yang diblokir: tidak ada penanda, tidak ada event.
+    }
+    if (pembelian) {
+      kirimEventDataLayer({
+        event: 'purchase',
+        event_id: pembelian.id,
+        ecommerce: {
+          transaction_id: pembelian.id,
+          value: price,
+          currency: 'IDR',
+          items: [{ item_id: slug, item_name: courseTitle, price, quantity: 1 }],
+        },
+      });
+    }
+  }, [slug, price, courseTitle]);
 
   const berhasil = status === 'berhasil' || status === 'selesai';
   const banner = berhasil

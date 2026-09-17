@@ -198,7 +198,7 @@ export async function getExpiredPaidOrdersPendingRevoke(limit = 100): Promise<Or
 }
 
 /**
- * Pending orders whose payment window has closed, oldest first.
+ * Pending orders whose payment window has closed, newest first.
  *
  * These are only CANDIDATES for 'failed'. The expire-pending sweep asks
  * Midtrans about each one before touching it, because an order whose
@@ -213,6 +213,13 @@ export async function getExpiredPaidOrdersPendingRevoke(limit = 100): Promise<Or
  *
  * Capped per run so one sweep stays well inside the cron's HTTP timeout even
  * when a backlog has built up; the rest are picked up the next hour.
+ *
+ * Terbaru dulu, bukan terlama. Order yang dijawab `biarkan` tetap `pending`,
+ * dan sebagian memang tidak akan pernah berubah (nominal yang tidak cocok
+ * menunggu manusia, bukan sapuan). Dengan urutan terlama-dulu, order seperti itu
+ * menetap di kepala antrean selamanya, dan begitu jumlahnya menyamai `limit`,
+ * order kedaluwarsa yang lebih baru tidak pernah lagi ditanyakan. Dengan urutan
+ * ini, yang tersangkut justru yang terdorong ke belakang.
  */
 export async function getExpiredPendingOrders(now: Date = new Date(), limit = 50): Promise<Order[]> {
   const supabase = getSupabaseAdmin();
@@ -221,7 +228,7 @@ export async function getExpiredPendingOrders(now: Date = new Date(), limit = 50
     .select('*')
     .eq('status', 'pending')
     .or(filterPendingKedaluwarsa(now))
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw new Error(`Gagal mengambil order kedaluwarsa: ${error.message}`);
   return (data ?? []).map((row) => fromRow(row as OrderRow));

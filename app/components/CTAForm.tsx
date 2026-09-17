@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import IsianJebakan, { bacaIsianJebakan } from './IsianJebakan';
 import { cariNegara, countries } from './countryCodes';
+import { kirimEventDataLayer } from '../lib/dataLayer';
+import { nomorTeleponWajar } from '../lib/formInput';
 
 const layananLabels: Record<string, string> = {
   'digital-marketing': 'Digital Marketing Management',
@@ -124,6 +126,9 @@ export default function CTAForm() {
     if (!email) newErrors.email = 'Email wajib diisi.';
     else if (!emailValid) newErrors.email = 'Format email tidak valid.';
     if (!phoneDigits) newErrors.phone = 'Nomor HP wajib diisi.';
+    else if (!nomorTeleponWajar(`${selectedCountry.dial}${phoneDigits}`)) {
+      newErrors.phone = 'Nomor HP tidak valid.';
+    }
     if (!formData.layanan) newErrors.layanan = 'Pilih salah satu pelayanan.';
 
     setErrors(newErrors);
@@ -163,6 +168,11 @@ export default function CTAForm() {
       if (!res.ok) throw new Error('failed');
 
       setIsSuccess(true);
+      // Hanya setelah server menerima kirimannya. Isian jebakan yang terisi juga
+      // dibalas sukses oleh server, jadi yang itu tidak ikut dihitung sebagai lead.
+      if (!situs) {
+        kirimEventDataLayer({ event: 'generate_lead', form_id: 'cta_konsultasi', layanan: formData.layanan });
+      }
     } catch (err) {
       console.error('Gagal mengirim CTA form:', err);
       alert('Maaf, terjadi kesalahan saat mengirim data. Silakan coba lagi.');
