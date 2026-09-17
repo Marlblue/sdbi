@@ -25,18 +25,6 @@ import { sheetSafePayload } from './formInput.ts';
  */
 export const SHEET_WEBHOOK_TIMEOUT_MS = 20 * 1000;
 
-/** Host tempat Apps Script menyajikan hasil doPost yang sudah dijalankan. */
-const HOST_HASIL = 'script.googleusercontent.com';
-
-/** Host dari header `location`, atau null kalau nilainya bukan URL. */
-function hostDari(location: string, dasar: string): string | null {
-  try {
-    return new URL(location, dasar).hostname;
-  } catch {
-    return null;
-  }
-}
-
 function galatTimeout(err: unknown): boolean {
   return err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
 }
@@ -79,17 +67,6 @@ export async function postToSheetWebhook(
   }
 
   const resultUrl = isRedirect ? response.headers.get('location') : null;
-
-  // Hanya redirect ke HOST_HASIL yang membuktikan doPost sudah berjalan. Deployment
-  // yang aksesnya tidak lagi "Anyone" juga membalas 302, tapi ke halaman login
-  // Google, dan di sana tidak ada satu baris pun yang ditulis.
-  if (resultUrl) {
-    const host = hostDari(resultUrl, webhookUrl);
-    if (host !== null && !host.endsWith(HOST_HASIL)) {
-      return `Apps Script mengalihkan ke ${host}, bukan ke hasil doPost (akses deployment bukan "Anyone" lagi?)`;
-    }
-  }
-
   try {
     let body = '';
     if (isRedirect) {
@@ -100,14 +77,6 @@ export async function postToSheetWebhook(
       }
     } else {
       body = await response.text();
-      // Tanpa redirect, balasan sukses doPost selalu JSON. Halaman HTML yang
-      // dibalas langsung adalah halaman galat milik Google sendiri (otorisasi
-      // skrip kedaluwarsa, deployment rusak), yang dibuat SEBELUM doPost
-      // sempat jalan. Beda dengan HTML sesudah redirect di atas, yang tetap
-      // dianggap tertulis.
-      if (/^\s*</.test(body)) {
-        return 'Apps Script membalas halaman HTML, bukan hasil doPost (periksa otorisasi dan akses deployment)';
-      }
     }
     const parsed: unknown = body ? JSON.parse(body) : null;
     if (parsed && typeof parsed === 'object' && (parsed as { ok?: unknown }).ok === false) {

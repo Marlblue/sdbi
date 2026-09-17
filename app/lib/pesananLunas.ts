@@ -5,8 +5,6 @@ import { sendCourseAccessEmail, sendDriveGrantFailureAlert } from './email';
 import { sendFonnteMessage } from './fonnte';
 import { oneLine } from './formInput';
 import { grantDriveAccess } from './googleDrive';
-import { kirimKonversiPembelian } from './konversiServer';
-import { siteBaseAtauBawaan } from './siteUrl';
 import {
   hasOpenFailure,
   klaimPengiriman,
@@ -81,12 +79,6 @@ export async function tandaiLunasLaluKirim(order: Order): Promise<HasilPengirima
   sendFonnteMessage(pesanOrderLunas(order)).catch((err) =>
     console.error(`Gagal mengirim notifikasi Fonnte untuk order ${order.orderId}:`, err)
   );
-
-  // Di sini karena hanya pemanggil yang memenangkan transisi lunas yang sampai
-  // ke baris ini, jadi konversinya terkirim tepat sekali walau Midtrans
-  // mengulang notifikasi atau sapuan cron ikut melunasi. Tidak ditunggu:
-  // lihat konversiServer.ts.
-  void kirimKonversiPembelian(order, { env: process.env, urlSitus: siteBaseAtauBawaan() });
 
   return lengkapiPengiriman(
     { ...order, accessToken, accessEmailSentAt: null, driveGrantedAt: null },

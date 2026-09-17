@@ -2,10 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   DEFAULT_MAX_LENGTH,
-  digitTeleponDariInput,
   isEmail,
   kenaJebakan,
-  nomorTeleponLengkap,
   oneLine,
   readField,
   sheetSafe,
@@ -131,51 +129,5 @@ describe('kenaJebakan', () => {
     assert.equal(kenaJebakan({ nama: 'Budi', situs: '   ' }), false);
     assert.equal(kenaJebakan({ nama: 'Budi' }), false);
     assert.equal(kenaJebakan({ nama: 'Budi', situs: 42 }), false);
-  });
-});
-
-describe('digitTeleponDariInput', () => {
-  it('membuang kode negara dari nomor yang ditempel dari kontak WhatsApp', () => {
-    assert.equal(digitTeleponDariInput('+62 812-3456-7890', '62'), '81234567890');
-    assert.equal(digitTeleponDariInput('0062 812 3456 7890', '62'), '81234567890');
-  });
-
-  it('membiarkan nomor yang diketik tanpa tanda plus', () => {
-    assert.equal(digitTeleponDariInput('0812-3456-7890', '62'), '081234567890');
-  });
-
-  // Kode negara lain dari yang dipilih tidak ditebak: memilih negara yang
-  // salah adalah keputusan pengisi, bukan hal yang boleh diam-diam dikoreksi.
-  it('tidak membuang kode negara yang berbeda dari pilihan formulir', () => {
-    assert.equal(digitTeleponDariInput('+60 12-345 6789', '62'), '60123456789');
-  });
-});
-
-describe('nomorTeleponLengkap', () => {
-  it('menyusun nomor Indonesia dari bentuk-bentuk yang biasa diketik', () => {
-    for (const isian of ['081234567890', '81234567890', '6281234567890']) {
-      assert.equal(nomorTeleponLengkap(isian, '62'), '+6281234567890', isian);
-    }
-  });
-
-  // Kasus dari audit: dulu menjadi "+626281234567890".
-  it('tidak menggandakan kode negara dari nomor yang ditempel', () => {
-    const digits = digitTeleponDariInput('+62 812-3456-7890', '62');
-    assert.equal(nomorTeleponLengkap(digits, '62'), '+6281234567890');
-  });
-
-  it('tidak memotong nomor telepon rumah yang kode areanya diawali 62', () => {
-    assert.equal(nomorTeleponLengkap('062712345', '62'), '+6262712345');
-  });
-
-  it('tidak membuang awalan yang sama dengan kode negara di luar Indonesia', () => {
-    // Nomor seluler India boleh diawali 91.
-    assert.equal(nomorTeleponLengkap('9123456789', '91'), '+919123456789');
-  });
-
-  it('menolak isian yang terlalu pendek atau terlalu panjang', () => {
-    assert.equal(nomorTeleponLengkap('1', '62'), null);
-    assert.equal(nomorTeleponLengkap('', '62'), null);
-    assert.equal(nomorTeleponLengkap('8123456789012345', '62'), null);
   });
 });

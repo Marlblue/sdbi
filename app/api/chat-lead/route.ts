@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { atribusiUntukSheet, bersihkanAtribusi } from '../../lib/atribusi';
-import { kabariLead } from '../../lib/kabarLead';
-import { depsKabarLead } from '../../lib/kabarLeadDeps';
+import { kabariAdminLead } from '../../lib/fonnte';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { EMAIL_MAX_LENGTH, kenaJebakan, oneLine, readField } from '../../lib/formInput';
@@ -94,24 +92,16 @@ export async function POST(request: NextRequest) {
     email,
     layanan,
     sumber,
-    // Kolom-kolom atribusi kampanye. Butuh versi chat-lead-webhook.gs yang
-    // mengenalnya; versi lama mengabaikan ruas yang tidak dikenal tanpa galat.
-    ...atribusiUntukSheet(bersihkanAtribusi(body.atribusi)),
   });
   if (sheetError) {
     console.error('Chat Lead Sheet Error:', sheetError);
   }
 
-  // Ditunggu HANYA saat sheet-nya gagal: saat itu kabar ini satu-satunya salinan
-  // lead, jadi balasan sukses baru boleh berangkat setelah salinannya punya
-  // rumah. Di keadaan normal tetap tidak ditunggu, supaya Fonnte yang lambat
-  // tidak menahan tombol kirim. kabariLead() tidak pernah melempar.
-  const pesan = buildLeadMessage({ nama, phone, email, layanan, sumber, page }, sheetError);
-  const kabar = kabariLead(pesan, sheetError, depsKabarLead);
-  if (sheetError) await kabar;
+  kabariAdminLead(buildLeadMessage({ nama, phone, email, layanan, sumber, page }, sheetError)).catch(
+    (err) => console.error('Fonnte Fetch Error:', err)
+  );
 
-  // Pengirim tetap dibalas sukses walau sheet-nya gagal: salinannya sudah
-  // dipegang WhatsApp atau email admin, dan error di sini cuma memancing dia
-  // mengirim ulang.
+  // Pengirim tetap dibalas sukses walau sheet-nya gagal: datanya sudah aman di
+  // notifikasi WhatsApp, dan error di sini cuma memancing dia mengirim ulang.
   return NextResponse.json({ ok: true });
 }

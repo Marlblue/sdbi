@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   getExpiredPendingOrders,
   getPaidOrdersPendingDelivery,
-  getRecentFailedOrders,
   markPendingOrderFailed,
   type Order,
 } from '../../../lib/orders';
@@ -62,7 +61,6 @@ export async function GET(request: NextRequest) {
         tanyaStatus: (orderId) => ambilStatusTransaksi(orderId, serverKey),
         tandaiGagal: markPendingOrderFailed,
         tandaiLunasLaluKirim,
-        ambilGagalBaru: (now) => getRecentFailedOrders(now),
         ambilLunasTertunda: (now) => getPaidOrdersPendingDelivery(now),
         susulPengiriman,
         log: (pesan, err) => console.error(pesan, err ?? ''),
@@ -74,10 +72,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Gagal menyapu order kedaluwarsa.', ...hasil }, { status: 500 });
   }
 
-  if (hasil.gagal.length + hasil.lunas.length + hasil.dipulihkan.length + hasil.dikirimUlang.length > 0) {
+  if (hasil.gagal.length + hasil.lunas.length + hasil.dikirimUlang.length > 0) {
     console.log(
       `Cron expire-pending: gagal ${hasil.gagal.length}, lunas ${hasil.lunas.length}, ` +
-        `dipulihkan ${hasil.dipulihkan.length}, ` +
         `dikirim ulang ${hasil.dikirimUlang.length}, dibiarkan ${hasil.dibiarkan.length}`
     );
   }

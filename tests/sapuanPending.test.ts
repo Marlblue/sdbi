@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { describe, it } from 'node:test';
-import { buatHasilSapuan, sapuPendingKedaluwarsa, type DepsSapuan, type OrderSapuan } from '../app/lib/sapuanPending.ts';
+import { sapuPendingKedaluwarsa, type DepsSapuan, type OrderSapuan } from '../app/lib/sapuanPending.ts';
 
 /**
  * Cara sapuan per jam menerapkan keputusan rekonsiliasi. Keputusannya sendiri
@@ -48,7 +48,6 @@ function deps(overrides: Partial<DepsSapuan<OrderSapuan>> = {}) {
     tandaiLunasLaluKirim: async (o) => {
       panggilan.push(`lunas:${o.orderId}`);
     },
-    ambilGagalBaru: async () => [],
     ambilLunasTertunda: async () => [],
     susulPengiriman: async (o) => {
       panggilan.push(`susul:${o.orderId}`);
@@ -133,51 +132,8 @@ describe('sapuPendingKedaluwarsa', () => {
         throw new Error('db');
       },
     });
-    const hasil = buatHasilSapuan();
+    const hasil = { gagal: [] as string[], lunas: [] as string[], dibiarkan: [] as string[], dikirimUlang: [] as string[] };
     await assert.rejects(sapuPendingKedaluwarsa(NOW, SERVER_KEY, d, hasil));
     assert.deepEqual(hasil.gagal, ['A']);
-  });
-  // Kartu pertama ditolak, kartu kedua di halaman Snap yang sama berhasil, dan
-  // notifikasi settlement-nya hilang. Dulu order ini tetap failed selamanya.
-  it('memulihkan order failed yang ternyata lunas di Midtrans', async () => {
-    const { d, panggilan } = deps({
-      ambilGagalBaru: async () => [order('F')],
-      tanyaStatus: async (orderId) => statusMidtrans(orderId, 'settlement'),
-    });
-    const hasil = await sapuPendingKedaluwarsa(NOW, SERVER_KEY, d);
-    assert.deepEqual(hasil.dipulihkan, ['F']);
-    assert.deepEqual(panggilan, ['lunas:F']);
-  });
-
-  it('tidak menyentuh order failed yang memang gagal atau tidak ditemukan', async () => {
-    const { d, panggilan } = deps({
-      ambilGagalBaru: async () => [order('F1'), order('F2')],
-      tanyaStatus: async (orderId) =>
-        orderId === 'F1' ? statusMidtrans(orderId, 'deny') : { httpStatus: 404, body: {} },
-    });
-    const hasil = await sapuPendingKedaluwarsa(NOW, SERVER_KEY, d);
-    assert.deepEqual(hasil.dipulihkan, []);
-    assert.deepEqual(panggilan, [], 'order yang sudah failed tidak boleh ditandai gagal lagi');
-  });
-
-  it('tidak memulihkan order failed yang nominal lunasnya tidak cocok', async () => {
-    const { d, panggilan } = deps({
-      ambilGagalBaru: async () => [order('F')],
-      tanyaStatus: async (orderId) => statusMidtrans(orderId, 'settlement', '1000.00'),
-    });
-    await sapuPendingKedaluwarsa(NOW, SERVER_KEY, d);
-    assert.deepEqual(panggilan, []);
-  });
-
-  it('melanjutkan pemulihan kalau Midtrans tidak terjangkau untuk satu order', async () => {
-    const { d } = deps({
-      ambilGagalBaru: async () => [order('F1'), order('F2')],
-      tanyaStatus: async (orderId) => {
-        if (orderId === 'F1') throw new Error('ECONNRESET');
-        return statusMidtrans(orderId, 'settlement');
-      },
-    });
-    const hasil = await sapuPendingKedaluwarsa(NOW, SERVER_KEY, d);
-    assert.deepEqual(hasil.dipulihkan, ['F2']);
   });
 });

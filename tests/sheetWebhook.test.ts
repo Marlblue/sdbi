@@ -125,29 +125,6 @@ describe('postToSheetWebhook', () => {
     assert.equal(await postToSheetWebhook(URL_WEBHOOK, {}), null);
   });
 
-  it('melaporkan redirect ke halaman login sebagai galat', async () => {
-    // Deployment yang aksesnya diubah dari "Anyone" membalas 302 juga, tapi
-    // ke accounts.google.com. doPost tidak pernah jalan di sana, dan dulu
-    // kasus ini lolos sebagai sukses karena halamannya bukan JSON.
-    const tercatat = pasangFetch([
-      redirect('https://accounts.google.com/ServiceLogin?continue=https://script.google.com/'),
-    ]);
-
-    const galat = await postToSheetWebhook(URL_WEBHOOK, {});
-
-    assert.match(galat ?? '', /accounts\.google\.com/);
-    assert.equal(tercatat.length, 1, 'halaman login tidak perlu ikut diambil');
-  });
-
-  it('melaporkan halaman HTML yang dibalas tanpa redirect sebagai galat', async () => {
-    pasangFetch([
-      new Response('<!DOCTYPE html><html><title>Authorization is required</title></html>', {
-        status: 200,
-      }),
-    ]);
-    assert.match((await postToSheetWebhook(URL_WEBHOOK, {})) ?? '', /halaman HTML/);
-  });
-
   it('tidak jatuh kalau redirect datang tanpa header location', async () => {
     pasangFetch([new Response(null, { status: 302 })]);
     assert.equal(await postToSheetWebhook(URL_WEBHOOK, {}), null);

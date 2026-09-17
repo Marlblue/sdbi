@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCourseBySlug } from '../../../lib/courses';
-import { attachAtribusi, attachSnapPaymentDetails, createOrder, updateOrderStatus } from '../../../lib/orders';
-import { bersihkanAtribusi } from '../../../lib/atribusi';
+import { attachSnapPaymentDetails, createOrder, updateOrderStatus } from '../../../lib/orders';
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { buildOrderId } from '../../../lib/orderId';
 import { buildPaymentWindow } from '../../../lib/paymentWindow';
@@ -50,7 +49,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Midtrans belum dikonfigurasi.' }, { status: 500 });
   }
 
-  let body: { slug?: unknown; name?: unknown; email?: unknown; phone?: unknown; atribusi?: unknown };
+  let body: { slug?: unknown; name?: unknown; email?: unknown; phone?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -101,25 +100,6 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error('Order Create Error:', err);
     return NextResponse.json({ error: 'Gagal menyimpan data order.' }, { status: 500 });
-  }
-
-  // IP dan user agent diambil dari permintaan ini sendiri, bukan dari body:
-  // bersihkanAtribusi membuang keduanya dari kiriman klien. Meta memakainya
-  // untuk mencocokkan pembeli saat konversi dikirim dari server nanti.
-  const atribusi = bersihkanAtribusi(
-    {
-      ...bersihkanAtribusi(body.atribusi),
-      ip,
-      userAgent: request.headers.get('user-agent') ?? undefined,
-    },
-    { dariServer: true }
-  );
-  if (atribusi) {
-    // Ditunggu supaya barisnya sudah punya atribusi sebelum webhook lunas
-    // pertama bisa datang, tapi kegagalannya tidak menghentikan checkout.
-    await attachAtribusi(orderId, atribusi).catch((err) =>
-      console.error('Gagal menyimpan atribusi order:', err)
-    );
   }
 
   try {
