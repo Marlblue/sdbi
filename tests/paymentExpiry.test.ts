@@ -35,6 +35,7 @@ function order(overrides: Partial<Order> = {}): Order {
     driveGrantedAt: null,
     drivePermissionId: null,
     refundedAt: null,
+    atribusi: null,
     ...overrides,
   };
 }

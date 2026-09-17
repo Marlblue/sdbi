@@ -123,6 +123,39 @@ export async function sendDriveGrantFailureAlert({
 }
 
 /**
+ * Salinan cadangan lead yang gagal masuk sheet dan gagal dikabarkan lewat
+ * WhatsApp. Lihat kabarLead.ts.
+ *
+ * Dilempar, bukan dilewati diam-diam seperti alert Drive di atas: pemanggilnya
+ * perlu tahu email ini tidak terkirim supaya isi lead-nya masih bisa ditulis ke
+ * log sebagai upaya terakhir.
+ */
+export async function sendLeadFallbackEmail(pesan: string): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
+  if (!apiKey || !adminEmail) {
+    throw new Error('RESEND_API_KEY atau ADMIN_NOTIFICATION_EMAIL belum diset: email cadangan lead tidak terkirim.');
+  }
+
+  const resend = new Resend(apiKey);
+  const { error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: adminEmail,
+    subject: '[Aksi Manual Diperlukan] Lead belum masuk spreadsheet',
+    // Isinya dari formulir publik, jadi di-escape. <pre> mempertahankan susunan
+    // baris pesan WhatsApp aslinya, termasuk penyebab kegagalan sheet di bawahnya.
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #1f2937;">
+        <h2 style="color:#0A1E3F;">Lead belum masuk spreadsheet</h2>
+        <p>Penulisan ke spreadsheet dan notifikasi WhatsApp sama-sama gagal. Email ini satu-satunya salinan. Salin datanya ke sheet secara manual.</p>
+        <pre style="white-space:pre-wrap; background:#f3f4f6; padding:12px; border-radius:8px;">${escapeHtml(pesan)}</pre>
+      </div>
+    `,
+  });
+  if (error) throw new Error(`Resend menolak email cadangan lead: ${error.message}`);
+}
+
+/**
  * Sent once, when Midtrans confirms the buyer picked a channel but hasn't paid
  * yet. This is the durable copy of the resume link: the Snap popup is gone the
  * moment it's closed, and a buyer who checks out from the WhatsApp browser then

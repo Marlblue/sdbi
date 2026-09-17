@@ -77,7 +77,9 @@ Ada tiga alur yang berdiri sendiri-sendiri.
     (`access_email_sent_at`, `drive_granted_at`). Sapuan ini perlu ada karena
     Midtrans hanya mengirim notifikasi untuk transaksi yang sudah terbentuk:
     pembeli yang menutup halaman Snap sebelum memilih channel tidak pernah
-    memicu `expire`.
+    memicu `expire`. Order `failed` berumur di bawah 48 jam juga ditanyakan
+    ulang dan dipulihkan kalau ternyata lunas: Snap mengizinkan bayar ulang di
+    order yang sama setelah kartu pertama ditolak.
   - `/api/cron/revoke-expired` (harian) mencabut akses Drive yang habis masa,
     kecuali email yang sama masih punya order aktif atau menukarkan kelas itu
     sebagai hadiah bootcamp.
@@ -168,7 +170,7 @@ dibangun di Windows membawa binary native yang salah.
   harus lewat GitHub Actions Variables/Secrets.
 - **`supabase/schema.sql` harus memuat hasil akhir seluruh migration.** Kalau tertinggal,
   project baru lahir dengan skema lebih tua dan fiturnya mati diam-diam, tanpa crash.
-- **Rahasia produksi hidup di panel env cPanel, bukan di `.env`.** Ketujuh belas
+- **Rahasia produksi hidup di panel env cPanel, bukan di `.env`.** Seluruh
   variabel sisi server (termasuk `GOOGLE_SERVICE_ACCOUNT_KEY`) di-set di Setup Node.js
   App, dan Passenger menyuntikkannya ke proses sebelum Node hidup. `.env` di app root
   memang dikecualikan dari rsync sehingga selamat melewati deploy, tapi isinya tidak
@@ -200,6 +202,14 @@ dibangun di Windows membawa binary native yang salah.
   (`/tiket`, `/akses`, `/pesanan`, `/sertifikat`) maupun layar panitia. Daftarnya di
   [`app/lib/pelacak.ts`](app/lib/pelacak.ts). Halaman baru yang membawa kode atau
   token di URL-nya wajib ditambahkan ke sana.
+- **Konversi tidak disimpulkan dari alamat halaman.** Pembelian e-course dikirim dari
+  server ke GA4 dan Meta saat lunas ([`app/lib/konversiServer.ts`](app/lib/konversiServer.ts)),
+  karena pembeli VA tidak pernah melihat halaman sukses. Form konsultasi mendorong event
+  `generate_lead` ke dataLayer setelah server menerimanya. Klik iklan terakhir (UTM,
+  gclid, fbclid) ditangkap [`instrumentation-client.ts`](instrumentation-client.ts) dan
+  ikut tersimpan di sheet lead serta kolom `atribusi` order. Trigger GTM harus memakai
+  event, bukan URL. Pendaftaran bootcamp belum ikut: form itu masih mengandalkan
+  halaman konfirmasi, jadi sambungkan dulu sebelum bootcamp berikutnya dibuka.
 - **Kekuatan kunci tidak dijaga apa pun selain nilainya sendiri.** Semua rahasia
   dibandingkan konstan-waktu, jadi tidak ada yang bisa dikorek lewat waktu
   balasan, tapi kunci yang isinya tebakan tetap lolos setiap pemeriksaan lain.

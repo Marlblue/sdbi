@@ -216,6 +216,17 @@ export async function GET(request: NextRequest) {
     FONNTE_TARGET: shape('FONNTE_TARGET'),
     RESEND_FROM_EMAIL: shape('RESEND_FROM_EMAIL'),
     SANITY_REVALIDATE_SECRET: shape('SANITY_REVALIDATE_SECRET', { secret: true }),
+    // Konversi pembelian dari server. Kosong berarti tujuan itu dilewati tanpa
+    // suara, dan justru itu yang perlu terlihat di sini: tidak ada tanda lain
+    // bahwa laporan iklan berhenti menerima pembelian.
+    GA4_MEASUREMENT_ID: shape('GA4_MEASUREMENT_ID', { prefix: 'G-' }),
+    GA4_API_SECRET: shape('GA4_API_SECRET'),
+    META_PIXEL_ID: shape('META_PIXEL_ID'),
+    META_CAPI_TOKEN: shape('META_CAPI_TOKEN'),
+    // Kalau terisi di produksi, setiap Purchase ditandai tes dan tidak dihitung.
+    META_TEST_EVENT_CODE: process.env.META_TEST_EVENT_CODE
+      ? { set: true, problems: ['terisi: semua Purchase dianggap event tes oleh Meta dan tidak dihitung'] }
+      : { set: false },
   };
 
   // Bersamaan, bukan berurutan: masing-masing sudah dibatasi WEBHOOK_TIMEOUT_MS,

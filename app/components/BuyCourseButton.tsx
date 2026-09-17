@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
 import { isEmail } from '../lib/formInput';
+import { atribusiUntukDikirim } from '../lib/atribusiKlien';
 
 declare global {
   interface Window {
@@ -163,6 +164,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
           name: name.trim(),
           email: email.trim(),
           phone: phone.trim().replace(/[\s-]/g, ''),
+          atribusi: atribusiUntukDikirim(),
         }),
         signal: controller.signal,
       });
@@ -179,7 +181,14 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
 
       // Snap's popup can render blank without ever firing a callback (e.g. a broken
       // Midtrans asset deploy), which would otherwise leave the button stuck forever.
+      //
+      // Snap tidak punya callback "popup sudah tampil", jadi timer ini juga
+      // berbunyi untuk pembeli yang wajar saja butuh lebih dari 20 detik
+      // memilih bank. Pesannya ditarik lagi di onClose: popup yang bisa ditutup
+      // berarti Snap memang merespons.
+      let dianggapMacet = false;
       const stuckTimeout = setTimeout(() => {
+        dianggapMacet = true;
         setError('Halaman pembayaran tidak merespons. Silakan coba lagi.');
         setLoading(false);
       }, SNAP_STUCK_TIMEOUT_MS);
@@ -206,11 +215,15 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
         },
         onError: () => {
           clearTimeout(stuckTimeout);
+          dianggapMacet = false;
           setError('Pembayaran gagal diproses. Silakan coba lagi.');
           setLoading(false);
         },
         onClose: () => {
           clearTimeout(stuckTimeout);
+          // Hanya pesan dari timer di atas yang ditarik. Pesan dari onError
+          // tetap tampil setelah popup ditutup, karena itu memang kabar gagal.
+          if (dianggapMacet) setError(null);
           setLoading(false);
         },
       });

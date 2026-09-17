@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import IsianJebakan, { bacaIsianJebakan } from './IsianJebakan';
 import { cariNegara, countries } from './countryCodes';
+import { digitTeleponDariInput, nomorTeleponLengkap } from '../lib/formInput';
+import { atribusiUntukDikirim } from '../lib/atribusiKlien';
+import { kirimEventDataLayer } from '../lib/dataLayer';
 
 const layananLabels: Record<string, string> = {
   'digital-marketing': 'Digital Marketing Management',
@@ -116,14 +119,15 @@ export default function CTAForm() {
 
     const nama = formData.nama.trim();
     const email = formData.email.trim();
-    const phoneDigits = formData.phone.replace(/\D/g, '').replace(/^0+/, '');
+    const fullPhone = nomorTeleponLengkap(formData.phone, selectedCountry.dial);
     const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
     const newErrors: typeof errors = {};
     if (!nama) newErrors.nama = 'Nama lengkap wajib diisi.';
     if (!email) newErrors.email = 'Email wajib diisi.';
     else if (!emailValid) newErrors.email = 'Format email tidak valid.';
-    if (!phoneDigits) newErrors.phone = 'Nomor HP wajib diisi.';
+    if (!formData.phone) newErrors.phone = 'Nomor HP wajib diisi.';
+    else if (!fullPhone) newErrors.phone = 'Nomor HP tidak valid.';
     if (!formData.layanan) newErrors.layanan = 'Pilih salah satu pelayanan.';
 
     setErrors(newErrors);
@@ -141,9 +145,6 @@ export default function CTAForm() {
       return;
     }
 
-    const country = countries.find((c) => c.iso2 === formData.countryCode) ?? countries.find((c) => c.iso2 === 'ID')!;
-    const fullPhone = `+${country.dial}${phoneDigits}`;
-
     setIsSubmitting(true);
     try {
       const res = await fetch('/api/chat-lead', {
@@ -156,12 +157,20 @@ export default function CTAForm() {
           email,
           layanan: layananLabels[formData.layanan] ?? formData.layanan,
           sumber: formData.sumber ? (sumberLabels[formData.sumber] ?? formData.sumber) : '-',
+          atribusi: atribusiUntukDikirim(),
           situs,
         }),
       });
 
       if (!res.ok) throw new Error('failed');
 
+      // Formulir ini tidak berpindah halaman setelah sukses, jadi tanpa event ini
+      // GTM hanya bisa menebak konversi dari klik tombol, yang ikut menyala untuk
+      // kiriman yang ditolak. Tanpa nama, email, atau nomor.
+      kirimEventDataLayer({
+        event: 'generate_lead',
+        lead_layanan: layananLabels[formData.layanan] ?? formData.layanan,
+      });
       setIsSuccess(true);
     } catch (err) {
       console.error('Gagal mengirim CTA form:', err);
@@ -387,7 +396,7 @@ export default function CTAForm() {
                       placeholder="8123456789"
                       value={formData.phone}
                       onChange={(e) => {
-                        setFormData({ ...formData, phone: e.target.value.replace(/[^\d]/g, '') });
+                        setFormData({ ...formData, phone: digitTeleponDariInput(e.target.value, selectedCountry.dial) });
                         if (errors.phone) setErrors({ ...errors, phone: undefined });
                       }}
                       className="flex-1 py-3 px-1 text-sm outline-none placeholder:text-gray-400 border-none"

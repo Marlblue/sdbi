@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from './supabase';
+import { bersihkanAtribusi, type AtribusiOrder } from './atribusi';
 import { filterPendingKedaluwarsa } from './orderExpiry';
 import type { AksiKegagalan } from './pengirimanPesanan';
 
@@ -27,6 +28,7 @@ export interface Order {
   driveGrantedAt: string | null;
   drivePermissionId: string | null;
   refundedAt: string | null;
+  atribusi: AtribusiOrder | null;
 }
 
 interface OrderRow {
@@ -50,6 +52,8 @@ interface OrderRow {
   drive_granted_at: string | null;
   drive_permission_id: string | null;
   refunded_at: string | null;
+  /** Tidak ada sebelum migration 0011. */
+  atribusi?: unknown;
 }
 
 function fromRow(row: OrderRow): Order {
@@ -74,6 +78,9 @@ function fromRow(row: OrderRow): Order {
     driveGrantedAt: row.drive_granted_at ?? null,
     drivePermissionId: row.drive_permission_id ?? null,
     refundedAt: row.refunded_at ?? null,
+    // Dibaca lewat penyaring yang sama dengan saat ditulis: kolom jsonb tidak
+    // menjamin bentuk apa pun.
+    atribusi: bersihkanAtribusi(row.atribusi, { dariServer: true }),
   };
 }
 
@@ -224,6 +231,38 @@ export async function getExpiredPendingOrders(now: Date = new Date(), limit = 50
     .order('created_at', { ascending: true })
     .limit(limit);
   if (error) throw new Error(`Gagal mengambil order kedaluwarsa: ${error.message}`);
+  return (data ?? []).map((row) => fromRow(row as OrderRow));
+}
+
+/**
+ * Batas umur order `failed` yang masih ditanyakan ulang ke Midtrans.
+ *
+ * Token Snap berlaku 24 jam sejak order dibuat (PAYMENT_EXPIRY_HOURS), jadi
+ * pembayaran ulang setelah kartu ditolak paling lambat terjadi di sana.
+ * Sisanya adalah ruang untuk notifikasi yang terlambat atau hilang. Setelah
+ * itu, order yang masih failed memang gagal.
+ */
+const UMUR_GAGAL_DIPERIKSA_MS = 48 * 60 * 60 * 1000;
+
+/**
+ * Order `failed` yang masih baru, untuk pemulihan di sapuan per jam. Lihat
+ * sapuGagalBaru() di sapuanPending.ts.
+ *
+ * Hanya yang punya `snap_redirect_url`: order yang gagal karena Snap tidak
+ * pernah menerbitkan token tidak mungkin dibayar, jadi tidak perlu menagih satu
+ * panggilan API Midtrans per jam.
+ */
+export async function getRecentFailedOrders(now: Date = new Date(), limit = 50): Promise<Order[]> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*')
+    .eq('status', 'failed')
+    .not('snap_redirect_url', 'is', null)
+    .gt('created_at', new Date(now.getTime() - UMUR_GAGAL_DIPERIKSA_MS).toISOString())
+    .order('created_at', { ascending: true })
+    .limit(limit);
+  if (error) throw new Error(`Gagal mengambil order gagal yang baru: ${error.message}`);
   return (data ?? []).map((row) => fromRow(row as OrderRow));
 }
 
@@ -434,6 +473,18 @@ export async function attachSnapPaymentDetails(
     })
     .eq('order_id', orderId);
   if (error) throw new Error(`Gagal menyimpan detail pembayaran: ${error.message}`);
+}
+
+/**
+ * Menyimpan atribusi kampanye pembeli. Best-effort seperti
+ * attachSnapPaymentDetails, dan sengaja TIDAK ikut di insert createOrder:
+ * sebelum migration 0011 dijalankan, PostgREST menolak seluruh insert yang
+ * menyebut kolom yang tidak ada, dan itu berarti checkout mati demi data iklan.
+ */
+export async function attachAtribusi(orderId: string, atribusi: AtribusiOrder): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase.from('orders').update({ atribusi }).eq('order_id', orderId);
+  if (error) throw new Error(`Gagal menyimpan atribusi order: ${error.message}`);
 }
 
 /**

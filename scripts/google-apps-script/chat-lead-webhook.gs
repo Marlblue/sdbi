@@ -39,6 +39,16 @@ var HEADERS = [
   'Email',
   'Layanan',
   'Sumber',
+  // Atribusi kampanye dari klik iklan terakhir (lihat app/lib/atribusi.ts).
+  // "Sumber" di atas adalah jawaban pengisi ("tahu dari mana"); yang di bawah
+  // ini dibaca dari URL iklannya, jadi keduanya sengaja dipisah.
+  'UTM Source',
+  'UTM Medium',
+  'UTM Campaign',
+  'UTM Content',
+  'UTM Term',
+  'Click ID',
+  'Halaman Pendaratan',
 ];
 
 function getSheet() {
@@ -87,6 +97,13 @@ function doPost(e) {
       data.email || '',
       data.layanan || '',
       data.sumber || '',
+      data.utmSource || '',
+      data.utmMedium || '',
+      data.utmCampaign || '',
+      data.utmContent || '',
+      data.utmTerm || '',
+      data.clickId || '',
+      data.halamanPendaratan || '',
     ]);
 
     return jsonOutput({ ok: true });

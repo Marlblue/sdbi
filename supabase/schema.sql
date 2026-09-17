@@ -42,7 +42,11 @@ create table if not exists orders (
   refunded_at timestamptz,
   -- Klaim atomik atas pengiriman susulan, supaya webhook dan cron tidak
   -- mengirim email akses yang sama. Batas waktu, jadi lepas sendiri.
-  pengiriman_dikunci_sampai timestamptz
+  pengiriman_dikunci_sampai timestamptz,
+  -- Atribusi kampanye (0011_atribusi_order.sql): UTM, click id, cookie GA4 dan
+  -- Meta Pixel, IP dan user agent saat checkout. Dipakai konversi server.
+  -- Bentuknya dijaga bersihkanAtribusi() di app/lib/atribusi.ts.
+  atribusi jsonb
 );
 
 -- Tidak ada index terpisah untuk `access_token`: deklarasi `unique` di atas

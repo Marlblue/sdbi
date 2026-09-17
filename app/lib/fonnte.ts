@@ -116,11 +116,15 @@ const JENDELA_NOTIFIKASI_LEAD_MS = 10 * 60 * 1000;
 
 /**
  * sendFonnteMessage untuk formulir publik. Di atas batas global, pesannya tidak
- * dikirim dan cuma dicatat ke log: datanya tetap sudah tertulis di sheet.
+ * dikirim dan cuma dicatat ke log.
+ *
+ * Hanya boleh dipakai untuk lead yang SUDAH tertulis di sheet. Lead yang gagal
+ * masuk sheet dikirim lewat sendFonnteMessage tanpa batas ini, karena pesannya
+ * satu-satunya salinan. Pilihan itu diambil kabariLead() di kabarLead.ts.
  */
 export async function kabariAdminLead(message: string): Promise<void> {
   if (isRateLimited('notifikasi-lead-global', BATAS_NOTIFIKASI_LEAD, JENDELA_NOTIFIKASI_LEAD_MS)) {
-    console.error('Notifikasi lead melewati batas global; pesan WhatsApp tidak dikirim, data tetap di sheet.');
+    console.error('Notifikasi lead melewati batas global; pesan WhatsApp tidak dikirim, datanya sudah di sheet.');
     return;
   }
   return sendFonnteMessage(message);
