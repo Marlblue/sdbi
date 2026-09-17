@@ -1,10 +1,13 @@
 import { defineField, defineType } from 'sanity'
 import { KATEGORI_ARTIKEL } from '../../app/lib/kategoriArtikel'
+import { ImporDrafInput } from '../components/ImporDrafInput'
+import { TempelDaftarInput } from '../components/TempelDaftarInput'
 
 export const articleType = defineType({
   name: 'article',
   title: 'Artikel',
   type: 'document',
+  components: { input: ImporDrafInput },
   // Urutan field sengaja mengikuti urutan draf artikel yang ditulis tim konten
   // (Judul -> Kategori -> isi -> blok SEO -> blok gambar), bukan urutan
   // teknis/alfabetis. Tujuannya supaya form ini bisa diisi sekali jalan dari
@@ -63,6 +66,7 @@ export const articleType = defineType({
       type: 'array',
       of: [{ type: 'string' }],
       options: { layout: 'tags' },
+      components: { input: TempelDaftarInput },
       description: 'Isi dari bagian "Tag" di draf. Tag ini tampil sebagai link yang bisa diklik di halaman artikel, mengarah ke /blog yang sudah difilter per tag.',
     }),
     defineField({
@@ -101,6 +105,7 @@ export const articleType = defineType({
           type: 'array',
           of: [{ type: 'string' }],
           options: { layout: 'tags' },
+          components: { input: TempelDaftarInput },
           description: 'Gabungkan "Secondary Keyword" dan "Semantic Keyword (LSI)" dari draf di sini. Keduanya berakhir di meta keywords yang sama, jadi tidak perlu dipisah.',
         }),
         defineField({
