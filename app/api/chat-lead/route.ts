@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { kabariAdminLead, sendFonnteMessage } from '../../lib/fonnte';
 import { sendLeadFallbackEmail } from '../../lib/email';
 import { kabariLead, type DepsKabarLead } from '../../lib/kabarLead';
+import { alertOps } from '../../lib/opsAlert';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import {
@@ -129,6 +130,14 @@ export async function POST(request: NextRequest) {
   // yang sudah aman. Kalau tidak ada sama sekali, justru kiriman ulang itulah
   // satu-satunya jalan datanya selamat.
   if (kabar === 'hilang') {
+    // Sheet, WhatsApp, dan email ketiganya gagal, jadi grup tim satu-satunya
+    // jalur yang mungkin masih hidup. Isi lead-nya tidak ikut (lihat opsAlert.ts);
+    // yang dikabarkan adalah bahwa ketiga jalur itu sedang mati.
+    alertOps(
+      'lead-hilang',
+      'Lead chat GAGAL tersimpan: sheet, WhatsApp Fonnte, dan email cadangan semuanya gagal. ' +
+        'Pengisi diminta mengirim ulang. Periksa GOOGLE_SHEET_WEBHOOK_URL, saldo Fonnte, dan Resend.'
+    );
     return NextResponse.json(
       { error: 'Data belum berhasil tersimpan. Silakan coba lagi beberapa saat lagi.' },
       { status: 502 }

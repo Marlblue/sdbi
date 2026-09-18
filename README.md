@@ -162,6 +162,37 @@ menyentuh server.
 Build dilakukan di CI, bukan di laptop. Shared host berjalan di Linux, jadi bundel yang
 dibangun di Windows membawa binary native yang salah.
 
+## Grup tim (bot Telegram)
+
+Satu webhook `OPS_ALERT_WEBHOOK_URL` dipakai semua kabar operasional berikut
+([`app/lib/opsAlert.ts`](app/lib/opsAlert.ts)). Isinya tidak pernah memuat nama,
+email, atau nomor pembeli: yang butuh detail membuka WhatsApp admin, email admin,
+atau Supabase. Alamat email yang terbawa pesan galat SDK disamarkan otomatis.
+
+| Pesan | Asal | Jeda |
+|---|---|---|
+| Order e-course lunas (kelas, nominal, order ID) | `app/lib/pesananLunas.ts` | tiap order |
+| Pengiriman Drive/email gagal | `app/lib/pesananLunas.ts` | sekali per jam per jenis aksi |
+| Webhook Midtrans dibalas 503 | `app/api/midtrans/notification` | sekali per jam |
+| Cron expire-pending / revoke-expired gagal | `app/api/cron/*` | sekali per jam per cron |
+| Lead chat tidak tersimpan di mana pun | `app/api/chat-lead` | sekali per jam |
+| Deploy berhasil, gagal, atau dibatalkan | `.github/workflows/deploy.yml` | tiap deploy |
+
+Memasangnya:
+
+1. Chat @BotFather, `/newbot`, salin tokennya. Undang bot ke grup tim dan kirim
+   satu pesan di grup.
+2. Buka `https://api.telegram.org/bot<token>/getUpdates`, salin `chat.id` grupnya
+   (diawali tanda minus).
+3. Isi `https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>` di **dua**
+   tempat: panel env cPanel (kabar dari app, lalu restart app) dan GitHub Actions
+   secret `OPS_ALERT_WEBHOOK_URL` (kabar deploy). Runner tidak bisa membaca panel
+   cPanel, jadi nilainya memang disimpan dua kali.
+4. Periksa lewat `/api/diag/config`: `OPS_ALERT_WEBHOOK_URL` harus terisi.
+
+`next dev` sengaja tidak mengirim apa pun, walaupun nilainya terisi di `.env.local`.
+Kosong berarti fitur ini mati dan yang tersisa jalur lama (WhatsApp, email, log).
+
 ## Hal yang mudah terlewat
 
 - **`NEXT_PUBLIC_*` dibekukan saat build.** Mengisinya di server tidak berpengaruh apa pun;

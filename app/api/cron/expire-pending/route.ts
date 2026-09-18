@@ -8,6 +8,7 @@ import {
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
 import { ambilStatusTransaksi } from '../../../lib/midtransApi';
 import { susulPengiriman, tandaiLunasLaluKirim } from '../../../lib/pesananLunas';
+import { alertOps } from '../../../lib/opsAlert';
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { buatHasilSapuan, sapuPendingKedaluwarsa } from '../../../lib/sapuanPending';
 
@@ -48,6 +49,7 @@ export async function GET(request: NextRequest) {
     // Tanpa kunci, status tidak bisa ditanyakan, dan menandai gagal tanpa
     // bertanya adalah persis kesalahan yang ditutup sapuan ini.
     console.error('Cron expire-pending: MIDTRANS_SERVER_KEY belum dikonfigurasi, sapuan dilewati.');
+    alertOps('cron-expire-pending', 'Cron expire-pending dilewati: MIDTRANS_SERVER_KEY kosong di panel env cPanel.');
     return NextResponse.json({ error: 'MIDTRANS_SERVER_KEY belum dikonfigurasi.' }, { status: 500 });
   }
 
@@ -69,6 +71,13 @@ export async function GET(request: NextRequest) {
     );
   } catch (err) {
     console.error('Cron expire-pending gagal:', err);
+    // Sapuan ini jaring terakhir untuk notifikasi lunas yang hilang. Kalau ia
+    // ikut gagal, pembeli yang sudah membayar menunggu aksesnya tanpa ada yang tahu.
+    alertOps(
+      'cron-expire-pending',
+      `Cron expire-pending GAGAL: ${err instanceof Error ? err.message : String(err)}. ` +
+        'Order pending dan pengiriman susulan tertunda sampai sapuan berikutnya berhasil.'
+    );
     return NextResponse.json({ error: 'Gagal menyapu order kedaluwarsa.', ...hasil }, { status: 500 });
   }
 

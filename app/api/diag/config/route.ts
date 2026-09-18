@@ -216,6 +216,9 @@ export async function GET(request: NextRequest) {
     FONNTE_TARGET: shape('FONNTE_TARGET'),
     RESEND_FROM_EMAIL: shape('RESEND_FROM_EMAIL'),
     SANITY_REVALIDATE_SECRET: shape('SANITY_REVALIDATE_SECRET', { secret: true }),
+    // Kosong berarti grup tim tidak menerima kabar apa pun dari app, dan itu
+    // tidak terlihat dari mana pun selain dari keheningan grupnya.
+    OPS_ALERT_WEBHOOK_URL: shape('OPS_ALERT_WEBHOOK_URL', { prefix: 'https://' }),
   };
 
   // Bersamaan, bukan berurutan: masing-masing sudah dibatasi WEBHOOK_TIMEOUT_MS,

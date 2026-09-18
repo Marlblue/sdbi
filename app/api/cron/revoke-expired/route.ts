@@ -9,6 +9,7 @@ import {
 } from '../../../lib/orders';
 import { revokeDriveAccess } from '../../../lib/googleDrive';
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
+import { alertOps } from '../../../lib/opsAlert';
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { getRegistrants } from '../../../lib/bootcampSheet';
 import { laporkanKegagalan } from '../../../lib/pengirimanPesanan';
@@ -48,6 +49,11 @@ export async function GET(request: NextRequest) {
     orders = await getExpiredPaidOrdersPendingRevoke();
   } catch (err) {
     console.error('Cron revoke: gagal membaca order kedaluwarsa:', err);
+    alertOps(
+      'cron-revoke',
+      `Cron revoke-expired GAGAL membaca order: ${err instanceof Error ? err.message : String(err)}. ` +
+        'Akses Drive yang habis masa belum dicabut.'
+    );
     return NextResponse.json({ error: 'Gagal membaca order kedaluwarsa.' }, { status: 500 });
   }
 
