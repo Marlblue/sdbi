@@ -81,6 +81,11 @@ Ada tiga alur yang berdiri sendiri-sendiri.
   - `/api/cron/revoke-expired` (harian) mencabut akses Drive yang habis masa,
     kecuali email yang sama masih punya order aktif atau menukarkan kelas itu
     sebagai hadiah bootcamp.
+
+  Keduanya mencatat detak ke tabel `cron_detak` setiap kali selesai jalan.
+  `/api/cron/kesehatan` membaca catatan itu, dan workflow `uptime.yml` mengabari
+  grup tim kalau salah satunya diam terlalu lama (cron cPanel yang berhenti
+  dipanggil tidak meninggalkan jejak lain).
 - Webhook Midtrans membalas 503 untuk kegagalan sementara sebelum keputusannya
   tercatat (Supabase tidak terjawab, env kosong), supaya Midtrans mengulang.
   Logika pengirimannya ada di [`app/lib/pengirimanPesanan.ts`](app/lib/pengirimanPesanan.ts),
@@ -175,8 +180,10 @@ atau Supabase. Alamat email yang terbawa pesan galat SDK disamarkan otomatis.
 | Pengiriman Drive/email gagal | `app/lib/pesananLunas.ts` | sekali per jam per jenis aksi |
 | Webhook Midtrans dibalas 503 | `app/api/midtrans/notification` | sekali per jam |
 | Cron expire-pending / revoke-expired gagal | `app/api/cron/*` | sekali per jam per cron |
-| Lead chat tidak tersimpan di mana pun | `app/api/chat-lead` | sekali per jam |
+| Lead chat atau pendaftaran bootcamp tidak tersimpan di mana pun | `app/api/chat-lead`, `app/api/bootcamp-registration` | sekali per jam per form |
 | Deploy berhasil, gagal, atau dibatalkan | `.github/workflows/deploy.yml` | tiap deploy |
+| Situs tidak membalas HTTP 200 | `.github/workflows/uptime.yml` | dicek tiap jam |
+| Cron cPanel berhenti jalan (dari tabel `cron_detak`) | `.github/workflows/uptime.yml` | dicek 08.10 dan 16.10 WIB |
 
 Memasangnya:
 
@@ -189,6 +196,14 @@ Memasangnya:
    secret `OPS_ALERT_WEBHOOK_URL` (kabar deploy). Runner tidak bisa membaca panel
    cPanel, jadi nilainya memang disimpan dua kali.
 4. Periksa lewat `/api/diag/config`: `OPS_ALERT_WEBHOOK_URL` harus terisi.
+5. Untuk pemeriksaan cron: jalankan `supabase/migrations/0011_detak_cron.sql` di
+   Supabase SQL Editor, lalu salin `CRON_SECRET` dari panel env cPanel ke GitHub
+   Actions secret dengan nama yang sama. Kalau suatu saat `CRON_SECRET` diganti,
+   ganti di tiga tempat: panel cPanel, script cron di home directory, dan secret
+   GitHub. Yang terlewat akan dikabarkan sebagai cron bermasalah.
+
+Pemeriksaan situs tiap jam memakai kuota menit GitHub Actions repo privat (sekitar
+720 menit sebulan). Kalau kuotanya mepet, longgarkan jadwal di `uptime.yml`.
 
 `next dev` sengaja tidak mengirim apa pun, walaupun nilainya terisi di `.env.local`.
 Kosong berarti fitur ini mati dan yang tersisa jalur lama (WhatsApp, email, log).
@@ -199,7 +214,7 @@ Kosong berarti fitur ini mati dan yang tersisa jalur lama (WhatsApp, email, log)
   harus lewat GitHub Actions Variables/Secrets.
 - **`supabase/schema.sql` harus memuat hasil akhir seluruh migration.** Kalau tertinggal,
   project baru lahir dengan skema lebih tua dan fiturnya mati diam-diam, tanpa crash.
-- **Rahasia produksi hidup di panel env cPanel, bukan di `.env`.** Ketujuh belas
+- **Rahasia produksi hidup di panel env cPanel, bukan di `.env`.** Semua
   variabel sisi server (termasuk `GOOGLE_SERVICE_ACCOUNT_KEY`) di-set di Setup Node.js
   App, dan Passenger menyuntikkannya ke proses sebelum Node hidup. `.env` di app root
   memang dikecualikan dari rsync sehingga selamat melewati deploy, tapi isinya tidak

@@ -8,6 +8,7 @@ import {
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
 import { ambilStatusTransaksi } from '../../../lib/midtransApi';
 import { susulPengiriman, tandaiLunasLaluKirim } from '../../../lib/pesananLunas';
+import { catatDetakCron } from '../../../lib/detakCronDb';
 import { alertOps } from '../../../lib/opsAlert';
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { buatHasilSapuan, sapuPendingKedaluwarsa } from '../../../lib/sapuanPending';
@@ -80,6 +81,10 @@ export async function GET(request: NextRequest) {
     );
     return NextResponse.json({ error: 'Gagal menyapu order kedaluwarsa.', ...hasil }, { status: 500 });
   }
+
+  // Sesudah sapuan selesai, bukan di awal: yang ingin dibuktikan adalah cron
+  // yang jalan sampai tuntas, bukan cron yang sekadar dipanggil.
+  await catatDetakCron('expire-pending');
 
   if (hasil.gagal.length + hasil.lunas.length + hasil.dikirimUlang.length > 0) {
     console.log(

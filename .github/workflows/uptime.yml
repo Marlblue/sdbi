@@ -1,0 +1,117 @@
+# Pemeriksaan berkala bahwa situsnya masih hidup dan cron cPanel masih jalan,
+# dengan kabar ke grup tim lewat webhook yang sama dengan app/lib/opsAlert.ts.
+#
+# Sebelum ini tidak ada yang memeriksa situs di luar jam deploy: proses Node yang
+# mati, paket hosting yang di-suspend, atau domain yang lupa diperpanjang baru
+# ketahuan saat ada pembeli yang mengeluh. Cron yang berhenti dipanggil bahkan
+# tidak ketahuan sama sekali (lihat app/lib/detakCron.ts).
+name: Cek situs hidup
+
+on:
+  schedule:
+    # Situs: tiap jam, bukan tiap 30 menit seperti di kalih-signature. Repo ini
+    # privat, jadi tiap run memakan kuota menit Actions (dibulatkan ke atas per
+    # menit), dan deploy di sini sudah sekitar lima menit per push. Tiap jam
+    # sekitar 720 menit sebulan; tiap 30 menit sekitar 1.440, dan bersama deploy
+    # mulai mepet jatah gratis 2.000. Jadwal GitHub juga sering molor belasan
+    # menit, jadi angka ini batas atas deteksi, bukan janji.
+    - cron: "0 * * * *"
+    # Cron cPanel: dua kali sehari, 08.10 dan 16.10 WIB. Cukup, karena akibat
+    # cron yang diam menumpuk dalam hitungan jam atau hari, bukan menit, dan
+    # kabarnya diulang di tiap pemeriksaan sampai dibereskan.
+    - cron: "10 1,9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  situs:
+    if: github.event_name != 'schedule' || github.event.schedule == '0 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Periksa halaman utama
+        env:
+          WEBHOOK: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          BASE="https://sekolahdigitalbisnis.com/"
+          # Parameter acak memaksa permintaannya sampai ke aplikasi: root di-cache
+          # per host oleh DomaiNesia (lihat proxy.ts), jadi tanpa ini cache itu
+          # bisa menjawab HTML lama dengan HTTP 200 walau Node-nya sudah mati.
+
+          # Tiga percobaan berjeda 20 detik, supaya restart Passenger sesaat atau
+          # jaringan runner yang tersendat tidak langsung jadi alarm.
+          code=000
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "${BASE}?uptime=$(date +%s)" || echo 000)
+            if [ "$code" = "200" ]; then
+              echo "OK: HTTP 200 pada percobaan ke-$attempt."
+              exit 0
+            fi
+            echo "percobaan $attempt: HTTP $code"
+            [ "$attempt" = "3" ] || sleep 20
+          done
+
+          echo "::error::$BASE tidak membalas HTTP 200 dalam tiga percobaan (terakhir HTTP $code)."
+
+          # Dikirim di tiap run yang gagal, bukan sekali saja: run terjadwal tidak
+          # saling mengingat, dan pengingat tiap jam selama situs mati memang
+          # yang diinginkan.
+          if [ -n "$WEBHOOK" ]; then
+            if [ "$code" = "000" ]; then
+              REASON="tidak bisa dihubungi sama sekali (DNS, SSL, atau server mati)"
+            else
+              REASON="membalas HTTP $code"
+            fi
+            TEXT="[sekolahdigitalbisnis.com] SITUS BERMASALAH: $BASE $REASON dalam tiga percobaan. Detail: $RUN_URL"
+            BODY=$(jq -n --arg text "$TEXT" '{text: $text, content: $text}')
+            curl -sS -o /dev/null --max-time 15 -X POST -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true
+          fi
+          exit 1
+
+  cron:
+    if: github.event_name != 'schedule' || github.event.schedule == '10 1,9 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Periksa detak cron cPanel
+        # CRON_SECRET di sini adalah salinan nilai yang sama di panel env cPanel.
+        # Kalau salah satunya diganti tanpa yang lain, pemeriksaan ini dibalas
+        # 401 dan justru itu yang dikabarkan, jadi salinan basi tidak diam-diam.
+        env:
+          WEBHOOK: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::Secret CRON_SECRET kosong, pemeriksaan cron dilewati."
+            exit 0
+          fi
+
+          code=$(curl -sS -o /tmp/kesehatan.json -w '%{http_code}' --max-time 30 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://sekolahdigitalbisnis.com/api/cron/kesehatan" || echo 000)
+
+          if [ "$code" = "200" ] && [ "$(jq -r '.ok' /tmp/kesehatan.json)" = "true" ]; then
+            echo "OK: semua cron tercatat jalan."
+            jq -c '.detak' /tmp/kesehatan.json
+            exit 0
+          fi
+
+          if [ "$code" = "200" ]; then
+            MASALAH=$(jq -r '.masalah | join(" ")' /tmp/kesehatan.json)
+          elif [ "$code" = "401" ]; then
+            MASALAH="Pemeriksaan cron ditolak (401): secret CRON_SECRET di GitHub tidak sama dengan yang di panel env cPanel."
+          else
+            MASALAH="Endpoint pemeriksaan cron membalas HTTP $code."
+          fi
+          echo "::error::$MASALAH"
+
+          if [ -n "$WEBHOOK" ]; then
+            TEXT="[sekolahdigitalbisnis.com] CRON BERMASALAH: $MASALAH Detail: $RUN_URL"
+            BODY=$(jq -n --arg text "$TEXT" '{text: $text, content: $text}')
+            curl -sS -o /dev/null --max-time 15 -X POST -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true
+          fi
+          exit 1

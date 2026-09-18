@@ -9,6 +9,7 @@ import {
 } from '../../../lib/orders';
 import { revokeDriveAccess } from '../../../lib/googleDrive';
 import { isAuthorizedCronRequest } from '../../../lib/cronAuth';
+import { catatDetakCron } from '../../../lib/detakCronDb';
 import { alertOps } from '../../../lib/opsAlert';
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { getRegistrants } from '../../../lib/bootcampSheet';
@@ -136,6 +137,11 @@ export async function GET(request: NextRequest) {
       await laporkanKegagalan({ ...laporan, driveFileId: folder, errorMessage }, depsPengiriman);
     }
   }
+
+  // Dicatat walau ada order yang gagal dicabut: kegagalan per order sudah
+  // dilaporkan laporkanKegagalan di atas. Detak ini cuma membuktikan sapuannya
+  // sendiri masih jalan sampai tuntas.
+  await catatDetakCron('revoke-expired');
 
   return NextResponse.json({ processed: orders.length, revoked, failed, masihDipakai, ditunda });
 }

@@ -111,3 +111,13 @@ as $$
   values (p_slug, p_tanggal, 1)
   on conflict (slug, tanggal) do update set klik = afiliasi_klik.klik + 1;
 $$;
+
+-- Detak cron (0011_detak_cron.sql): kapan tiap sapuan terakhir selesai jalan,
+-- dibaca /api/cron/kesehatan untuk mengetahui cron cPanel yang berhenti diam-diam.
+-- Satu baris per cron, ditimpa tiap kali jalan.
+create table if not exists cron_detak (
+  nama text primary key,
+  terakhir timestamptz not null
+);
+
+alter table cron_detak enable row level security;

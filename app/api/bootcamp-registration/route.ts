@@ -1,9 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { kabariAdminLead } from '../../lib/fonnte';
+import { kabariAdminLead, sendFonnteMessage } from '../../lib/fonnte';
+import { sendLeadFallbackEmail } from '../../lib/email';
+import { kabariLead, type DepsKabarLead } from '../../lib/kabarLead';
+import { alertOps } from '../../lib/opsAlert';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { BOOTCAMP_EVENT, BOOTCAMP_REGISTERED_COOKIE } from '../../lib/bootcampEvent';
 import { kenaJebakan, oneLine, readField } from '../../lib/formInput';
+
+/** Efek samping sungguhan untuk kabariLead(). Urutannya dijaga test di kabarLead.test.ts. */
+const depsKabarLead: DepsKabarLead = {
+  kirimWaTerbatas: kabariAdminLead,
+  kirimWa: sendFonnteMessage,
+  kirimEmail: sendLeadFallbackEmail,
+  log: (pesan, err) => console.error(pesan, err ?? ''),
+};
 
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
@@ -178,12 +189,29 @@ export async function POST(request: NextRequest) {
     console.error('Bootcamp Sheet Error:', sheetError);
   }
 
-  kabariAdminLead(buildRegistrationMessage(data, sheetError)).catch((err) =>
-    console.error('Fonnte Fetch Error (bootcamp-registration):', err)
-  );
+  // Lewat kabariLead, sama seperti chat lead. Sebelumnya WhatsApp dikirim tanpa
+  // ditunggu di semua keadaan, lalu pendaftar dibalas sukses dengan anggapan
+  // datanya "aman di WhatsApp". Kalau sheet gagal dan Fonnte juga gagal (saldo
+  // habis, tertahan batas global), pendaftar itu mengira dirinya terdaftar
+  // padahal namanya tidak pernah sampai ke siapa pun.
+  const kabar = await kabariLead(buildRegistrationMessage(data, sheetError), sheetError, depsKabarLead);
 
-  // Pendaftar tetap dibalas sukses walau sheet-nya gagal. Datanya sudah aman di
-  // notifikasi WhatsApp, dan menampilkan error di sini cuma memancing dia
-  // mengirim ulang formulir yang sama.
+  if (kabar === 'hilang') {
+    // Dilupakan dari catatan kiriman ulang: tanpa ini, kiriman ulang yang
+    // justru kita minta dianggap duplikat dan dibalas sukses tanpa ditulis.
+    recentSubmissions.delete(duplicateKey);
+    alertOps(
+      'lead-hilang:bootcamp',
+      'Pendaftaran bootcamp GAGAL tersimpan: sheet, WhatsApp Fonnte, dan email cadangan semuanya gagal. ' +
+        'Pendaftar diminta mengirim ulang. Periksa BOOTCAMP_SHEET_WEBHOOK_URL, saldo Fonnte, dan Resend.'
+    );
+    return NextResponse.json(
+      { error: 'Pendaftaran belum berhasil tersimpan. Silakan coba lagi beberapa saat lagi.' },
+      { status: 502 }
+    );
+  }
+
+  // Selama ada satu salinan yang sampai ke manusia, pendaftar dibalas sukses:
+  // error di sini cuma memancing dia mengirim ulang data yang sudah aman.
   return registeredResponse(nama);
 }
