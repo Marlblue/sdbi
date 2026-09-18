@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { lockPageScroll } from '../lib/scrollLock';
 
 /**
  * Shown when a buyer lands back on the course page after paying.
@@ -34,15 +35,14 @@ export default function PaymentSuccessDialog({
 
     // The page behind is long; letting it scroll under the dialog makes the
     // dismissal feel broken on a phone.
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockPageScroll();
     // Hides the floating WhatsApp button, which is fixed at z-index 999 and
     // lands right on top of the primary action at phone widths.
     document.body.classList.add('modal-open');
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       document.body.classList.remove('modal-open');
     };
   }, [open]);

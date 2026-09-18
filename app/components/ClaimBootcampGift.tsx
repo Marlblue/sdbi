@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { lockPageScroll } from '../lib/scrollLock';
 import { whatsappHref } from '../lib/support';
 
 /**
@@ -75,13 +76,12 @@ export default function ClaimBootcampGift({ slug }: { slug: string }) {
     // Sama seperti PaymentSuccessDialog: kunci scroll halaman di belakang dan
     // sembunyikan tombol WhatsApp mengambang, supaya popup ini tidak berebut
     // sentuhan dengan elemen lain di layar sempit.
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockPageScroll();
     document.body.classList.add('modal-open');
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       document.body.classList.remove('modal-open');
     };
   }, [terbuka]);

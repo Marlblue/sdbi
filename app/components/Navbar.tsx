@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { lockPageScroll } from '../lib/scrollLock';
 import { SUPPORT_WHATSAPP_URL } from '../lib/support';
 
 interface NavbarProps {
@@ -68,10 +69,8 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
+    if (!mobileOpen) return;
+    return lockPageScroll();
   }, [mobileOpen]);
 
   useEffect(() => {
@@ -185,7 +184,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
             click, so this never runs during SSR or the hydration pass, which
             is the only thing createPortal needs protecting from. */}
         {mobileOpen && createPortal(
-          <div className="lg:hidden fixed inset-0 z-[9999] bg-white">
+          <div className="lg:hidden fixed inset-0 z-[9999] bg-white overscroll-contain">
             <button
               className="fixed p-2 rounded-lg hover:bg-gray-100 transition-colors"
               style={{ top: closeBtnPos.top, right: closeBtnPos.right }}
@@ -197,7 +196,9 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
                 <line x1="19" y1="5" x2="5" y2="19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
             </button>
-            <div className="flex flex-col h-full px-6 pt-28 pb-10 overflow-y-auto">
+            {/* overscroll-contain: kalau daftar menu mentok di ujung (layar
+                pendek/landscape), gulirannya tidak merambat ke halaman. */}
+            <div className="flex flex-col h-full px-6 pt-28 pb-10 overflow-y-auto overscroll-contain">
               <div className="flex-1 flex flex-col gap-10">
                 {menuItems.map((item) => (
                   <Link
