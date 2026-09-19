@@ -56,15 +56,78 @@ export interface KlikWhatsapp {
   halaman: string;
 }
 
+/**
+ * Nama bagian situs untuk setiap nilai `data-wa`, dalam bahasa yang dipakai tim
+ * saat membaca laporan. Kunci yang tidak ada di sini tetap tampil apa adanya.
+ */
+const NAMA_LOKASI: Record<string, string> = {
+  float: 'Floating WhatsApp',
+  navbar: 'Navbar',
+  navbar_mobile: 'Menu Mobile',
+  hero: 'Hero',
+  marquee: 'Marquee Bar',
+  layanan: 'Layanan',
+  portofolio: 'Portofolio',
+  ecourse_katalog: 'Katalog E-Course',
+  ecourse_detail_harga: 'Detail E-Course, kotak harga',
+  ecourse_detail_bawah: 'Detail E-Course, bawah',
+  artikel: 'Artikel',
+  profil_atas: 'Profil Yoso, atas',
+  profil_bawah: 'Profil Yoso, bawah',
+  contact_us_layanan: 'Contact Us, layanan',
+  contact_us_utama: 'Contact Us, tombol utama',
+  contact_us_sosial: 'Contact Us, ikon sosial',
+  hubungi_kontak: 'Hubungi Kami',
+  kebijakan_pengembalian: 'Kebijakan Pengembalian',
+  kebijakan_privasi: 'Kebijakan Privasi',
+  syarat_ketentuan: 'Syarat & Ketentuan',
+  bootcamp_konfirmasi: 'Konfirmasi Bootcamp',
+  bootcamp_tutup: 'Bootcamp Ditutup',
+  klaim_hadiah: 'Klaim Hadiah Bootcamp',
+  lainnya: 'Lainnya',
+};
+
+/**
+ * Satu nama tombol yang langsung terbaca di Meta Events Manager, misalnya
+ * "Hubungi Kami - Business Speaker (Marquee Bar)". Meta tidak punya tempat
+ * yang enak untuk menggabungkan beberapa parameter saat tim menelusuri event,
+ * jadi nama gabungan ini yang dipakai untuk membedakan tombol.
+ */
+export function namaTombolWhatsapp(sumber: string, detail: string, label: string): string {
+  const lokasi = NAMA_LOKASI[sumber] ?? sumber;
+  // Tombol mengambang hanya berupa ikon; label aria-nya tidak menambah apa-apa.
+  if (sumber === 'float') return lokasi;
+  const tombol = [label, detail].filter(Boolean).join(' - ');
+  return tombol ? `${tombol} (${lokasi})` : lokasi;
+}
+
 export function eventKlikWhatsapp(klik: KlikWhatsapp) {
+  // `lainnya` sengaja muncul di laporan: tombol baru yang lupa diberi label
+  // jadi kelihatan, bukannya diam-diam tercampur ke sumber lain.
+  const sumber = klik.sumber?.trim() || 'lainnya';
+  const detail = klik.detail?.trim() || '';
+  const label = rapikanLabel(klik.label);
   return {
     event: 'whatsapp_click',
-    // `lainnya` sengaja muncul di laporan: tombol baru yang lupa diberi label
-    // jadi kelihatan, bukannya diam-diam tercampur ke sumber lain.
-    wa_sumber: klik.sumber?.trim() || 'lainnya',
-    wa_detail: klik.detail?.trim() || '',
-    wa_label: rapikanLabel(klik.label),
+    wa_tombol: namaTombolWhatsapp(sumber, detail, label),
+    wa_sumber: sumber,
+    wa_detail: detail,
+    wa_label: label,
     wa_halaman: klik.halaman,
     wa_nomor: nomorTujuanWhatsapp(klik.href),
+  };
+}
+
+/**
+ * Parameter event Meta `KlikWhatsApp`. Terpisah dari event dataLayer karena
+ * Meta menampilkan nama parameter apa adanya, jadi tanpa awalan `wa_`.
+ */
+export function parameterMetaKlikWhatsapp(event: ReturnType<typeof eventKlikWhatsapp>) {
+  return {
+    tombol: event.wa_tombol,
+    lokasi: event.wa_sumber,
+    detail: event.wa_detail,
+    teks_tombol: event.wa_label,
+    halaman: event.wa_halaman,
   };
 }

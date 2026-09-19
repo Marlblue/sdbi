@@ -3,7 +3,9 @@ import { describe, it } from 'node:test';
 import {
   adalahTautanWhatsapp,
   eventKlikWhatsapp,
+  namaTombolWhatsapp,
   nomorTujuanWhatsapp,
+  parameterMetaKlikWhatsapp,
 } from '../app/lib/klikWhatsapp.ts';
 import { SUPPORT_WHATSAPP_NUMBER, SUPPORT_WHATSAPP_URL, whatsappHref } from '../app/lib/support.ts';
 
@@ -43,6 +45,7 @@ describe('eventKlikWhatsapp', () => {
       }),
       {
         event: 'whatsapp_click',
+        wa_tombol: 'Hubungi Kami - Corporate Training (Layanan)',
         wa_sumber: 'layanan',
         wa_detail: 'Corporate Training',
         wa_label: 'Hubungi Kami',
@@ -56,5 +59,41 @@ describe('eventKlikWhatsapp', () => {
     const e = eventKlikWhatsapp({ href: SUPPORT_WHATSAPP_URL, sumber: null, detail: null, label: '', halaman: '/x' });
     assert.equal(e.wa_sumber, 'lainnya');
     assert.equal(e.wa_detail, '');
+  });
+});
+
+describe('namaTombolWhatsapp', () => {
+  it('membedakan tombol yang tujuannya sama', () => {
+    // Contoh yang diminta tim: semua ini dulu tercatat sebagai satu klik ke wa.me.
+    assert.equal(namaTombolWhatsapp('hero', '', 'Konsultasi Gratis Sekarang'), 'Konsultasi Gratis Sekarang (Hero)');
+    assert.equal(
+      namaTombolWhatsapp('marquee', 'Business Speaker', 'Hubungi Kami'),
+      'Hubungi Kami - Business Speaker (Marquee Bar)'
+    );
+    assert.equal(
+      namaTombolWhatsapp('layanan', 'SEO & AI Search Optimization', 'Hubungi Kami'),
+      'Hubungi Kami - SEO & AI Search Optimization (Layanan)'
+    );
+    assert.equal(namaTombolWhatsapp('float', '', 'Hubungi kami via WhatsApp'), 'Floating WhatsApp');
+  });
+
+  it('tetap menampilkan sumber yang belum punya nama', () => {
+    assert.equal(namaTombolWhatsapp('tombol_baru', '', 'Chat'), 'Chat (tombol_baru)');
+  });
+});
+
+describe('parameterMetaKlikWhatsapp', () => {
+  it('membawa nama tombol dan tidak membawa isi pesan', () => {
+    const p = parameterMetaKlikWhatsapp(
+      eventKlikWhatsapp({
+        href: whatsappHref('Halo, saya Budi'),
+        sumber: 'navbar',
+        detail: null,
+        label: 'Konsultasi Sekarang',
+        halaman: '/',
+      })
+    );
+    assert.equal(p.tombol, 'Konsultasi Sekarang (Navbar)');
+    assert.ok(!JSON.stringify(p).includes('Budi'));
   });
 });

@@ -2,10 +2,12 @@
 
 import { useEffect } from 'react';
 import { kirimEventDataLayer } from '../lib/dataLayer';
-import { adalahTautanWhatsapp, eventKlikWhatsapp } from '../lib/klikWhatsapp';
+import { adalahTautanWhatsapp, eventKlikWhatsapp, parameterMetaKlikWhatsapp } from '../lib/klikWhatsapp';
+import { kirimEventMetaKustom } from '../lib/metaPixel';
 
 /**
- * Satu pendengar klik untuk seluruh situs yang mengirim `whatsapp_click` ke GTM.
+ * Satu pendengar klik untuk seluruh situs yang mengirim `whatsapp_click` ke GTM
+ * dan `KlikWhatsApp` ke Meta Pixel.
  * Label asal tombolnya diambil dari `data-wa`; lihat lib/klikWhatsapp.ts.
  *
  * Didengarkan di fase capture pada document supaya tetap tercatat walaupun
@@ -27,15 +29,20 @@ export default function PelacakWhatsapp() {
       // closest(), bukan atribut tautannya saja, supaya label bisa dipasang di
       // pembungkus sekelompok tautan kalau suatu saat itu lebih praktis.
       const berlabel = tautan.closest('[data-wa]');
-      kirimEventDataLayer(
-        eventKlikWhatsapp({
-          href: tautan.href,
-          sumber: berlabel?.getAttribute('data-wa') ?? null,
-          detail: tautan.closest('[data-wa-detail]')?.getAttribute('data-wa-detail') ?? null,
-          label: tautan.getAttribute('aria-label') || tautan.textContent || '',
-          halaman: window.location.pathname,
-        })
-      );
+      const event = eventKlikWhatsapp({
+        href: tautan.href,
+        sumber: berlabel?.getAttribute('data-wa') ?? null,
+        detail: tautan.closest('[data-wa-detail]')?.getAttribute('data-wa-detail') ?? null,
+        label: tautan.getAttribute('aria-label') || tautan.textContent || '',
+        halaman: window.location.pathname,
+      });
+      kirimEventDataLayer(event);
+      // Langsung ke Pixel, bukan lewat tag GTM, supaya tim tidak perlu merakit
+      // tag Meta sendiri. Klik otomatis Meta menyatukan semua tombol WhatsApp
+      // karena tujuannya sama; event ini yang membedakannya. Kalau suatu saat
+      // dibuat tag Meta untuk `whatsapp_click` di GTM, hapus baris ini supaya
+      // tidak terhitung dua kali.
+      kirimEventMetaKustom('KlikWhatsApp', parameterMetaKlikWhatsapp(event));
     };
 
     document.addEventListener('click', tangani, true);
