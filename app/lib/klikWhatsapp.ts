@@ -72,6 +72,7 @@ const NAMA_LOKASI: Record<string, string> = {
   ecourse_detail_harga: 'Detail E-Course, kotak harga',
   ecourse_detail_bawah: 'Detail E-Course, bawah',
   artikel: 'Artikel',
+  artikel_isi: 'Isi Artikel',
   profil_atas: 'Profil Yoso, atas',
   profil_bawah: 'Profil Yoso, bawah',
   contact_us_layanan: 'Contact Us, layanan',

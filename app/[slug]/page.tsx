@@ -139,7 +139,10 @@ export default async function ArticlePage({
 
         {/* Content */}
         <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="article-content">
+          {/* Label di pembungkus, bukan di tiap tautan: tautan WhatsApp di isi
+              artikel ditulis tim di Studio, jadi tidak ada markup per tautan
+              yang bisa diberi atribut. Lihat PelacakWhatsapp.tsx. */}
+          <div className="article-content" data-wa="artikel_isi" data-wa-detail={article.slug}>
             <PortableText value={article.content} components={portableTextComponents} />
           </div>
 
