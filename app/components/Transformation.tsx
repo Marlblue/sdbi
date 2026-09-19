@@ -6,7 +6,7 @@ import { useState, useEffect, useRef } from 'react';
 export default function Transformation() {
   // null = no modal, number = index of active video
   const [activeVideo, setActiveVideo] = useState<number | null>(null);
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [page, setPage] = useState(0);
   const [itemsPerView, setItemsPerView] = useState(4);
 
   // Hide the floating WhatsApp button while the video modal is open
@@ -31,6 +31,13 @@ export default function Transformation() {
   }, []);
 
   const testimonials = [
+    {
+      name: 'Alifa',
+      role: 'Tim Creative GITS.ID Ai Agency Indonesia',
+      org: 'GITS ID',
+      thumbnail: '/thumbnails-transformation/0.webp',
+      youtubeId: 'pOc7qC9IfYM',
+    },
     {
       name: 'Bu Dewi',
       role: 'Manager Marketing',
@@ -176,10 +183,27 @@ export default function Transformation() {
 
   const maxSlide = Math.max(0, testimonials.length - itemsPerView);
   const totalPages = Math.ceil(testimonials.length / itemsPerView);
-  const currentPage = Math.min(Math.floor(currentSlide / itemsPerView), totalPages - 1);
+  // State-nya nomor halaman, bukan posisi kartu. Dulu posisi kartu yang disimpan dan
+  // panah menggesernya +/- itemsPerView; karena halaman terakhir dijepit ke maxSlide,
+  // mundur dari akhir berhenti di posisi yang berbeda dengan saat maju (17 -> 13 -> 9 ...).
+  // Dengan halaman, maju dan mundur selalu berhenti di posisi yang sama, dan titik
+  // paginasi otomatis cocok. Dijepit di sini juga supaya aman saat itemsPerView berubah.
+  const currentPage = Math.min(page, totalPages - 1);
+  // Halaman terakhir dijepit ke maxSlide supaya tidak ada slot kosong di ujung.
+  const currentSlide = Math.min(currentPage * itemsPerView, maxSlide);
 
-  const prev = () => setCurrentSlide((s) => Math.max(0, s - itemsPerView));
-  const next = () => setCurrentSlide((s) => Math.min(maxSlide, s + itemsPerView));
+  // Video berikutnya/sebelumnya yang punya youtubeId, melingkar. Testimoni yang videonya
+  // belum diunggah dilewati supaya tombol dan panah modal tidak membuka player kosong.
+  const findVideo = (from: number, step: 1 | -1) => {
+    for (let i = 1; i <= testimonials.length; i++) {
+      const idx = (from + step * i + testimonials.length) % testimonials.length;
+      if (testimonials[idx].youtubeId) return idx;
+    }
+    return null;
+  };
+
+  const prev = () => setPage(Math.max(0, currentPage - 1));
+  const next = () => setPage(Math.min(totalPages - 1, currentPage + 1));
 
   // Swipe support for mobile
   const touchStartX = useRef(0);
@@ -240,7 +264,7 @@ export default function Transformation() {
               Dampak nyata dari strategi, pelatihan, dan pendampingan SDBI
             </p>
             <button
-              onClick={() => setActiveVideo(0)}
+              onClick={() => setActiveVideo(findVideo(-1, 1))}
               className="inline-flex items-center gap-3 border-2 border-gray-800 text-gray-800 px-8 py-3.5 rounded-full font-semibold hover:bg-gray-800 hover:text-white transition-all duration-300 text-sm group"
             >
               <svg
@@ -295,7 +319,7 @@ export default function Transformation() {
           {/* Left Arrow Button (desktop only) */}
           <button
             onClick={prev}
-            disabled={currentSlide === 0}
+            disabled={currentPage === 0}
             className="hidden md:flex absolute left-0 top-[45%] -translate-y-1/2 z-10 w-12 h-12 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.1)] rounded-full items-center justify-center hover:bg-gray-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
             aria-label="Slide sebelumnya"
           >
@@ -307,7 +331,7 @@ export default function Transformation() {
           {/* Right Arrow Button (desktop only) */}
           <button
             onClick={next}
-            disabled={currentSlide >= maxSlide}
+            disabled={currentPage >= totalPages - 1}
             className="hidden md:flex absolute right-0 top-[45%] -translate-y-1/2 z-10 w-12 h-12 bg-white shadow-[0_4px_20px_rgba(0,0,0,0.1)] rounded-full items-center justify-center hover:bg-gray-50 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
             aria-label="Slide selanjutnya"
           >
@@ -331,7 +355,8 @@ export default function Transformation() {
                 <div
                   key={index}
                   className={`${cardWidthClass} flex-shrink-0 group cursor-pointer`}
-                  onClick={() => setActiveVideo(index)}
+                  // Kartu tanpa youtubeId (video belum diunggah) tidak membuka modal, supaya tidak muncul player YouTube kosong
+                  onClick={() => person.youtubeId && setActiveVideo(index)}
                 >
                   {/* Thumbnail - fixed aspect ratio for uniform grid alignment */}
                   <div className="relative rounded-2xl overflow-hidden aspect-[3/4] mb-4 shadow-lg">
@@ -344,11 +369,10 @@ export default function Transformation() {
                     />
                     {/* Play button overlay */}
                     <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors duration-300 flex items-center justify-center">
-                      <div className="w-14 h-14 bg-white/30 backdrop-blur-sm rounded-full flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-white/50 shadow-lg">
-                        <svg className="w-7 h-7 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M8 5v14l11-7z" />
-                        </svg>
-                      </div>
+                      {/* Tanpa lingkaran latar; drop-shadow menjaga ikon tetap terbaca di thumbnail yang terang */}
+                      <svg className="w-12 h-12 text-white drop-shadow-lg transition-transform duration-300 group-hover:scale-110" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
                     </div>
                   </div>
                   {/* Info */}
@@ -368,7 +392,7 @@ export default function Transformation() {
             // minimum tap target. Same shape Gallery's dots already use.
             <button
               key={i}
-              onClick={() => setCurrentSlide(Math.min(i * itemsPerView, maxSlide))}
+              onClick={() => setPage(i)}
               className={`h-6 flex items-center justify-center ${i === currentPage ? 'w-9' : 'w-6'
                 }`}
               aria-label={`Page ${i + 1}`}
@@ -416,7 +440,7 @@ export default function Transformation() {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setActiveVideo(activeVideo > 0 ? activeVideo - 1 : testimonials.length - 1);
+              setActiveVideo(findVideo(activeVideo, -1));
             }}
             className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/10 hover:bg-white/25 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-all duration-300"
             aria-label="Video sebelumnya"
@@ -428,7 +452,7 @@ export default function Transformation() {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setActiveVideo(activeVideo < testimonials.length - 1 ? activeVideo + 1 : 0);
+              setActiveVideo(findVideo(activeVideo, 1));
             }}
             className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/10 hover:bg-white/25 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-all duration-300"
             aria-label="Video selanjutnya"

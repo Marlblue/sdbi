@@ -17,10 +17,17 @@
  * largest ladder step generated for it, so the loader knows what exists
  * without touching the filesystem (it also runs in the browser).
  *
+ * Versions: the same manifest also carries a short hash of each source's
+ * bytes, which the loader appends as `?v=`. Every image is served `immutable`
+ * for a year (next.config.ts), so replacing a file under the same name used to
+ * leave returning visitors on the old picture indefinitely: the browser never
+ * asks again. A new hash means a new URL, so it has to.
+ *
  * Usage: node scripts/generate-image-variants.mjs [--force]
  */
 
 import sharp from 'sharp';
+import { createHash } from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -78,6 +85,7 @@ function toVariantPath(publicPath, width) {
 async function main() {
   const sources = await findSources(PUBLIC_DIR);
   const manifest = {};
+  const versions = {};
   let written = 0;
   let skipped = 0;
   let bytesBefore = 0;
@@ -131,11 +139,21 @@ async function main() {
     }
 
     manifest[publicPath] = steps[steps.length - 1];
+    // Hash of the source, not the variants: every variant is derived from it,
+    // and one value per image keeps the manifest small.
+    versions[publicPath] = createHash('sha1')
+      .update(await fs.readFile(source))
+      .digest('hex')
+      .slice(0, 8);
   }
 
   const entries = Object.keys(manifest)
     .sort()
     .map((key) => `  ${JSON.stringify(key)}: ${manifest[key]},`)
+    .join('\n');
+  const versionEntries = Object.keys(versions)
+    .sort()
+    .map((key) => `  ${JSON.stringify(key)}: ${JSON.stringify(versions[key])},`)
     .join('\n');
 
   await fs.writeFile(
@@ -149,6 +167,12 @@ export const VARIANT_LADDER = [${LADDER.join(', ')}] as const;
 
 export const localImageVariants: Record<string, number> = {
 ${entries}
+};
+
+// Short hash of each source file, appended by the loader as ?v= so a replaced
+// image gets a new URL instead of the year-long cached copy of the old one.
+export const localImageVersions: Record<string, string> = {
+${versionEntries}
 };
 `,
     'utf8',

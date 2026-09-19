@@ -1,6 +1,6 @@
 import { createImageUrlBuilder } from '@sanity/image-url'
 
-import { localImageVariants, VARIANT_LADDER } from '@/app/lib/localImageVariants'
+import { localImageVariants, localImageVersions, VARIANT_LADDER } from '@/app/lib/localImageVariants'
 import { dataset, projectId } from '../env'
 
 // Next.js `images.loaderFile`: delegates resizing to Sanity's own CDN
@@ -24,12 +24,17 @@ export default function sanityImageLoader({
     // machine, never on the shared host. `quality` is deliberately ignored:
     // the variants are baked at one quality (see the script).
     const widest = localImageVariants[src]
+    // Every image is cached `immutable` for a year, so a file replaced under
+    // the same name needs a different URL or returning visitors keep the old
+    // one. The static server ignores the query string; the browser cache does not.
+    const version = localImageVersions[src] ? `v=${localImageVersions[src]}` : ''
     if (widest) {
       const step = VARIANT_LADDER.find((candidate) => candidate >= width && candidate <= widest)
       if (step) {
         // encodeURI is required: some filenames contain spaces/parens, and an
         // un-encoded space in a srcset candidate breaks the srcset parser.
-        return encodeURI(`/_img/w${step}${src.replace(/\.(webp|png|jpe?g)$/i, '.webp')}`)
+        const url = encodeURI(`/_img/w${step}${src.replace(/\.(webp|png|jpe?g)$/i, '.webp')}`)
+        return version ? `${url}?${version}` : url
       }
     }
 
@@ -38,7 +43,7 @@ export default function sanityImageLoader({
     // `/public` static file server ignores query strings, so the `w` param just
     // makes the URL vary with `width`, which is all Next.js checks for to
     // confirm a loader "implements width" (avoids its console warning).
-    return `${encodeURI(src)}?w=${width}`
+    return `${encodeURI(src)}?w=${width}${version ? `&${version}` : ''}`
   }
 
   return builder.image(src).width(width).quality(quality ?? 75).auto('format').fit('max').url()
