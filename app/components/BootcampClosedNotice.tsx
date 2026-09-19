@@ -55,6 +55,7 @@ export default function BootcampClosedNotice() {
 
       <a
         href={waHref}
+        data-wa="bootcamp_tutup"
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center justify-center gap-2 bg-[#01072b] text-white text-base leading-6 font-semibold px-7 py-3.5 rounded-lg hover:bg-[#01072b]/90 transition-colors"

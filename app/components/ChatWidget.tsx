@@ -4,6 +4,7 @@ export default function ChatWidget() {
   return (
     <a
       href={SUPPORT_WHATSAPP_URL}
+      data-wa="float"
       target="_blank"
       rel="noopener noreferrer"
       className="whatsapp-float"

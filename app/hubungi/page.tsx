@@ -87,6 +87,7 @@ export default function HubungiKamiPage() {
                   <AnimateOnScroll key={point.label} animation="slide-in-left" delay={index * 120} duration={600}>
                     <Link
                       href={point.href}
+                      data-wa="hubungi_kontak"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-start gap-4 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 p-6"

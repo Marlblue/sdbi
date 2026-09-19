@@ -101,6 +101,7 @@ export default function ECoursePage() {
                 </p>
                 <Link
                   href={SUPPORT_WHATSAPP_URL}
+                  data-wa="ecourse_katalog"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 bg-[#F5821F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition-all duration-200 text-sm shadow-md"

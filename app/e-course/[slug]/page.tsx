@@ -249,6 +249,8 @@ export default async function CourseDetailPage({
                 ) : (
                   <Link
                     href={hrefWhatsapp}
+                    data-wa="ecourse_detail_harga"
+                    data-wa-detail={course.title}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block w-full text-center bg-[#F5821F] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition-all mb-6 shadow-md"
@@ -464,6 +466,8 @@ export default async function CourseDetailPage({
               ) : (
                 <Link
                   href={hrefWhatsapp}
+                  data-wa="ecourse_detail_bawah"
+                  data-wa-detail={course.title}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="relative z-10 inline-block bg-[#F5821F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F]/90 transition-all duration-300 text-sm shadow-sm"

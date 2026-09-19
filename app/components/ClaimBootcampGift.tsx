@@ -252,6 +252,7 @@ export default function ClaimBootcampGift({ slug }: { slug: string }) {
                   <p className="text-sm text-red-800 leading-relaxed">{keadaan.pesan}</p>
                   <a
                     href={WHATSAPP_PANITIA}
+                    data-wa="klaim_hadiah"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm text-red-900 underline underline-offset-2 font-medium"

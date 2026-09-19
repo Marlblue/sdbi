@@ -72,6 +72,8 @@ export default function MarqueeBar({ items = defaultItems, speed = 28, className
               {item.cta && (
                 <Link
                   href={item.cta.href}
+                  data-wa="marquee"
+                  data-wa-detail={item.text}
                   {...(item.cta.href.startsWith('http')
                     ? { target: '_blank', rel: 'noopener noreferrer' }
                     : {})}

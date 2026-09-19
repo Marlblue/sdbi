@@ -193,6 +193,8 @@ export default async function ArticlePage({
             </p>
             <Link
               href={SUPPORT_WHATSAPP_URL}
+              data-wa="artikel"
+              data-wa-detail={article.slug}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block bg-[#FFD54F] border-2 border-[#D4A843] text-[#0A1E3F] px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F] hover:text-white hover:border-[#F5821F] transition-all duration-300 text-sm shadow-sm"

@@ -176,6 +176,7 @@ export default function Hero() {
             >
               <Link
                 href={SUPPORT_WHATSAPP_URL}
+                data-wa="hero"
                 target="_blank"
                 rel="noopener noreferrer"
                 // flex-1 + a shared basis makes both buttons the same width:

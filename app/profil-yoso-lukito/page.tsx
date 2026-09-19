@@ -128,6 +128,7 @@ export default function ProfilYosoLukitoPage() {
                   <div className="pt-2">
                     <Link
                       href={SUPPORT_WHATSAPP_URL}
+                      data-wa="profil_atas"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-block bg-[#0A1E3F] text-white px-8 py-3.5 rounded-xl font-medium hover:bg-[#0A1E3F]/90 transition-colors text-sm"
@@ -326,6 +327,7 @@ export default function ProfilYosoLukitoPage() {
               </p>
               <Link
                 href={SUPPORT_WHATSAPP_URL}
+                data-wa="profil_bawah"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-block bg-[#FFD54F] border-2 border-[#D4A843] text-[#0A1E3F] px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F] hover:text-white hover:border-[#F5821F] transition-all duration-300 text-sm shadow-sm"

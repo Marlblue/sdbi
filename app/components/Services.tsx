@@ -143,6 +143,8 @@ export default function Services({
                   {/* CTA */}
                   <Link
                     href={SUPPORT_WHATSAPP_URL}
+                    data-wa="layanan"
+                    data-wa-detail={service.title}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="bg-[#25D366] hover:bg-[#20BD5A] text-white text-center py-2 sm:py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-colors w-full"

@@ -130,7 +130,7 @@ export default function KebijakanPrivasiPage() {
               Pertanyaan mengenai kebijakan privasi ini dapat disampaikan melalui:
             </p>
             <ul>
-              <li>WhatsApp: <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_WHATSAPP_DISPLAY}</a></li>
+              <li>WhatsApp: <a href={SUPPORT_WHATSAPP_URL} data-wa="kebijakan_privasi" target="_blank" rel="noopener noreferrer">{SUPPORT_WHATSAPP_DISPLAY}</a></li>
               <li>Email: <a href="mailto:sdbiofficial2023@gmail.com">sdbiofficial2023@gmail.com</a></li>
               <li>Alamat: Graha Multipiranti, Jl. Radin Inten II No.2-8, Duren Sawit, Jakarta Timur 13440</li>
             </ul>
