@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { SUPPORT_WHATSAPP_URL } from '../lib/support';
+import { whatsappHref } from '../lib/support';
+import { pesanMarquee } from '../lib/pesanWhatsapp';
 
 interface MarqueeItem {
   text: string;
@@ -17,27 +18,27 @@ interface MarqueeBarProps {
 const defaultItems: MarqueeItem[] = [
   {
     text: 'Free Business Consultation',
-    cta: { label: 'Konsultasi Sekarang', href: SUPPORT_WHATSAPP_URL },
+    cta: { label: 'Konsultasi Sekarang', href: whatsappHref(pesanMarquee('Free Business Consultation')) },
   },
   {
     text: 'Social Media Specialist Academy',
-    cta: { label: 'Hubungi Kami', href: SUPPORT_WHATSAPP_URL },
+    cta: { label: 'Hubungi Kami', href: whatsappHref(pesanMarquee('Social Media Specialist Academy')) },
   },
   {
     text: 'Corporate Training',
-    cta: { label: 'Hubungi Kami', href: SUPPORT_WHATSAPP_URL },
+    cta: { label: 'Hubungi Kami', href: whatsappHref(pesanMarquee('Corporate Training')) },
   },
   {
     text: 'Business Speaker',
-    cta: { label: 'Hubungi Kami', href: SUPPORT_WHATSAPP_URL },
+    cta: { label: 'Hubungi Kami', href: whatsappHref(pesanMarquee('Business Speaker')) },
   },
   {
     text: 'Digital Marketing Workshop',
-    cta: { label: 'Hubungi Kami', href: SUPPORT_WHATSAPP_URL },
+    cta: { label: 'Hubungi Kami', href: whatsappHref(pesanMarquee('Digital Marketing Workshop')) },
   },
   {
     text: 'Business Seminar',
-    cta: { label: 'Hubungi Kami', href: SUPPORT_WHATSAPP_URL },
+    cta: { label: 'Hubungi Kami', href: whatsappHref(pesanMarquee('Business Seminar')) },
   },
 ];
 

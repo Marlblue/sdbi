@@ -1,9 +1,9 @@
-import { SUPPORT_WHATSAPP_URL } from '../lib/support';
+import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
 
 export default function ChatWidget() {
   return (
     <a
-      href={SUPPORT_WHATSAPP_URL}
+      href={hrefWhatsappTombol('float')}
       data-wa="float"
       target="_blank"
       rel="noopener noreferrer"

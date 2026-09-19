@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
-import { SUPPORT_WHATSAPP_URL } from "../lib/support";
+import { hrefWhatsappTombol } from "../lib/pesanWhatsapp";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/profil-yoso-lukito" },
@@ -127,7 +127,7 @@ export default function ProfilYosoLukitoPage() {
                 <AnimateOnScroll animation="fade-in-up" delay={400} duration={600}>
                   <div className="pt-2">
                     <Link
-                      href={SUPPORT_WHATSAPP_URL}
+                      href={hrefWhatsappTombol('profil_atas')}
                       data-wa="profil_atas"
                       target="_blank"
                       rel="noopener noreferrer"
@@ -326,7 +326,7 @@ export default function ProfilYosoLukitoPage() {
                 Konsultasikan strategi digital marketing dan transformasi bisnis Anda bersama tim ahli kami.
               </p>
               <Link
-                href={SUPPORT_WHATSAPP_URL}
+                href={hrefWhatsappTombol('profil_bawah')}
                 data-wa="profil_bawah"
                 target="_blank"
                 rel="noopener noreferrer"

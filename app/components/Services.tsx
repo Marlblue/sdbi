@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import AnimateOnScroll from './AnimateOnScroll';
-import { SUPPORT_WHATSAPP_URL } from '../lib/support';
+import { whatsappHref } from '../lib/support';
+import { pesanLayanan } from '../lib/pesanWhatsapp';
 
 interface ServicesProps {
   showHeading?: boolean;
@@ -142,7 +143,7 @@ export default function Services({
 
                   {/* CTA */}
                   <Link
-                    href={SUPPORT_WHATSAPP_URL}
+                    href={whatsappHref(pesanLayanan(service.title))}
                     data-wa="layanan"
                     data-wa-detail={service.title}
                     target="_blank"

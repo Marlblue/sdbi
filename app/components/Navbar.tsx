@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { lockPageScroll } from '../lib/scrollLock';
-import { SUPPORT_WHATSAPP_URL } from '../lib/support';
+import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
 
 interface NavbarProps {
   className?: string;
@@ -147,7 +147,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
             </div>
 
             <Link
-              href={SUPPORT_WHATSAPP_URL}
+              href={hrefWhatsappTombol('navbar')}
               data-wa="navbar"
               target="_blank"
               rel="noopener noreferrer"
@@ -220,7 +220,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
 
               <div className="pt-6">
                 <Link
-                  href={SUPPORT_WHATSAPP_URL}
+                  href={hrefWhatsappTombol('navbar_mobile')}
                   data-wa="navbar_mobile"
                   target="_blank"
                   rel="noopener noreferrer"

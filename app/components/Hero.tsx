@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Counter from './Counter';
 import HeroImageSlider from './HeroImageSlider';
-import { SUPPORT_WHATSAPP_URL } from '../lib/support';
+import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
 
 export default function Hero() {
   const [sparkInView, setSparkInView] = useState(false);
@@ -175,7 +175,7 @@ export default function Hero() {
               style={{ animationDelay: '0.45s' }}
             >
               <Link
-                href={SUPPORT_WHATSAPP_URL}
+                href={hrefWhatsappTombol('hero')}
                 data-wa="hero"
                 target="_blank"
                 rel="noopener noreferrer"

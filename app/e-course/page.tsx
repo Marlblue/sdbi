@@ -5,7 +5,7 @@ import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import CourseCatalog from "../components/CourseCatalog";
 import { getAllCourses } from "../lib/courses";
-import { SUPPORT_WHATSAPP_URL } from "../lib/support";
+import { hrefWhatsappTombol } from "../lib/pesanWhatsapp";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/e-course" },
@@ -100,7 +100,7 @@ export default function ECoursePage() {
                   Konsultasikan kebutuhan bisnis Anda dengan tim kurikulum kami secara gratis.
                 </p>
                 <Link
-                  href={SUPPORT_WHATSAPP_URL}
+                  href={hrefWhatsappTombol('ecourse_katalog')}
                   data-wa="ecourse_katalog"
                   target="_blank"
                   rel="noopener noreferrer"

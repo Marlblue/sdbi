@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import Counter from './Counter';
 import AnimateOnScroll from './AnimateOnScroll';
-import { SUPPORT_WHATSAPP_URL } from '../lib/support';
+import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
 
 export default function Portfolio() {
   const stats = [
@@ -62,7 +62,7 @@ export default function Portfolio() {
               memperkuat strategi pemasaran, dan mengoptimalkan proses bisnis secara terukur.
             </p>
             <Link
-              href={SUPPORT_WHATSAPP_URL}
+              href={hrefWhatsappTombol('portofolio')}
               data-wa="portofolio"
               target="_blank"
               rel="noopener noreferrer"

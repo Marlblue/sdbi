@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
-import { SUPPORT_WHATSAPP_URL, SUPPORT_WHATSAPP_DISPLAY } from "../lib/support";
+import { SUPPORT_WHATSAPP_DISPLAY } from "../lib/support";
+import { hrefWhatsappTombol } from "../lib/pesanWhatsapp";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/syarat-ketentuan" },
@@ -116,7 +117,7 @@ export default function SyaratKetentuanPage() {
 
             <h2>8. Hubungi Kami</h2>
             <ul>
-              <li>WhatsApp: <a href={SUPPORT_WHATSAPP_URL} data-wa="syarat_ketentuan" target="_blank" rel="noopener noreferrer">{SUPPORT_WHATSAPP_DISPLAY}</a></li>
+              <li>WhatsApp: <a href={hrefWhatsappTombol('syarat_ketentuan')} data-wa="syarat_ketentuan" target="_blank" rel="noopener noreferrer">{SUPPORT_WHATSAPP_DISPLAY}</a></li>
               <li>Email: <a href="mailto:sdbiofficial2023@gmail.com">sdbiofficial2023@gmail.com</a></li>
               <li>Alamat: Graha Multipiranti, Jl. Radin Inten II No.2-8, Duren Sawit, Jakarta Timur 13440</li>
             </ul>

@@ -7,25 +7,38 @@ import { getArticleSlugs, getArticleBySlug, formatTanggal, formatWaktuRelatif, g
 import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import TanggalArtikel from "../components/TanggalArtikel";
-import { SUPPORT_WHATSAPP_URL } from "../lib/support";
+import { whatsappHref } from "../lib/support";
+import { pesanArtikel, pesanIsiArtikel, tambahPesanKeTautanWhatsapp } from "../lib/pesanWhatsapp";
 
 export const revalidate = 3600;
 
-const portableTextComponents: PortableTextComponents = {
-  types: {
-    image: ({ value }) => (
-      <span className="block relative w-full h-64 md:h-96 my-8 rounded-xl overflow-hidden bg-gray-100">
-        <Image
-          src={value.asset.url}
-          alt={value.alt || ""}
-          fill
-          sizes="(max-width: 768px) 100vw, 768px"
-          className="object-cover"
-        />
-      </span>
-    ),
-  },
-};
+// Fungsi, bukan konstanta: tautan WhatsApp di isi artikel butuh judul artikelnya.
+function portableTextComponents(judulArtikel: string): PortableTextComponents {
+  return {
+    types: {
+      image: ({ value }) => (
+        <span className="block relative w-full h-64 md:h-96 my-8 rounded-xl overflow-hidden bg-gray-100">
+          <Image
+            src={value.asset.url}
+            alt={value.alt || ""}
+            fill
+            sizes="(max-width: 768px) 100vw, 768px"
+            className="object-cover"
+          />
+        </span>
+      ),
+    },
+    marks: {
+      // Sama dengan tautan bawaan PortableText, kecuali tautan WhatsApp yang
+      // belum membawa pesan: diberi pesan berisi judul artikel supaya URL-nya
+      // berbeda dari tombol WA lain di situs. Lihat lib/pesanWhatsapp.ts.
+      link: ({ value, children }) => {
+        const href = typeof value?.href === "string" ? value.href : undefined;
+        return <a href={href && tambahPesanKeTautanWhatsapp(href, pesanIsiArtikel(judulArtikel))}>{children}</a>;
+      },
+    },
+  };
+}
 
 export async function generateStaticParams() {
   return (await getArticleSlugs()).map((slug) => ({ slug }));
@@ -143,7 +156,7 @@ export default async function ArticlePage({
               artikel ditulis tim di Studio, jadi tidak ada markup per tautan
               yang bisa diberi atribut. Lihat PelacakWhatsapp.tsx. */}
           <div className="article-content" data-wa="artikel_isi" data-wa-detail={article.slug}>
-            <PortableText value={article.content} components={portableTextComponents} />
+            <PortableText value={article.content} components={portableTextComponents(article.title)} />
           </div>
 
           {article.tags.length > 0 && (
@@ -195,7 +208,7 @@ export default async function ArticlePage({
               Konsultasikan strategi digital marketing dan transformasi bisnis Anda bersama tim ahli kami.
             </p>
             <Link
-              href={SUPPORT_WHATSAPP_URL}
+              href={whatsappHref(pesanArtikel(article.title))}
               data-wa="artikel"
               data-wa-detail={article.slug}
               target="_blank"
