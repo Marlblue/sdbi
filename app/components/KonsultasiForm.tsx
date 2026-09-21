@@ -593,7 +593,12 @@ export default function KonsultasiForm() {
           }
           value={isian.tantangan}
           onChange={(e) => ubah('tantangan', e.target.value)}
-          className={`${kotak(Boolean(galat.tantangan))} resize-y`}
+          // resize-y tetap ada, tapi dipagari min dan max. Tanpa batas atas,
+          // pegangan di pojoknya bisa ditarik sampai ribuan piksel dan
+          // formulirnya jadi satu kotak kosong raksasa dengan tombol kirim
+          // terdorong jauh ke bawah layar. Browser menghormati max-height saat
+          // menarik, jadi pagarnya cukup di CSS dan tidak perlu JavaScript.
+          className={`${kotak(Boolean(galat.tantangan))} min-h-24 max-h-60 resize-y`}
         />
         {pesanGalat('tantangan')}
       </div>
