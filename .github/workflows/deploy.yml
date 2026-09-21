@@ -20,7 +20,28 @@ env:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    # Dipaku, bukan ubuntu-latest. Mulai 19 Oktober 2026 label itu menunjuk
+    # Ubuntu 26, dan job ini yang rsync ke app root produksi. Gagal di tengah,
+    # sesudah "Upload bundle", berarti situs setengah jadi.
+    #
+    # Alasannya lebih kuat di sini daripada di repo lain yang memakai action
+    # SSH berbayang klien sendiri: job ini memanggil ssh-keyscan, ssh, dan
+    # rsync milik sistem, langsung ke sshd cPanel yang jauh lebih tua. OpenSSH
+    # baru rutin mencabut algoritma lama, dan itu muncul sebagai penolakan
+    # host key atau kegagalan otentikasi, persis mode gagal yang sudah
+    # diantisipasi langkah-langkah di bawah.
+    #
+    # Yang TIDAK terpengaruh, supaya tidak dikira lebih gawat dari yang ada:
+    # Node dipaku di setup-node, pnpm dibaca dari packageManager, dan sharp
+    # mengirim biner prebuilt per platform (@img/sharp-linux-x64) lewat
+    # optionalDependencies, bukan dikompilasi di runner. Jadi glibc runner
+    # tidak ikut terbakar ke dalam bundel yang dikirim ke shared host.
+    #
+    # Ini menunda, bukan menyelesaikan, karena ubuntu-24.04 akan dipensiunkan
+    # juga. Sebelum melepasnya kembali ke ubuntu-latest, jalankan sekali lewat
+    # workflow_dispatch dari branch yang memakai ubuntu-26.04 dan pastikan
+    # langkah Upload bundle lewat.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
