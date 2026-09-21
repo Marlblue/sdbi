@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import StickyHeader from '../../components/StickyHeader';
@@ -82,15 +83,32 @@ export default async function KonsultasiTerimaKasihPage() {
             </svg>
           </div>
 
-          {/* Judulnya saja. Janji "dihubungi lewat WhatsApp" sudah tertulis di
-              bawah tombol kirim, dan mengulangnya di sini cuma menambah teks
-              yang baru saja dibaca orangnya beberapa detik lalu.
+          {/* Bukan sekadar "data Anda sudah masuk", yang terbaca seperti
+              tanda terima loket. Yang menenangkan orang di titik ini bukan
+              konfirmasi tersimpannya data, melainkan tahu apa yang terjadi
+              berikutnya dan siapa yang bergerak duluan. */}
+          <h1 className="text-balance text-2xl font-bold leading-snug text-[#0A1E3F]">
+            Terima Kasih, Permintaan Konsultasi Anda Sudah Kami Terima
+          </h1>
+          <p className="mt-4 text-sm leading-relaxed text-gray-600">
+            Tim Sekolah Digital Bisnis Indonesia akan mempelajari kebutuhan yang Anda sampaikan dan
+            menghubungi Anda untuk mendiskusikan strategi serta solusi yang paling sesuai.
+          </p>
 
-              Tanpa tombol ke halaman lain: yang sampai di sini sudah selesai
-              dengan urusannya, dan menyodorkan tujuan baru membuat halaman
-              penutup terasa seperti awal tugas berikutnya. Navigasi tetap
-              tersedia lewat menu di atas. */}
-          <h1 className="text-2xl font-bold text-[#0A1E3F]">Terima kasih, data Anda sudah masuk</h1>
+          {/* Dipisah dari paragraf di atas dan diberi latar sendiri, karena ini
+              satu-satunya baris yang meminta pembacanya melakukan sesuatu.
+              Nomor salah ketik adalah cara paling umum lead hangus, dan di sini
+              orangnya masih ingat nomor apa yang barusan dia tulis. */}
+          <p className="mt-6 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-600">
+            Mohon pastikan nomor WhatsApp yang didaftarkan aktif.
+          </p>
+
+          <Link
+            href="/"
+            className="mt-8 inline-block rounded-xl bg-[#0A1E3F] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1A365D]"
+          >
+            Kembali ke Beranda
+          </Link>
         </div>
       </main>
       <Footer />
