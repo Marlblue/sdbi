@@ -11,6 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "images:variants": "node scripts/generate-image-variants.mjs",
     "deploy:build": "node scripts/build-deploy.mjs",
     "test": "node --test --experimental-strip-types \"tests/**/*.test.ts\"",
