@@ -43,10 +43,16 @@ tabel kosong di panel admin. Keduanya konvensi tipografi, bukan tanda pisah.
 ## Sebelum menyatakan selesai
 
 ```bash
-pnpm test && pnpm lint
+pnpm test && pnpm lint && pnpm typecheck
 ```
 
-Keduanya menjaga jalur deploy, jadi kegagalan di sini artinya perubahan itu belum siap.
+Ketiganya dijalankan ulang di setiap pull request lewat
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml), dan `pnpm test` serta `pnpm lint`
+juga jadi gerbang di depan build pada [`deploy.yml`](.github/workflows/deploy.yml). Jadi
+kegagalan di sini artinya perubahan itu belum siap.
+
+Kalau yang disentuh menyangkut halaman atau data Sanity, jalankan `pnpm build` juga:
+sebagian besar rute di-prerender saat build, dan kesalahan query baru muncul di sana.
 
 ## Jebakan
 

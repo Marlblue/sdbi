@@ -1,0 +1,108 @@
+# Pemeriksaan sebelum merge.
+#
+# deploy.yml sudah menjalankan test dan lint, tapi itu terjadi SESUDAH push ke
+# main, yaitu sesudah keputusannya diambil. Gerbang di sana menahan deploy,
+# bukan menahan kode masuk: yang rusak tetap mendarat di main, situs tertinggal
+# di versi lama, dan baru ketahuan waktu deploy-nya merah. Workflow ini
+# memindahkan pemeriksaan yang sama ke pull request, tempat perbaikannya masih
+# murah dan belum menyentuh apa pun.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    # Sengaja ubuntu-latest, berbeda dari deploy.yml yang dipaku ubuntu-24.04.
+    # Justru itu gunanya: image baru (Ubuntu 26 mulai 19 Oktober 2026) datang
+    # duluan di sini, tempat kegagalannya murah dan tidak menyentuh produksi.
+    # Alasan lengkapnya di komentar runs-on pada deploy.yml.
+    runs-on: ubuntu-latest
+    steps:
+      # Dipin ke SHA, mengikuti deploy.yml. Alasannya di sana lebih tajam
+      # (job itu memegang kunci SSH deploy), tapi menyamakan bentuknya di sini
+      # membuat kedua workflow bisa dinaikkan bersamaan, bukan satu-satu dan
+      # lupa yang mana.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Tanpa version, sama seperti deploy.yml: dibaca dari packageManager di
+      # package.json, jadi pnpm CI dan pnpm lokal tidak bisa melenceng.
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+
+      # Harus sesudah action-setup, karena `cache: pnpm` memanggil pnpm untuk
+      # mencari store path, jadi pnpm sudah harus ada di PATH saat ini jalan.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Urutannya sengaja dari yang paling murah. Test dan lint adalah gerbang
+      # yang sama persis dengan yang ada di deploy.yml, ditaruh lebih awal.
+      - run: pnpm test
+
+      - run: pnpm lint
+
+      # Tidak ada di deploy.yml: di sana typecheck cuma menambah waktu di depan
+      # antrean deploy, sementara `next build` akan menolak duluan kalau tipenya
+      # rusak. Di sini gunanya lain, yaitu memberi tahu sebelum build yang mahal
+      # dijalankan, dan tetap berguna pada PR dari fork yang build-nya dilewati.
+      - run: pnpm typecheck
+
+      # Sengaja tidak memerahkan PR. Blok overrides di pnpm-workspace.yaml
+      # menahan advisory yang datang dari pohon Sanity Studio/CLI, tapi yang
+      # baru bisa muncul kapan saja dan perbaikannya menunggu rilis paket
+      # induknya. Gerbang yang gagal karena hal di luar kendali PR-nya cuma
+      # akan diabaikan sampai orang berhenti membacanya. Yang dibutuhkan dari
+      # langkah ini adalah daftarnya terlihat saat meninjau.
+      - name: Audit dependencies (informational)
+        run: pnpm audit || true
+
+      # NEXT_PUBLIC_* dibekukan ke dalam output saat build, jadi harus ada DI
+      # SINI, bukan di server. Dibaca dari Variables atau Secrets, karena "yang
+      # mana tadi dipakai?" bukan pertanyaan yang pantas menggagalkan
+      # pemeriksaan. Bentuknya sengaja sama dengan deploy.yml supaya keduanya
+      # bisa disunting bersamaan.
+      #
+      # PR dari fork tidak diberi akses ke secret repo, jadi build-nya dilewati
+      # dengan peringatan, bukan digagalkan. Test, lint, dan typecheck sudah
+      # jalan duluan dan itu tetap berlaku.
+      - name: Check build-time config
+        id: config
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID || secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
+          NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET || secrets.NEXT_PUBLIC_SANITY_DATASET }}
+        run: |
+          missing=""
+          for name in NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_SANITY_PROJECT_ID NEXT_PUBLIC_SANITY_DATASET; do
+            if [ -z "${!name}" ]; then
+              missing="${missing} ${name}"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::Build dilewati, config build-time tidak tersedia:${missing}"
+            echo "::warning::Wajar pada PR dari fork. Kalau ini PR dari branch repo sendiri, isi di Settings > Secrets and variables > Actions."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # `pnpm build`, bukan `pnpm deploy:build`. Verifikasi bundel di skrip itu
+      # (URL dev yang bocor, paket yang ditinggal stub oleh tracer, bundel yang
+      # gagal boot) memang milik jalur deploy dan butuh waktu lebih. Yang perlu
+      # ditahan di sini cuma pertanyaan apakah build-nya jalan.
+      - name: Build
+        if: steps.config.outputs.available == 'true'
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ vars.NEXT_PUBLIC_SANITY_PROJECT_ID || secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
+          NEXT_PUBLIC_SANITY_DATASET: ${{ vars.NEXT_PUBLIC_SANITY_DATASET || secrets.NEXT_PUBLIC_SANITY_DATASET }}
+          # Checkout Midtrans. Ikut dibekukan saat build, sama seperti di
+          # deploy.yml, jadi harus lewat Actions juga.
+          NEXT_PUBLIC_CHECKOUT_ENABLED: ${{ vars.NEXT_PUBLIC_CHECKOUT_ENABLED || secrets.NEXT_PUBLIC_CHECKOUT_ENABLED }}
+          NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: ${{ vars.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || secrets.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY }}
+          NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION: ${{ vars.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION || secrets.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION }}
+        run: pnpm build
