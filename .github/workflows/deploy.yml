@@ -219,12 +219,29 @@ jobs:
         # the server and must survive a deploy:
         #   .env  - GOOGLE_SERVICE_ACCOUNT_KEY, never in the repo
         #   tmp/  - Passenger's restart directory
+        #
+        # `P` (protect) pada .next/static adalah satu-satunya jalan keluar dari
+        # halaman rusak yang sempat dilihat pengunjung setelah deploy. nginx
+        # DomaiNesia menyimpan HTML sendiri, dan HTML lama itu menunjuk nama
+        # berkas JS dan CSS build sebelumnya. Selama --delete menghapusnya,
+        # browser memintanya dan dapat 404, jadi halamannya tampil tanpa gaya
+        # sama sekali. Dengan aset lama dibiarkan tinggal, yang paling buruk
+        # terjadi cuma halaman versi lama yang UTUH.
+        #
+        # Harus `--filter='P ...'`, bukan `--exclude`. Exclude membuat rsync
+        # tidak mengirim berkas barunya juga, jadi deploy-nya justru rusak
+        # total. Protect hanya melarang penghapusan di sisi tujuan.
+        #
+        # Tumbuhnya sekitar 11 MB per deploy. Kalau disk mulai sesak, sapu
+        # manual yang sudah tidak dirujuk build mana pun:
+        #   find .next/static -type f -mtime +30 -delete
         env:
           SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
           SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
           SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
         run: |
           rsync -az --delete \
+            --filter='P .next/static/**' \
             --exclude='.env' \
             --exclude='tmp/' \
             -e "ssh -p ${SSH_PORT} -o StrictHostKeyChecking=yes" \

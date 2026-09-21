@@ -10,6 +10,27 @@ const poppins = Poppins({
   variable: "--font-poppins",
 });
 
+/**
+ * Umur cache halaman statis, dan ini bukan soal kesegaran konten.
+ *
+ * Tanpa nilai ini Next mengirim `s-maxage=31536000` untuk setiap halaman yang
+ * diprerender penuh. `s-maxage` adalah arahan untuk cache BERSAMA, dan di
+ * depan aplikasi ini ada nginx milik DomaiNesia yang menurutinya. Artinya
+ * aplikasi ini sendiri yang menyuruh nginx menyimpan HTML selama setahun.
+ *
+ * Akibatnya dua kali menggigit. Pertama, `www` pernah menyajikan salinan basi
+ * yang tidak pernah melihat tag canonical (lihat proxy.ts). Kedua, dan ini yang
+ * membuat pengunjung melihat situs rusak: deploy mengunggah build baru, HTML
+ * lama yang tersimpan di nginx masih menunjuk nama berkas JS dan CSS build
+ * sebelumnya, dan nama itu berhasil dihapus rsync. Browser memintanya, dapat
+ * 404, halaman tampil tanpa gaya sama sekali.
+ *
+ * Satu jam adalah angka yang sama dengan yang sudah dipakai /blog dan artikel,
+ * jadi tidak ada aturan baru yang perlu diingat. Halaman yang menyetel sendiri
+ * (`force-dynamic` di /akses, /tiket, /pesanan dan kawan-kawan) tidak terpengaruh.
+ */
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://sekolahdigitalbisnis.com"),
   title: "SDBI - Sekolah Digital Bisnis Indonesia | Digital Marketing Agency",
