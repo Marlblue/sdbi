@@ -8,6 +8,7 @@ import {
   formatJakarta,
   identitasMasihSama,
   isPaidValue,
+  kekuranganKolom,
   normalizeHeader,
   parseSheetId,
   pilihKolom,
@@ -170,6 +171,40 @@ async function segarkanJudul(context: SheetContext): Promise<void> {
 }
 
 /**
+ * Melebarkan tab sampai `kolomTerakhir` muat, kalau memang belum muat.
+ *
+ * Sebuah tab punya lebar tetap, dan Sheets MENOLAK tulisan ke alamat di
+ * luarnya ("exceeds grid limits") alih-alih melebarkannya sendiri. Tab
+ * pendaftar bootcamp datang dengan 27 kolom dan 26 di antaranya sudah terpakai,
+ * jadi ketiga kolom klaim hadiah hanya kebagian satu alamat yang sah: batchUpdate
+ * yang memasang judulnya ditolak utuh, dan SETIAP penukaran hadiah gagal di
+ * situ, terbaca peserta sebagai "data peserta sedang tidak bisa dibaca".
+ *
+ * Satu permintaan tambahan, dan hanya di jalur yang memang harus membuat kolom.
+ */
+async function lebarkanGrid(context: SheetContext, kolomTerakhir: number): Promise<void> {
+  const { data } = await context.sheets.spreadsheets.get({
+    spreadsheetId: context.spreadsheetId,
+    fields: 'sheets.properties(sheetId,title,gridProperties/columnCount)',
+  });
+  const properties = data.sheets?.find((sheet) => sheet.properties?.title === context.tab)?.properties;
+  const sheetId = properties?.sheetId;
+  if (sheetId === null || sheetId === undefined) {
+    throw new Error(`Tab "${context.tab}" tidak ditemukan saat hendak melebarkan kolomnya.`);
+  }
+
+  const kurang = kekuranganKolom(properties?.gridProperties?.columnCount ?? 0, kolomTerakhir);
+  if (kurang === 0) return;
+
+  await context.sheets.spreadsheets.batchUpdate({
+    spreadsheetId: context.spreadsheetId,
+    requestBody: {
+      requests: [{ appendDimension: { sheetId, dimension: 'COLUMNS', length: kurang } }],
+    },
+  });
+}
+
+/**
  * Mengembalikan indeks setiap kolom yang diminta, membuat yang belum ada di
  * kolom bebas pertama. Aturan memilih kolom bebasnya ada di pilihKolom().
  *
@@ -188,6 +223,9 @@ async function ensureColumns(context: SheetContext, wanted: string[]): Promise<n
     await segarkanJudul(context);
     const { resolved, toCreate } = pilihKolom(context.columns, context.rows, wanted);
     if (toCreate.length > 0) {
+      // Sebelum judulnya ditulis, bukan sesudah: alamat di luar grid ditolak
+      // Google, dan penolakannya menjatuhkan seluruh batchUpdate di bawah.
+      await lebarkanGrid(context, Math.max(...toCreate.map(({ index }) => index)));
       await context.sheets.spreadsheets.values.batchUpdate({
         spreadsheetId: context.spreadsheetId,
         requestBody: {

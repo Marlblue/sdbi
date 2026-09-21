@@ -131,6 +131,21 @@ export function pilihKolom(
 }
 
 /**
+ * Berapa kolom kosong yang harus ditambahkan di kanan tab supaya alamat
+ * `kolomTerakhir` (0-based) masih di dalam gridnya.
+ *
+ * Sheets MENOLAK tulisan ke alamat di luar grid ("exceeds grid limits"), bukan
+ * melebarkan tabnya sendiri seperti yang dilakukan append. Tab pendaftar
+ * bootcamp datang dengan 27 kolom dan 26 di antaranya sudah terpakai, jadi tiga
+ * kolom klaim hadiah cuma kebagian satu alamat yang sah. Ketiganya ditulis
+ * dalam satu batchUpdate, jadi satu alamat di luar grid menggagalkan seluruh
+ * permintaan, dan setiap penukaran hadiah berhenti di situ.
+ */
+export function kekuranganKolom(lebarGrid: number, kolomTerakhir: number): number {
+  return Math.max(0, kolomTerakhir + 1 - lebarGrid);
+}
+
+/**
  * Menerima ID polos maupun URL spreadsheet yang ditempel apa adanya.
  *
  * Nilai ini disalin manusia dari address bar ke .env.local dan sekali lagi ke

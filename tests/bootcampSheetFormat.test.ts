@@ -5,6 +5,7 @@ import {
   formatJakarta,
   identitasMasihSama,
   isPaidValue,
+  kekuranganKolom,
   normalizeHeader,
   parseSheetId,
   pilihKolom,
@@ -280,5 +281,29 @@ describe('pilihKolom', () => {
     const columns = judul(['Nama Lengkap']);
     pilihKolom(columns, [], ['Kode Tiket']);
     assert.equal(columns.size, 1);
+  });
+});
+
+/**
+ * Kegagalan nyatanya: tab pendaftar berlebar 27 kolom dengan 26 terpakai, lalu
+ * tiga kolom klaim hadiah diminta sekaligus. Dua alamat terakhir jatuh di luar
+ * grid, Google menolak seluruh batchUpdate, dan tidak ada satu pun peserta yang
+ * bisa menukarkan hadiahnya.
+ */
+describe('kekuranganKolom', () => {
+  it('menghitung kekurangan sampai kolom terakhir muat', () => {
+    // Lebar 27 (A..AA), kolom yang dituju AC (indeks 28).
+    assert.equal(kekuranganKolom(27, 28), 2);
+  });
+
+  it('tidak menambah apa pun kalau kolom terakhir masih di dalam grid', () => {
+    assert.equal(kekuranganKolom(27, 26), 0);
+    assert.equal(kekuranganKolom(27, 0), 0);
+  });
+
+  // Kolom pertama di luar tepi kanan: batas yang paling mudah meleset satu, dan
+  // melesetnya berarti gagal lagi dengan cara yang persis sama.
+  it('menambah tepat satu untuk kolom pertama di luar grid', () => {
+    assert.equal(kekuranganKolom(27, 27), 1);
   });
 });
