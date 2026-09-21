@@ -60,6 +60,14 @@ jobs:
       - name: Audit dependencies (informational)
         run: pnpm audit || true
 
+      # Ini gerbang yang sebenarnya, dan sengaja sempit: hanya advisory pada
+      # paket yang ikut melayani permintaan pengunjung yang menjatuhkan PR.
+      # Daftarnya beserta alasan tiap paket ada di berkas skripnya, dan
+      # logikanya diuji di tests/auditRuntimeDeps.test.ts karena gerbang yang
+      # rusak dan gerbang yang lolos terlihat sama persis dari keluarannya.
+      - name: Audit dependencies (paket di jalur pengunjung)
+        run: pnpm cek:audit
+
       # NEXT_PUBLIC_* dibekukan ke dalam output saat build, jadi harus ada DI
       # SINI, bukan di server. Dibaca dari Variables atau Secrets, karena "yang
       # mana tadi dipakai?" bukan pertanyaan yang pantas menggagalkan

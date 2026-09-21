@@ -16,6 +16,7 @@
     "deploy:build": "node scripts/build-deploy.mjs",
     "test": "node --test --experimental-strip-types \"tests/**/*.test.ts\"",
     "deploy:build:app": "node scripts/build-deploy.mjs --app-only",
+    "cek:audit": "node scripts/audit-runtime-deps.mjs",
     "cek:tiket": "node scripts/cek-sheet-tiket.mjs"
   },
   "dependencies": {
