@@ -248,7 +248,7 @@ export default function KonsultasiForm() {
         <div
           role="radiogroup"
           aria-label="Anda mewakili siapa"
-          className="relative grid grid-cols-2 rounded-xl border border-gray-200 bg-gray-50 p-1"
+          className="relative grid grid-cols-2 rounded-xl bg-gray-100 p-1"
         >
           {/* Penanda yang benar-benar bergeser, bukan dua tombol yang bertukar
               warna. Lebarnya setengah wadah dikurangi padding, dan jarak
@@ -260,7 +260,7 @@ export default function KonsultasiForm() {
               gerak yang berjalan sendiri memicu pusing pada sebagian orang. */}
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-[#0A1E3F] shadow-sm transition-transform duration-300 ease-out motion-reduce:transition-none ${
+            className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-white shadow-sm ring-1 ring-black/5 transition-transform duration-300 ease-out motion-reduce:transition-none ${
               corporate ? 'translate-x-full' : 'translate-x-0'
             }`}
           />
@@ -276,8 +276,12 @@ export default function KonsultasiForm() {
                 role="radio"
                 aria-checked={dipilih}
                 onClick={() => pilihJenis(pilihan)}
+                // Yang terpilih ditandai dua hal sekaligus, bukan cuma satu:
+                // penanda putihnya di belakang, dan teksnya yang menghitam jadi
+                // navy. Kalau cuma warna latar, pembeda satu-satunya adalah
+                // sesuatu yang tidak terlihat oleh sebagian orang buta warna.
                 className={`relative z-10 rounded-lg py-3 text-sm font-semibold transition-colors duration-300 ${
-                  dipilih ? 'text-white' : 'text-gray-600 hover:text-[#0A1E3F]'
+                  dipilih ? 'text-[#0A1E3F]' : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
                 {pilihan}
