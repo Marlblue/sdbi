@@ -180,7 +180,7 @@ atau Supabase. Alamat email yang terbawa pesan galat SDK disamarkan otomatis.
 | Pengiriman Drive/email gagal | `app/lib/pesananLunas.ts` | sekali per jam per jenis aksi |
 | Webhook Midtrans dibalas 503 | `app/api/midtrans/notification` | sekali per jam |
 | Cron expire-pending / revoke-expired gagal | `app/api/cron/*` | sekali per jam per cron |
-| Lead chat atau pendaftaran bootcamp tidak tersimpan di mana pun | `app/api/chat-lead`, `app/api/bootcamp-registration` | sekali per jam per form |
+| Lead chat, pendaftaran bootcamp, atau permintaan konsultasi tidak tersimpan di mana pun | `app/api/chat-lead`, `app/api/bootcamp-registration`, `app/api/konsultasi` | sekali per jam per form |
 | Deploy berhasil, gagal, atau dibatalkan | `.github/workflows/deploy.yml` | tiap deploy |
 | Situs tidak membalas HTTP 200 | `.github/workflows/uptime.yml` | dicek tiap jam |
 | Cron cPanel berhenti jalan (dari tabel `cron_detak`) | `.github/workflows/uptime.yml` | dicek 08.10 dan 16.10 WIB |

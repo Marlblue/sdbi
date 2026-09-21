@@ -45,6 +45,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.7,
     },
+    // Tidak ditautkan dari navbar mana pun (halamannya dipakai sebagai tujuan
+    // iklan), jadi sitemap ini satu-satunya cara Google menemukannya.
+    {
+      url: `${baseUrl}/konsultasi`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
     // The link-in-bio hub. /linktree 301s here, so leaving it out of the
     // sitemap meant the only page carrying that redirect's ranking was never
     // submitted.

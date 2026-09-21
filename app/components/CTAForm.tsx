@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import IsianJebakan, { bacaIsianJebakan } from './IsianJebakan';
-import { cariNegara, countries } from './countryCodes';
+import { countries } from './countryCodes';
+import { useKodeNegara } from './useKodeNegara';
 import { kirimEventDataLayer } from '../lib/dataLayer';
 import { nomorTeleponWajar } from '../lib/formInput';
 
@@ -41,74 +42,33 @@ export default function CTAForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const [countryOpen, setCountryOpen] = useState(false);
-  const [countryQuery, setCountryQuery] = useState('');
-  const [countryActive, setCountryActive] = useState(0);
-  const countryRef = useRef<HTMLDivElement>(null);
-  const countryTriggerRef = useRef<HTMLButtonElement>(null);
-  const countryListRef = useRef<HTMLUListElement>(null);
-  const filteredCountries = cariNegara(countries, countryQuery);
   const namaRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const layananRef = useRef<HTMLSelectElement>(null);
-  const selectedCountry =
-    countries.find((c) => c.iso2 === formData.countryCode) ?? countries.find((c) => c.iso2 === 'ID')!;
 
-  // Kueri dikosongkan setiap kali ditutup: membuka lagi lalu melihat daftar
-  // yang masih tersaring sisa ketikan tadi terasa seperti negaranya hilang.
-  const closeCountry = () => {
-    setCountryOpen(false);
-    setCountryQuery('');
-    setCountryActive(0);
-  };
-
-  const pickCountry = (iso2: string) => {
-    setFormData((prev) => ({ ...prev, countryCode: iso2 }));
-    closeCountry();
-    countryTriggerRef.current?.focus();
-  };
-
-  useEffect(() => {
-    if (!countryOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (countryRef.current && !countryRef.current.contains(e.target as Node)) {
-        // Setter langsung, bukan closeCountry(): fungsi itu dibuat ulang tiap
-        // render dan akan memaksa listener ini dipasang ulang terus.
-        setCountryOpen(false);
-        setCountryQuery('');
-        setCountryActive(0);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [countryOpen]);
-
-  useEffect(() => {
-    if (!countryOpen) return;
-    countryListRef.current
-      ?.querySelector<HTMLElement>(`[data-index="${countryActive}"]`)
-      ?.scrollIntoView({ block: 'nearest' });
-  }, [countryOpen, countryActive]);
-
-  const handleCountryKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setCountryActive((i) => Math.min(i + 1, filteredCountries.length - 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setCountryActive((i) => Math.max(i - 1, 0));
-    } else if (e.key === 'Enter') {
-      // Tanpa preventDefault, Enter di kotak cari ikut mengirim form.
-      e.preventDefault();
-      const c = filteredCountries[countryActive];
-      if (c) pickCountry(c.iso2);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      closeCountry();
-      countryTriggerRef.current?.focus();
-    }
-  };
+  // Nama lamanya dipertahankan lewat destructuring supaya JSX di bawah tidak
+  // ikut berubah waktu logikanya pindah ke useKodeNegara (dipakai bersama
+  // formulir /konsultasi). Yang pindah cuma perilaku dropdown-nya; negara yang
+  // terpilih tetap tinggal di formData bersama isian lain.
+  const {
+    terbuka: countryOpen,
+    setTerbuka: setCountryOpen,
+    kueri: countryQuery,
+    setKueri: setCountryQuery,
+    aktif: countryActive,
+    setAktif: setCountryActive,
+    wadahRef: countryRef,
+    pemicuRef: countryTriggerRef,
+    daftarRef: countryListRef,
+    hasilCari: filteredCountries,
+    terpilih: selectedCountry,
+    tutup: closeCountry,
+    pilih: pickCountry,
+    tekanTombol: handleCountryKeyDown,
+  } = useKodeNegara(formData.countryCode, (iso2) =>
+    setFormData((prev) => ({ ...prev, countryCode: iso2 }))
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -188,10 +148,18 @@ export default function CTAForm() {
           <div className="grid md:grid-cols-2 gap-0">
             {/* Left - CTA Text + People Image */}
             <div className="min-w-0 p-8 md:p-12 lg:p-14 flex flex-col justify-center">
-              <h2 className="text-2xl md:text-3xl lg:text-[34px] font-bold text-white leading-tight mb-6">
-                Konsultasikan <span className="text-[#FFD54F] font-extrabold">kebutuhan bisnis</span> anda
+              {/* Yang diperbaiki di sini tipografinya saja, teksnya utuh.
+                  text-balance membagi panjang barisnya rata. Ini yang paling
+                  terasa pada judul dengan sorotan: tanpa itu frasa kuningnya
+                  patah di tengah ("perusahaan, / institusi, dan organisasi"),
+                  jadi sorotan yang mestinya satu kesatuan terbaca sebagai dua
+                  potongan.
+                  leading-snug, bukan leading-tight: pada teks setebal dan
+                  sepanjang ini baris yang terlalu rapat terbaca menumpuk. */}
+              <h2 className="mb-6 text-balance text-2xl font-bold leading-snug text-white md:text-[28px] lg:text-[32px]">
+                Konsultasikan <span className="font-extrabold text-[#FFD54F]">kebutuhan bisnis</span> Anda
                 bersama praktisi yang telah mendampingi
-                berbagai <span className="text-[#FFD54F] font-extrabold">perusahaan, institusi, dan organisasi</span> di Indonesia.
+                berbagai <span className="font-extrabold text-[#FFD54F]">perusahaan, institusi, dan organisasi</span> di Indonesia.
               </h2>
 
               {/* People collage image */}
@@ -249,7 +217,7 @@ export default function CTAForm() {
                         setFormData({ ...formData, nama: e.target.value });
                         if (errors.nama) setErrors({ ...errors, nama: undefined });
                       }}
-                      className={`w-full border-b-2 ${errors.nama ? 'border-red-400' : 'border-gray-200'} focus:border-[#0A1E3F] py-3 px-1 text-sm outline-none transition-colors placeholder:text-gray-400`}
+                      className={`w-full border-b-2 ${errors.nama ? 'border-red-400' : 'border-gray-200'} focus:border-[#0A1E3F] py-3 pl-1 pr-8 text-sm outline-none transition-colors placeholder:text-gray-400`}
                     />
                     <svg className="absolute right-2 top-3 w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -268,7 +236,7 @@ export default function CTAForm() {
                         setFormData({ ...formData, email: e.target.value });
                         if (errors.email) setErrors({ ...errors, email: undefined });
                       }}
-                      className={`w-full border-b-2 ${errors.email ? 'border-red-400' : 'border-gray-200'} focus:border-[#0A1E3F] py-3 px-1 text-sm outline-none transition-colors placeholder:text-gray-400`}
+                      className={`w-full border-b-2 ${errors.email ? 'border-red-400' : 'border-gray-200'} focus:border-[#0A1E3F] py-3 pl-1 pr-8 text-sm outline-none transition-colors placeholder:text-gray-400`}
                     />
                     <svg className="absolute right-2 top-3 w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -418,7 +386,7 @@ export default function CTAForm() {
                         setFormData({ ...formData, layanan: e.target.value });
                         if (errors.layanan) setErrors({ ...errors, layanan: undefined });
                       }}
-                      className={`w-full border-b-2 ${errors.layanan ? 'border-red-400' : 'border-gray-200'} focus:border-[#0A1E3F] py-3 px-1 text-sm outline-none transition-colors text-gray-600 bg-transparent appearance-none`}
+                      className={`w-full border-b-2 ${errors.layanan ? 'border-red-400' : 'border-gray-200'} focus:border-[#0A1E3F] py-3 pl-1 pr-8 text-sm outline-none transition-colors text-gray-600 bg-transparent appearance-none`}
                     >
                       <option value="">Pilih Pelayanan Sekolah Digital Bisnis Indonesia</option>
                       <option value="digital-marketing">Digital Marketing Management</option>
@@ -442,7 +410,7 @@ export default function CTAForm() {
                       aria-label="Dimana mengetahui tentang Sekolah Digital Bisnis Indonesia"
                       value={formData.sumber}
                       onChange={(e) => setFormData({ ...formData, sumber: e.target.value })}
-                      className="w-full border-b-2 border-gray-200 focus:border-[#0A1E3F] py-3 px-1 text-sm outline-none transition-colors text-gray-600 bg-transparent appearance-none"
+                      className="w-full border-b-2 border-gray-200 focus:border-[#0A1E3F] py-3 pl-1 pr-8 text-sm outline-none transition-colors text-gray-600 bg-transparent appearance-none"
                     >
                       <option value="">Dimana mengetahui tentang Sekolah Digital Bisnis Indonesia</option>
                       <option value="google">Google Search</option>

@@ -223,13 +223,15 @@ export async function GET(request: NextRequest) {
 
   // Bersamaan, bukan berurutan: masing-masing sudah dibatasi WEBHOOK_TIMEOUT_MS,
   // jadi deployment yang macet tidak lagi menahan yang lain di belakangnya.
-  const [chatLead, bootcamp] = await Promise.all([
+  const [chatLead, bootcamp, konsultasi] = await Promise.all([
     webhook('GOOGLE_SHEET_WEBHOOK_URL'),
     webhook('BOOTCAMP_SHEET_WEBHOOK_URL'),
+    webhook('KONSULTASI_SHEET_WEBHOOK_URL'),
   ]);
   const sheets = {
     GOOGLE_SHEET_WEBHOOK_URL: chatLead,
     BOOTCAMP_SHEET_WEBHOOK_URL: bootcamp,
+    KONSULTASI_SHEET_WEBHOOK_URL: konsultasi,
   };
 
   // A value can be perfectly shaped and still be the wrong credential, so hit

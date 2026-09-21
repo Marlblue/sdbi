@@ -5,6 +5,7 @@ import { kabariLead, type DepsKabarLead } from '../../lib/kabarLead';
 import { alertOps } from '../../lib/opsAlert';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
+import { buatPencatatKiriman } from '../../lib/kirimanUlang';
 import { BOOTCAMP_EVENT, BOOTCAMP_REGISTERED_COOKIE } from '../../lib/bootcampEvent';
 import { kenaJebakan, oneLine, readField } from '../../lib/formInput';
 
@@ -26,36 +27,10 @@ const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
  * baris sheet dan satu notifikasi Fonnte lagi.
  *
  * Pendaftar tetap dibalas sukses supaya alurnya tidak putus. Yang dilewati
- * hanya penulisan sheet dan notifikasinya. Sama seperti rate limit, catatannya
- * per-instance; cukup untuk satu proses Node di cPanel.
+ * hanya penulisan sheet dan notifikasinya. Pencatatnya milik route ini sendiri,
+ * tidak dibagi dengan formulir lain; alasannya di kirimanUlang.ts.
  */
-const DUPLICATE_WINDOW_MS = 15 * 60 * 1000;
-const recentSubmissions = new Map<string, number>();
-
-/**
- * Batas isi peta. Kunci datang dari kiriman publik, dan batas laju per IP
- * habis dilewati dengan berganti alamat: tanpa batas ini, kiriman beragam yang
- * datang terus-menerus menumbuhkan peta tanpa ujung sepanjang jendela.
- */
-const MAX_TRACKED_SUBMISSIONS = 2000;
-
-function isDuplicateSubmission(key: string): boolean {
-  const now = Date.now();
-
-  // Peta diurutkan menurut waktu kiriman terakhir (setiap kunci dihapus lalu
-  // disisipkan ulang di bawah), jadi yang kedaluwarsa selalu berkumpul di depan.
-  // Sapuan berhenti di entri pertama yang masih berlaku, bukan membaca seluruh
-  // isi peta di setiap permintaan seperti versi sebelumnya.
-  for (const [k, at] of recentSubmissions) {
-    if (now - at <= DUPLICATE_WINDOW_MS && recentSubmissions.size < MAX_TRACKED_SUBMISSIONS) break;
-    recentSubmissions.delete(k);
-  }
-
-  const last = recentSubmissions.get(key);
-  recentSubmissions.delete(key);
-  recentSubmissions.set(key, now);
-  return last !== undefined && now - last <= DUPLICATE_WINDOW_MS;
-}
+const kiriman = buatPencatatKiriman({ windowMs: 15 * 60 * 1000 });
 
 /**
  * Cookie di sini yang membuka akses ke /bootcamp/konfirmasi, sekaligus membawa
@@ -175,7 +150,7 @@ export async function POST(request: NextRequest) {
   };
 
   const duplicateKey = `${whatsapp.replace(/\D/g, '')}|${nama.toLowerCase()}`;
-  if (isDuplicateSubmission(duplicateKey)) {
+  if (kiriman.duplikat(duplicateKey)) {
     console.warn('Bootcamp registration duplikat, tidak ditulis ulang:', duplicateKey);
     return registeredResponse(nama);
   }
@@ -199,7 +174,7 @@ export async function POST(request: NextRequest) {
   if (kabar === 'hilang') {
     // Dilupakan dari catatan kiriman ulang: tanpa ini, kiriman ulang yang
     // justru kita minta dianggap duplikat dan dibalas sukses tanpa ditulis.
-    recentSubmissions.delete(duplicateKey);
+    kiriman.lupakan(duplicateKey);
     alertOps(
       'lead-hilang:bootcamp',
       'Pendaftaran bootcamp GAGAL tersimpan: sheet, WhatsApp Fonnte, dan email cadangan semuanya gagal. ' +
