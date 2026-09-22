@@ -4,6 +4,9 @@
 import { SUPPORT_WHATSAPP_NUMBER } from './support.ts';
 import { isRateLimited } from './rateLimit.ts';
 
+/** Supaya peringatan fallback di bawah cuma sekali per proses, bukan per lead. */
+let sudahMemperingatkanTarget = false;
+
 /**
  * Nomor admin tujuan notifikasi lead dan pendaftaran.
  *
@@ -13,12 +16,32 @@ import { isRateLimited } from './rateLimit.ts';
  * email tiap calon pembeli tetap terkirim ke nomor yang tertulis di berkas ini,
  * dan semuanya terlihat berjalan normal: persis kelas kegagalan senyap yang
  * jadi alasan /api/diag/config dibuat.
+ *
+ * Dibaca saat mau mengirim, bukan saat modul dimuat. Versi sebelumnya memeriksa
+ * di level modul, jadi peringatannya ikut menyala di setiap `pnpm test` dan
+ * setiap `next build` di CI, tempat FONNTE_TARGET memang tidak seharusnya ada:
+ * ia rahasia sisi server yang cuma hidup di panel env cPanel, dan runner tidak
+ * bisa membacanya. Yang rusak bukan sekadar log yang berisik. Peringatan yang
+ * muncul di tiap deploy padahal produksi sehat akan berhenti dipercaya, dan itu
+ * membatalkan satu-satunya alasan ia ditulis. Sudah terjadi sekali: barisnya
+ * terbaca di log deploy dan sempat disangka panel cPanel-nya kosong.
+ *
+ * Yang membuat pemindahan ini aman: nilainya tidak pernah dibekukan saat build.
+ * Next cuma menanam `NEXT_PUBLIC_*` ke dalam bundel, sedangkan yang ini tetap
+ * jadi pembacaan `process.env` saat dijalankan, dan Passenger sudah menyuntikkan
+ * panel cPanel sebelum Node hidup.
  */
-const FONNTE_TARGET = process.env.FONNTE_TARGET || SUPPORT_WHATSAPP_NUMBER;
-if (!process.env.FONNTE_TARGET) {
-  console.error(
-    `FONNTE_TARGET belum diset: notifikasi admin jatuh ke nomor bawaan ${FONNTE_TARGET}.`
-  );
+export function nomorAdmin(): string {
+  const target = process.env.FONNTE_TARGET;
+  if (target) return target;
+
+  if (!sudahMemperingatkanTarget) {
+    sudahMemperingatkanTarget = true;
+    console.error(
+      `FONNTE_TARGET belum diset: notifikasi admin jatuh ke nomor bawaan ${SUPPORT_WHATSAPP_NUMBER}.`
+    );
+  }
+  return SUPPORT_WHATSAPP_NUMBER;
 }
 
 /**
@@ -99,7 +122,7 @@ export async function sendFonnteTo(
 
 /** Notifikasi ke nomor admin, dipakai form pendaftaran & chat lead. */
 export async function sendFonnteMessage(message: string): Promise<void> {
-  return sendFonnteTo(FONNTE_TARGET, message);
+  return sendFonnteTo(nomorAdmin(), message);
 }
 
 /**
