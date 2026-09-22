@@ -53,13 +53,28 @@ const GOOGLE_TAGS = [
   "https://*.doubleclick.net",
 ].join(" ");
 const META_PIXEL = "https://connect.facebook.net https://www.facebook.com";
+/**
+ * Pembangun parameter Meta CAPI, dimuat GTM sebagai skrip terpisah dari S3.
+ *
+ * Disebut sendiri karena host-nya tidak berkerabat dengan dua host Meta di
+ * atas, jadi tidak ada entri lain yang kebetulan menaunginya. Tanpa baris ini
+ * Chrome mencatat pelanggaran CSP tiap kali halaman dibuka, dan itu bukan
+ * sekadar berisik: laporan yang selalu memuat pelanggaran yang sama membuat
+ * pelanggaran baru yang sungguhan ikut tenggelam. Lighthouse juga
+ * menghitungnya di Praktik Terbaik.
+ *
+ * Kebijakan penuhnya report-only, jadi skripnya sebenarnya tidak pernah
+ * terblokir dan tidak ada yang rusak bagi pengunjung: yang dibereskan di sini
+ * catatannya, bukan perilakunya.
+ */
+const META_CAPI = "https://capi-automation.s3.us-east-2.amazonaws.com";
 
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'self'",
-  `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${MIDTRANS} ${GTM} https://connect.facebook.net https://www.googleadservices.com https://*.doubleclick.net`,
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${MIDTRANS} ${GTM} https://connect.facebook.net ${META_CAPI} https://www.googleadservices.com https://*.doubleclick.net`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   // flagcdn melayani bendera pemilih kode negara di CTAForm, bukan tag apa pun.
