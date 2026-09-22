@@ -167,6 +167,49 @@ menyentuh server.
 Build dilakukan di CI, bukan di laptop. Shared host berjalan di Linux, jadi bundel yang
 dibangun di Windows membawa binary native yang salah.
 
+### Tujuan deploy
+
+Keempat nilai di bawah hidup sebagai GitHub Actions secret, dan secret tidak bisa
+dibaca ulang setelah disimpan. Dicatat di sini karena pernah hilang sekali, dan
+memulihkannya butuh menggali `known_hosts` sebuah laptop.
+
+| Secret | Nilai |
+| --- | --- |
+| `CPANEL_SSH_HOST` | `sekolahdigitalbisnis.com`, yang menunjuk 103.147.154.162 |
+| `CPANEL_SSH_PORT` | `64000` |
+| `CPANEL_SSH_USER` | `sekola39` |
+| `CPANEL_SSH_KEY` | kunci ed25519 `github-actions-deploy@sdbi`, sidik jari `SHA256:tAjVROMaUDx5ZRJm158zEofVSGi9pLWoOd8s6DgtZyw` |
+
+`gavia.id.rapidplex.com` (202.155.137.38) BUKAN tujuan deploy repo ini. Itu server
+cPanel lain dengan kunci host berbeda, dan ia sempat ikut tercatat di `known_hosts`
+laptop sehingga terlihat seperti kandidat yang sah.
+
+`CPANEL_SSH_KNOWN_HOSTS` menyematkan kunci host server. Tanpa itu deploy memanggil
+`ssh-keyscan` saat itu juga, dan `StrictHostKeyChecking=yes` cuma memercayai kunci
+apa pun yang baru saja diserahkan host itu sendiri. Nilainya tidak perlu disimpan
+di mana-mana, cukup dibuat ulang:
+
+```bash
+ssh-keyscan -p 64000 sekolahdigitalbisnis.com 103.147.154.162 2>/dev/null | grep -v '^#' | sort
+```
+
+Kedua ejaan host ikut disertakan supaya nilainya tetap cocok apa pun yang tertulis
+di `CPANEL_SSH_HOST`. Baris `#` wajib dibuang: sebagian build OpenSSH menulisnya ke
+stdout, bukan stderr, jadi ia ikut tersalin tanpa terlihat.
+
+Sidik jari yang sah per 22 September 2026, dan tidak berubah sejak Agustus 2025.
+Cocokkan sebelum menyematkan ulang, dan hanya ganti kalau perpindahan servernya
+memang sudah dikonfirmasi ke DomaiNesia:
+
+```
+ED25519  SHA256:W817PVp2KOSZKYJdt55/qJ+juMUdjdKEn4ydTDtoDc8
+ECDSA    SHA256:ufjrdaya+4grX+bruHp+tcNursldMpsaT2iQt01RIQA
+RSA      SHA256:Z8ZKxo1wPzdrmTA6MjTKtR1ya5oHNbxPuVjh+lDr9pM
+```
+
+Deploy yang tiba-tiba gagal dengan `Host key verification failed` berarti alarm ini
+bekerja, bukan rusak. Periksa dulu apakah servernya memang pindah.
+
 ## Grup tim (bot Telegram)
 
 Satu webhook `OPS_ALERT_WEBHOOK_URL` dipakai semua kabar operasional berikut
