@@ -387,3 +387,30 @@ jobs:
           code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
             -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || echo 000)
           echo "Webhook membalas HTTP $code"
+
+          # Kodenya dulu cuma dicetak, dan itu menyembunyikan satu mode gagal
+          # yang buruk sekali sifatnya: URL yang diputar, channel yang dihapus,
+          # atau bot yang dicabut sama-sama menghentikan seluruh kabar deploy
+          # tanpa satu tanda pun. Yang berbahaya bukan hilangnya pesan, tapi
+          # kesimpulan yang muncul sendiri sesudahnya, yaitu "tidak ada kabar
+          # berarti tidak ada masalah". Saluran alarm yang mati diam-diam
+          # membuat semua alarm lain jadi tak terlihat.
+          #
+          # Langkahnya tetap continue-on-error, jadi ini TIDAK memerahkan deploy
+          # yang sebenarnya berhasil. Status deploy harus jujur soal deploy;
+          # menggagalkannya karena pesan chat memantul justru melatih orang
+          # mengabaikan warna deploy. Yang didapat dari exit 1 di sini annotation
+          # di halaman run.
+          #
+          # Perlu diakui batasnya: karena job-nya tetap hijau, GitHub tidak
+          # mengirim email untuk kasus ini, jadi annotation-nya baru terlihat
+          # kalau ada yang membuka Actions. Saluran yang mati memang tidak bisa
+          # mengabari kematiannya sendiri. Yang menutup sebagian celah itu
+          # workflow terjadwal: di sana run-nya memang gagal, dan email GitHub
+          # jalan.
+          case "$code" in
+            2??) ;;
+            *)
+              echo "::error::Kabar deploy tidak terkirim (HTTP $code). Periksa OPS_ALERT_WEBHOOK_URL: kemungkinan URL-nya diputar, channel-nya dihapus, atau bot-nya dicabut dari grup."
+              exit 1 ;;
+          esac
