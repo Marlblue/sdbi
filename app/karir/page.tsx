@@ -168,10 +168,10 @@ export default function KarirPage() {
                       <p className="text-[#6B7280] text-sm leading-relaxed grow">{item.ringkasan}</p>
 
                       <div className="mt-6 pt-4 border-t border-gray-100 space-y-1">
-                        <p className="text-[#6B7280] text-xs">{item.lokasi}</p>
                         <p className="text-[#0A1E3F] text-xs font-semibold">
                           Ditutup {formatTanggalPanjang(item.batasLamaran)}
                         </p>
+                        <p className="text-[#6B7280] text-xs">{item.lokasi}</p>
                       </div>
                     </Link>
                   </AnimateOnScroll>
