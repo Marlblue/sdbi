@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getArticleSitemapEntries } from "./lib/articles";
 import { courses } from "./lib/courses";
+import { lowonganTerbuka } from "./lib/lowongan";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://sekolahdigitalbisnis.com";
@@ -62,6 +63,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.7,
     },
+    // Halaman karir dan peringatan penipuan rekrutmen. Justru halaman ini
+    // yang harus lebih mudah ditemukan daripada lowongan palsu yang memakai
+    // nama SDBI, jadi ia tidak boleh cuma bergantung pada tautan footer.
+    {
+      url: `${baseUrl}/karir`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.6,
+    },
     {
       url: `${baseUrl}/profil-yoso-lukito`,
       lastModified: new Date(),
@@ -96,6 +106,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
+  // Hanya yang masih dibuka. Halaman posisi yang sudah ditutup tetap dilayani
+  // untuk tautan lama, tapi sengaja tidak diajukan lagi ke mesin pencari.
+  const lowonganRoutes: MetadataRoute.Sitemap = lowonganTerbuka().map((item) => ({
+    url: `${baseUrl}/karir/${item.slug}`,
+    lastModified: new Date(),
+    changeFrequency: "weekly",
+    priority: 0.6,
+  }));
+
   const allArticles = await getArticleSitemapEntries();
   const articleRoutes: MetadataRoute.Sitemap = allArticles.map((article) => ({
     url: `${baseUrl}/${article.slug}`,
@@ -104,5 +123,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticRoutes, ...courseRoutes, ...articleRoutes];
+  return [...staticRoutes, ...courseRoutes, ...lowonganRoutes, ...articleRoutes];
 }
