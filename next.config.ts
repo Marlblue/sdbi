@@ -57,15 +57,24 @@ const META_PIXEL = "https://connect.facebook.net https://www.facebook.com";
  * Pembangun parameter Meta CAPI, dimuat GTM sebagai skrip terpisah dari S3.
  *
  * Disebut sendiri karena host-nya tidak berkerabat dengan dua host Meta di
- * atas, jadi tidak ada entri lain yang kebetulan menaunginya. Tanpa baris ini
- * Chrome mencatat pelanggaran CSP tiap kali halaman dibuka, dan itu bukan
- * sekadar berisik: laporan yang selalu memuat pelanggaran yang sama membuat
- * pelanggaran baru yang sungguhan ikut tenggelam. Lighthouse juga
- * menghitungnya di Praktik Terbaik.
+ * atas, jadi tidak ada entri lain yang kebetulan menaunginya.
  *
- * Kebijakan penuhnya report-only, jadi skripnya sebenarnya tidak pernah
- * terblokir dan tidak ada yang rusak bagi pengunjung: yang dibereskan di sini
- * catatannya, bukan perilakunya.
+ * Koreksi atas catatan yang sempat berdiri di sini: baris ini TIDAK menambal
+ * pelanggaran CSP apa pun. Versi pertamanya mengklaim begitu, dan itu keliru.
+ * Skripnya tidak pernah terblokir, terbukti dari network record audit sebelum
+ * dan sesudah baris ini ada: sama-sama status 200, sama-sama 56.908 byte.
+ * Wajar, karena kebijakan penuh di atas report-only. URL host ini memang
+ * muncul di panel Issues Chrome, tapi sebagai sumber yang TERKAIT pelanggaran
+ * lain, bukan sebagai yang dilanggar.
+ *
+ * Yang benar-benar dilanggar `form-action`, satu-satunya direktif di sini yang
+ * ditegakkan, dan pelakunya Meta Pixel yang mengirim form ke www.facebook.com.
+ * Lihat catatan di CSP_ENFORCED.
+ *
+ * Baris ini tetap dipertahankan karena satu alasan yang lebih sederhana:
+ * script-src seharusnya menyebutkan skrip yang memang dimuat halaman ini.
+ * Kebijakan yang tidak menggambarkan kenyataan tidak bisa dipakai menilai apa
+ * pun kalau suatu saat ia ditegakkan.
  */
 const META_CAPI = "https://capi-automation.s3.us-east-2.amazonaws.com";
 
@@ -104,6 +113,24 @@ const CSP_REPORT_ONLY = [
  * `form-action` menyebut Midtrans karena checkout memang mengirim form ke sana.
  * Form di dalam iframe Snap tidak terpengaruh: dokumennya beda origin, jadi
  * yang berlaku kebijakan Midtrans sendiri, bukan yang ini.
+ *
+ * Harga yang sedang dibayar direktif ini, diukur 22 September 2026: Meta Pixel
+ * mengirim sebagian event lewat form POST ke www.facebook.com/tr/, dan itu
+ * BENAR-BENAR diblokir, bukan sekadar dicatat. Delapan kali dalam satu kali
+ * muat halaman depan. Beacon GET-nya sendiri tetap lolos (status 200), jadi
+ * tidak semua event hilang, tapi berapa yang hilang tidak bisa dijawab dari
+ * sisi ini: yang tahu Meta Events Manager.
+ *
+ * Sengaja tidak ditambal dengan menambahkan www.facebook.com ke daftar ini.
+ * Justru direktif inilah yang disebut catatan di atas sebagai satu dari dua
+ * hal yang masih punya nilai nyata, dan melonggarkannya demi tag pihak ketiga
+ * adalah menukar satu-satunya proteksi yang tersisa dengan kenyamanan
+ * pelaporan iklan. Jalan keluar yang tidak menukar apa pun ada di sisi GTM,
+ * yaitu memperkecil payload event sampai ia muat di beacon GET. Ciri bahwa
+ * situs ini memakai jalur berat itu: parameter `eid` (deduplikasi
+ * browser-server CAPI) dan template `tmSimo-GTM-WebTemplate-2.0.8-GA4-fcg`.
+ * kalih-signature memakai template yang sama tanpa akhiran GA4-fcg, tidak
+ * mengirim `eid`, dan tidak pernah memicu pelanggaran ini.
  */
 const CSP_ENFORCED = [
   "base-uri 'self'",
