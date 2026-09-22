@@ -385,7 +385,7 @@ jobs:
           # pesan commit tidak merusak body.
           BODY=$(jq -n --arg text "[sekolahdigitalbisnis.com] $TEXT" '{text: $text, content: $text}')
           code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
-            -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || echo 000)
+            -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true)
           echo "Webhook membalas HTTP $code"
 
           # Kodenya dulu cuma dicetak, dan itu menyembunyikan satu mode gagal

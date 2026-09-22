@@ -63,7 +63,7 @@ jobs:
             TEXT="[sekolahdigitalbisnis.com] SUPABASE KEEP-ALIVE GAGAL: $1 Project bisa tertidur, dan membangunkannya butuh klik manual di dashboard Supabase. Detail: $RUN_URL"
             BODY=$(jq -n --arg text "$TEXT" '{text: $text, content: $text}')
             kabar=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
-              -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || echo 000)
+              -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true)
             case "$kabar" in
               2??) echo "Kabar terkirim ke grup (HTTP $kabar)." ;;
               *) echo "::error::Grup TIDAK dikabari (HTTP $kabar). Periksa juga OPS_ALERT_WEBHOOK_URL." ;;

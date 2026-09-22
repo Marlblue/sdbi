@@ -45,7 +45,7 @@ jobs:
           # jaringan runner yang tersendat tidak langsung jadi alarm.
           code=000
           for attempt in 1 2 3; do
-            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "${BASE}?uptime=$(date +%s)" || echo 000)
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "${BASE}?uptime=$(date +%s)" || true)
             if [ "$code" = "200" ]; then
               echo "OK: HTTP 200 pada percobaan ke-$attempt."
               exit 0
@@ -76,7 +76,7 @@ jobs:
             # apa pun. Uraian lengkap soal saluran alarm yang mati diam-diam ada
             # di komentar deploy.yml.
             kabar=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
-              -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || echo 000)
+              -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true)
             case "$kabar" in
               2??) echo "Kabar terkirim ke grup (HTTP $kabar)." ;;
               *) echo "::error::Grup TIDAK dikabari (HTTP $kabar). Selain masalah di atas, periksa juga OPS_ALERT_WEBHOOK_URL." ;;
@@ -105,7 +105,7 @@ jobs:
 
           code=$(curl -sS -o /tmp/kesehatan.json -w '%{http_code}' --max-time 30 \
             -H "Authorization: Bearer $CRON_SECRET" \
-            "https://sekolahdigitalbisnis.com/api/cron/kesehatan" || echo 000)
+            "https://sekolahdigitalbisnis.com/api/cron/kesehatan" || true)
 
           if [ "$code" = "200" ] && [ "$(jq -r '.ok' /tmp/kesehatan.json)" = "true" ]; then
             echo "OK: semua cron tercatat jalan."
@@ -134,7 +134,7 @@ jobs:
             # apa pun. Uraian lengkap soal saluran alarm yang mati diam-diam ada
             # di komentar deploy.yml.
             kabar=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
-              -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || echo 000)
+              -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true)
             case "$kabar" in
               2??) echo "Kabar terkirim ke grup (HTTP $kabar)." ;;
               *) echo "::error::Grup TIDAK dikabari (HTTP $kabar). Selain masalah di atas, periksa juga OPS_ALERT_WEBHOOK_URL." ;;
