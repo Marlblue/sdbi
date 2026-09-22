@@ -160,6 +160,7 @@ export default function KarirPage() {
                         <span className="bg-[#0A1E3F]/5 text-[#0A1E3F] text-xs font-semibold px-3 py-1 rounded-full">
                           {item.divisi}
                         </span>
+                        <span className="text-[#6B7280] text-xs">{item.lokasi}</span>
                       </div>
 
                       <h3 className="text-lg font-bold text-[#0A1E3F] mb-2 group-hover:text-[#F5821F] transition-colors">
@@ -167,11 +168,10 @@ export default function KarirPage() {
                       </h3>
                       <p className="text-[#6B7280] text-sm leading-relaxed grow">{item.ringkasan}</p>
 
-                      <div className="mt-6 pt-4 border-t border-gray-100 space-y-1">
+                      <div className="mt-6 pt-4 border-t border-gray-100">
                         <p className="text-[#0A1E3F] text-xs font-semibold">
                           Ditutup {formatTanggalPanjang(item.batasLamaran)}
                         </p>
-                        <p className="text-[#6B7280] text-xs">{item.lokasi}</p>
                       </div>
                     </Link>
                   </AnimateOnScroll>
