@@ -67,7 +67,20 @@ jobs:
             fi
             TEXT="[sekolahdigitalbisnis.com] SITUS BERMASALAH: $BASE $REASON dalam tiga percobaan. Detail: $RUN_URL"
             BODY=$(jq -n --arg text "$TEXT" '{text: $text, content: $text}')
-            curl -sS -o /dev/null --max-time 15 -X POST -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true
+            # Kodenya ikut diperiksa supaya log-nya menjawab pertanyaan kedua
+            # yang selalu muncul saat situs mati: grup sudah tahu atau belum.
+            # `|| true` sebelumnya menelan jawabannya.
+            #
+            # Tidak perlu exit 1 di sini, karena run ini memang berakhir exit 1
+            # beberapa baris lagi, jadi email GitHub sudah jalan tanpa tambahan
+            # apa pun. Uraian lengkap soal saluran alarm yang mati diam-diam ada
+            # di komentar deploy.yml.
+            kabar=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
+              -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || echo 000)
+            case "$kabar" in
+              2??) echo "Kabar terkirim ke grup (HTTP $kabar)." ;;
+              *) echo "::error::Grup TIDAK dikabari (HTTP $kabar). Selain masalah di atas, periksa juga OPS_ALERT_WEBHOOK_URL." ;;
+            esac
           fi
           exit 1
 
@@ -112,6 +125,19 @@ jobs:
           if [ -n "$WEBHOOK" ]; then
             TEXT="[sekolahdigitalbisnis.com] CRON BERMASALAH: $MASALAH Detail: $RUN_URL"
             BODY=$(jq -n --arg text "$TEXT" '{text: $text, content: $text}')
-            curl -sS -o /dev/null --max-time 15 -X POST -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true
+            # Kodenya ikut diperiksa supaya log-nya menjawab pertanyaan kedua
+            # yang selalu muncul saat situs mati: grup sudah tahu atau belum.
+            # `|| true` sebelumnya menelan jawabannya.
+            #
+            # Tidak perlu exit 1 di sini, karena run ini memang berakhir exit 1
+            # beberapa baris lagi, jadi email GitHub sudah jalan tanpa tambahan
+            # apa pun. Uraian lengkap soal saluran alarm yang mati diam-diam ada
+            # di komentar deploy.yml.
+            kabar=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
+              -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || echo 000)
+            case "$kabar" in
+              2??) echo "Kabar terkirim ke grup (HTTP $kabar)." ;;
+              *) echo "::error::Grup TIDAK dikabari (HTTP $kabar). Selain masalah di atas, periksa juga OPS_ALERT_WEBHOOK_URL." ;;
+            esac
           fi
           exit 1

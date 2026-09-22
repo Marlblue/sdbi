@@ -47,9 +47,32 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          WEBHOOK: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          # Jaring pengaman ini sejauh grup tim dulu gagal dalam diam. Ia
+          # `exit 1` dengan annotation, jadi email GitHub jalan, tapi tidak satu
+          # pun kabar masuk ke grup seperti pada uptime dan deploy. Itu keliru
+          # justru karena tugasnya: yang dijaga di sini project yang bisa
+          # tertidur, dan project yang sudah tertidur butuh klik manual di
+          # dashboard Supabase untuk dibangunkan. Jadi kalau ini berhenti jalan
+          # tanpa ada yang sadar, gejalanya muncul sebagai pesanan dan
+          # sertifikat yang rusak, bukan sebagai baris log yang dibaca orang.
+          kabari() {
+            [ -n "$WEBHOOK" ] || return 0
+            TEXT="[sekolahdigitalbisnis.com] SUPABASE KEEP-ALIVE GAGAL: $1 Project bisa tertidur, dan membangunkannya butuh klik manual di dashboard Supabase. Detail: $RUN_URL"
+            BODY=$(jq -n --arg text "$TEXT" '{text: $text, content: $text}')
+            kabar=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
+              -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || echo 000)
+            case "$kabar" in
+              2??) echo "Kabar terkirim ke grup (HTTP $kabar)." ;;
+              *) echo "::error::Grup TIDAK dikabari (HTTP $kabar). Periksa juga OPS_ALERT_WEBHOOK_URL." ;;
+            esac
+          }
+
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
             echo "::error::SUPABASE_URL or SUPABASE_ANON_KEY secret is missing."
+            kabari "Secret SUPABASE_URL atau SUPABASE_ANON_KEY kosong, jadi pemeriksaannya tidak pernah benar-benar jalan."
             exit 1
           fi
 
@@ -63,6 +86,7 @@ jobs:
 
           if [ "$code" != "200" ]; then
             echo "::error::Supabase REST API returned HTTP ${code}, expected 200."
+            kabari "REST API membalas HTTP ${code}, seharusnya 200."
             exit 1
           fi
 
