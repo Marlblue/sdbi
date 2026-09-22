@@ -239,15 +239,6 @@ export default async function DetailLowonganPage({
               </section>
             </aside>
           </div>
-
-          <div className="mt-10">
-            <Link
-              href="/karir#lowongan"
-              className="text-[#0A1E3F] font-semibold text-sm hover:text-[#F5821F] transition-colors"
-            >
-              Kembali ke daftar lowongan
-            </Link>
-          </div>
         </div>
       </main>
       <Footer />
