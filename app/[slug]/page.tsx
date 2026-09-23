@@ -9,6 +9,7 @@ import Footer from "../components/Footer";
 import TanggalArtikel from "../components/TanggalArtikel";
 import { whatsappHref } from "../lib/support";
 import { pesanArtikel, pesanIsiArtikel, tambahPesanKeTautanWhatsapp } from "../lib/pesanWhatsapp";
+import { adalahTautanWhatsapp } from "../lib/klikWhatsapp";
 
 export const revalidate = 3600;
 
@@ -32,9 +33,22 @@ function portableTextComponents(judulArtikel: string): PortableTextComponents {
       // Sama dengan tautan bawaan PortableText, kecuali tautan WhatsApp yang
       // belum membawa pesan: diberi pesan berisi judul artikel supaya URL-nya
       // berbeda dari tombol WA lain di situs. Lihat lib/pesanWhatsapp.ts.
+      //
+      // Tautan WhatsApp juga dibuka di tab baru, seperti tombol WA lain di
+      // situs. Di tab yang sama, halaman artikel langsung ditinggalkan saat
+      // diklik dan kiriman `Contact` ke Meta Pixel ikut terputus sebelum
+      // sampai (terbukti di production: klik biasa tidak tercatat, klik tengah
+      // tercatat). PelacakWhatsapp.tsx tidak bisa menahan navigasinya.
       link: ({ value, children }) => {
         const href = typeof value?.href === "string" ? value.href : undefined;
-        return <a href={href && tambahPesanKeTautanWhatsapp(href, pesanIsiArtikel(judulArtikel))}>{children}</a>;
+        if (!href) return <a>{children}</a>;
+        const hrefAkhir = tambahPesanKeTautanWhatsapp(href, pesanIsiArtikel(judulArtikel));
+        if (!adalahTautanWhatsapp(hrefAkhir)) return <a href={hrefAkhir}>{children}</a>;
+        return (
+          <a href={hrefAkhir} target="_blank" rel="noopener noreferrer">
+            {children}
+          </a>
+        );
       },
     },
   };
