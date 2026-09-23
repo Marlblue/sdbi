@@ -5,7 +5,7 @@ import {
   eventKlikWhatsapp,
   namaTombolWhatsapp,
   nomorTujuanWhatsapp,
-  parameterMetaKlikWhatsapp,
+  parameterMetaKontak,
 } from '../app/lib/klikWhatsapp.ts';
 import { SUPPORT_WHATSAPP_NUMBER, SUPPORT_WHATSAPP_URL, whatsappHref } from '../app/lib/support.ts';
 
@@ -82,18 +82,25 @@ describe('namaTombolWhatsapp', () => {
   });
 });
 
-describe('parameterMetaKlikWhatsapp', () => {
-  it('membawa nama tombol dan tidak membawa isi pesan', () => {
-    const p = parameterMetaKlikWhatsapp(
+describe('parameterMetaKontak', () => {
+  it('memakai parameter standar Meta dan tidak membawa isi pesan', () => {
+    // Tautan di isi artikel: labelnya datang dari pembungkus, bukan tautannya.
+    const p = parameterMetaKontak(
       eventKlikWhatsapp({
         href: whatsappHref('Halo, saya Budi'),
-        sumber: 'navbar',
-        detail: null,
-        label: 'Konsultasi Sekarang',
-        halaman: '/',
+        sumber: 'artikel_isi',
+        detail: 'tips-public-speaking',
+        label: 'chat admin',
+        halaman: '/tips-public-speaking',
       })
     );
-    assert.equal(p.tombol, 'Konsultasi Sekarang (Navbar)');
+    assert.deepEqual(p, {
+      content_name: 'chat admin - tips-public-speaking (Isi Artikel)',
+      content_category: 'artikel_isi',
+      detail: 'tips-public-speaking',
+      teks_tombol: 'chat admin',
+      halaman: '/tips-public-speaking',
+    });
     assert.ok(!JSON.stringify(p).includes('Budi'));
   });
 });

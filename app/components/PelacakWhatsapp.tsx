@@ -2,12 +2,12 @@
 
 import { useEffect } from 'react';
 import { kirimEventDataLayer } from '../lib/dataLayer';
-import { adalahTautanWhatsapp, eventKlikWhatsapp, parameterMetaKlikWhatsapp } from '../lib/klikWhatsapp';
-import { kirimEventMetaKustom } from '../lib/metaPixel';
+import { adalahTautanWhatsapp, eventKlikWhatsapp, parameterMetaKontak } from '../lib/klikWhatsapp';
+import { kirimEventMetaStandar } from '../lib/metaPixel';
 
 /**
- * Satu pendengar klik untuk seluruh situs yang mengirim `whatsapp_click` ke GTM
- * dan `KlikWhatsApp` ke Meta Pixel.
+ * Satu pendengar klik untuk seluruh situs yang mengirim `whatsapp_click` ke GTM,
+ * dan event standar `Contact` ke Meta Pixel.
  * Label asal tombolnya diambil dari `data-wa`; lihat lib/klikWhatsapp.ts.
  *
  * Didengarkan di fase capture pada document supaya tetap tercatat walaupun
@@ -38,11 +38,12 @@ export default function PelacakWhatsapp() {
       });
       kirimEventDataLayer(event);
       // Langsung ke Pixel, bukan lewat tag GTM, supaya tim tidak perlu merakit
-      // tag Meta sendiri. Klik otomatis Meta menyatukan semua tombol WhatsApp
-      // karena tujuannya sama; event ini yang membedakannya. Kalau suatu saat
-      // dibuat tag Meta untuk `whatsapp_click` di GTM, hapus baris ini supaya
-      // tidak terhitung dua kali.
-      kirimEventMetaKustom('KlikWhatsApp', parameterMetaKlikWhatsapp(event));
+      // tag Meta sendiri. Event standar karena kampanye iklan hanya bisa
+      // dioptimasi ke event standar; klik otomatis Meta menyatukan semua
+      // tombol WhatsApp, parameter event ini yang membedakannya. Kalau suatu
+      // saat dibuat tag Meta `Contact` di GTM untuk klik WhatsApp, hapus baris
+      // ini supaya tidak terhitung dua kali.
+      kirimEventMetaStandar('Contact', parameterMetaKontak(event));
     };
 
     document.addEventListener('click', tangani, true);

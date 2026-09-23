@@ -120,13 +120,21 @@ export function eventKlikWhatsapp(klik: KlikWhatsapp) {
 }
 
 /**
- * Parameter event Meta `KlikWhatsApp`. Terpisah dari event dataLayer karena
- * Meta menampilkan nama parameter apa adanya, jadi tanpa awalan `wa_`.
+ * Parameter event standar Meta `Contact`, satu-satunya event Meta untuk klik
+ * WhatsApp. Dulu ada juga event kustom `KlikWhatsApp` khusus untuk membedakan
+ * tombol, tapi satu klik yang tercatat dengan dua nama cuma membingungkan tim
+ * saat memilih event untuk iklan dan laporan. Pembeda tombolnya kini ikut di
+ * sini.
+ *
+ * Nama tombol dan lokasinya memakai parameter standar Meta (`content_name`,
+ * `content_category`) supaya langsung dikenali Events Manager. Sisanya
+ * parameter bebas, tanpa awalan `wa_` karena Meta menampilkan namanya apa
+ * adanya.
  */
-export function parameterMetaKlikWhatsapp(event: ReturnType<typeof eventKlikWhatsapp>) {
+export function parameterMetaKontak(event: ReturnType<typeof eventKlikWhatsapp>) {
   return {
-    tombol: event.wa_tombol,
-    lokasi: event.wa_sumber,
+    content_name: event.wa_tombol,
+    content_category: event.wa_sumber,
     detail: event.wa_detail,
     teks_tombol: event.wa_label,
     halaman: event.wa_halaman,
