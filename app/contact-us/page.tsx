@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import StickyHeader from '../components/StickyHeader';
 import Footer from '../components/Footer';
 import HubungiServiceScroller from '../components/HubungiServiceScroller';
 import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
@@ -71,7 +70,6 @@ const socialLinks = [
 export default function HubungiPage() {
   return (
     <>
-      <StickyHeader />
       <div className="bg-[#f6faff] text-[#141d23] min-h-screen flex flex-col items-center">
         {/* display=block, not swap: these are ligature icons, so the fallback
             font paints the literal word ("chat") before the glyph arrives.

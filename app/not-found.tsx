@@ -1,5 +1,4 @@
 import Link from "next/link";
-import StickyHeader from "./components/StickyHeader";
 import Footer from "./components/Footer";
 
 // not-found.js tidak boleh mengekspor `metadata`: judul tab diambil dari root
@@ -35,7 +34,6 @@ const TUJUAN = [
 export default function NotFound() {
   return (
     <>
-      <StickyHeader />
       <main className="bg-white flex-1 flex items-center">
         <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           {/* Garis rambut aksen: satu-satunya elemen berwarna di paruh atas,

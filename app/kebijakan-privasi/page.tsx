@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import { SUPPORT_WHATSAPP_DISPLAY } from "../lib/support";
 import { hrefWhatsappTombol } from "../lib/pesanWhatsapp";
@@ -16,7 +15,6 @@ export const metadata: Metadata = {
 export default function KebijakanPrivasiPage() {
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         <div className="bg-[#0A1E3F] pt-10 pb-8 md:pt-14 md:pb-10">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">

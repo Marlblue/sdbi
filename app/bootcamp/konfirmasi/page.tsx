@@ -3,7 +3,6 @@ import Image from 'next/image';
 import { Montserrat } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
 import BootcampInvoice from '../../components/BootcampInvoice';
@@ -44,7 +43,6 @@ export default async function BootcampKonfirmasiPage() {
   return (
     <>
       <div className="print:hidden">
-        <StickyHeader />
       </div>
       {/* Scoped here for the same reason as /bootcamp: see the note there.
           display=block stops the literal ligature text flashing before the

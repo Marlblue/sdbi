@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import Gtm from "./components/Gtm";
+import HeaderSitus from "./components/HeaderSitus";
 import PelacakWhatsapp from "./components/PelacakWhatsapp";
 import "./globals.css";
 
@@ -76,6 +77,9 @@ export default function RootLayout({
             server tidak ada cara mengecualikannya per halaman. */}
         <Gtm />
         <PelacakWhatsapp />
+        {/* Header bertahan antar-navigasi, jadi marquee tidak mulai ulang di
+            setiap halaman. Lihat HeaderSitus.tsx. */}
+        <HeaderSitus />
         {children}
       </body>
     </html>

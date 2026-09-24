@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import { hrefWhatsappTombol } from "../lib/pesanWhatsapp";
@@ -74,7 +73,6 @@ const marqueeRow2 = [...portofolioRow2, ...portofolioRow2];
 export default function ProfilYosoLukitoPage() {
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         {/* Hero */}
         <section className="bg-white border-b border-gray-100 pt-10 pb-16 md:pt-14 md:pb-20">

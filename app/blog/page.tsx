@@ -9,7 +9,6 @@ import {
 } from "../lib/articles";
 import { KATEGORI_ARTIKEL, kategoriDariSlug, slugKategori } from "../lib/kategoriArtikel";
 import { buildBlogHref } from "../lib/blogUrl";
-import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import ArticleSearch from "../components/ArticleSearch";
@@ -105,7 +104,6 @@ export default async function BlogPage({
 
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         <div className="bg-[#0A1E3F] pt-16 pb-20 md:pt-20 md:pb-24">
           <AnimateOnScroll animation="fade-in-up" duration={700} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">

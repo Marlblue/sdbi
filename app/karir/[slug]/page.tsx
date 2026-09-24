@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import StickyHeader from "../../components/StickyHeader";
 import Footer from "../../components/Footer";
 import FormLamaran from "../../components/FormLamaran";
 import LatarHero from "../LatarHero";
@@ -95,7 +94,6 @@ export default async function DetailLowonganPage({
 
   return (
     <>
-      <StickyHeader />
       <main className="bg-gray-50">
         {/* Hero */}
         <div className="relative isolate bg-[#0A1E3F] pt-12 pb-14 md:pt-14 md:pb-16">

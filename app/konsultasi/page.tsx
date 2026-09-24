@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import StickyHeader from '../components/StickyHeader';
 import Footer from '../components/Footer';
 import KonsultasiForm from '../components/KonsultasiForm';
 
@@ -26,7 +25,6 @@ export const metadata: Metadata = {
 export default function KonsultasiPage() {
   return (
     <>
-      <StickyHeader />
       {/* Kerangkanya sengaja sama persis dengan CTAForm di beranda dan /layanan:
           satu kartu yang dibelah dua, sisi gelap untuk judul, sisi putih untuk
           formulir. Halaman ini tujuan iklan, jadi orang yang mendarat di sini

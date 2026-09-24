@@ -13,6 +13,8 @@ interface MarqueeBarProps {
   items?: MarqueeItem[];
   speed?: number; // seconds for one full loop
   className?: string;
+  /** Berhenti dan tak terlihat, misalnya selama menu HP terbuka. */
+  paused?: boolean;
 }
 
 const defaultItems: MarqueeItem[] = [
@@ -42,7 +44,7 @@ const defaultItems: MarqueeItem[] = [
   },
 ];
 
-export default function MarqueeBar({ items = defaultItems, speed = 28, className = '' }: MarqueeBarProps) {
+export default function MarqueeBar({ items = defaultItems, speed = 28, className = '', paused = false }: MarqueeBarProps) {
   // duplicate items so the loop is seamless
   const loopItems = [...items, ...items];
 
@@ -63,8 +65,14 @@ export default function MarqueeBar({ items = defaultItems, speed = 28, className
         }
       `}</style>
 
-      <div className="marquee-wrapper">
-        <div className="marquee-track py-2.5">
+      {/* invisible, bukan hidden/unmount: tinggi bar tetap sama (spacer
+          StickyHeader tidak bergeser) dan posisi gulirnya lanjut dari titik
+          yang sama saat menu ditutup. */}
+      <div className={`marquee-wrapper ${paused ? 'invisible' : ''}`}>
+        <div
+          className="marquee-track py-2.5"
+          style={paused ? { animationPlayState: 'paused' } : undefined}
+        >
           {loopItems.map((item, index) => (
             <div key={index} className="flex items-center flex-shrink-0 px-6">
               <span className="text-xs md:text-sm font-medium whitespace-nowrap">

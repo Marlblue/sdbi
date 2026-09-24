@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import CourseCatalog from "../components/CourseCatalog";
@@ -33,7 +32,6 @@ export default function ECoursePage() {
 
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         {/* Hero */}
         <div className="bg-[#0A1E3F] pt-16 pb-20 md:pt-20 md:pb-24">

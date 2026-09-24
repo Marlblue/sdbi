@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import StickyHeader from './components/StickyHeader';
 import Hero from './components/Hero';
 import TrustedBy from './components/TrustedBy';
 import WhyChooseUs from './components/WhyChooseUs';
@@ -23,7 +22,6 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <div className="min-h-screen bg-white">
-      <StickyHeader />
       <main>
         <Hero />
         <TrustedBy />

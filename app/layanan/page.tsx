@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import StickyHeader from "../components/StickyHeader";
 import Services from "../components/Services";
 import CTAForm from "../components/CTAForm";
 import Footer from "../components/Footer";
@@ -30,7 +29,6 @@ export const metadata: Metadata = {
 export default function LayananPage() {
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         {/* Hero */}
         <div className="bg-[#0A1E3F] pt-16 pb-20 md:pt-20 md:pb-24">

@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import StickyHeader from "../../components/StickyHeader";
 import Footer from "../../components/Footer";
 import AnimateOnScroll from "../../components/AnimateOnScroll";
 import BuyCourseButton from "../../components/BuyCourseButton";
@@ -103,7 +102,6 @@ export default async function CourseDetailPage({
 
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         {/* Breadcrumb */}
         <div className="bg-[#0A1E3F] pt-10 pb-8 md:pt-12 md:pb-10">

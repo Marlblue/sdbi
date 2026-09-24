@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import LatarHero from "./LatarHero";
@@ -31,7 +30,6 @@ export default function KarirPage() {
 
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         {/* Hero */}
         <div className="relative isolate bg-[#0A1E3F] pt-14 pb-16 md:pt-16 md:pb-20">
