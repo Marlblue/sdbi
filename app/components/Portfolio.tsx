@@ -52,7 +52,7 @@ export default function Portfolio() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid md:grid-cols-3 gap-12 items-start">
           {/* Left Column - Title */}
-          <AnimateOnScroll animation="slide-in-left" duration={800} className="md:col-span-1">
+          <AnimateOnScroll className="md:col-span-1">
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-6 leading-tight">
               Portofolio & Case Studies
             </h2>
@@ -77,7 +77,7 @@ export default function Portfolio() {
             {/* Stats */}
             <div className="grid grid-cols-3 gap-4 mb-8">
               {stats.map((stat, index) => (
-                <AnimateOnScroll key={index} animation="fade-in-up" delay={index * 150} duration={600}>
+                <AnimateOnScroll key={index} delay={index * 150}>
                   <div className="text-center">
                     <p className={`text-3xl md:text-4xl font-bold ${stat.color} mb-1`}>
                       <Counter end={stat.end} prefix={stat.prefix} suffix={stat.suffix} />
@@ -98,9 +98,7 @@ export default function Portfolio() {
               {caseStudies.map((study, index) => (
                 <AnimateOnScroll
                   key={index}
-                  animation="scale-in"
                   delay={index * 120}
-                  duration={600}
                   className="h-full"
                 >
                   <div

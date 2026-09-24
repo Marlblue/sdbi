@@ -44,7 +44,7 @@ export default function ECoursePage() {
               <span className="text-white font-medium">E-Course</span>
             </nav>
 
-            <AnimateOnScroll animation="fade-in-up" duration={700} className="text-center">
+            <AnimateOnScroll className="text-center">
               <span className="inline-block px-4 py-1 rounded-full bg-[#F5821F]/15 text-[#F5821F] text-xs font-semibold mb-5">
                 Katalog E-Course 2026
               </span>

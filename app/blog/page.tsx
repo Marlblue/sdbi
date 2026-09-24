@@ -106,7 +106,7 @@ export default async function BlogPage({
     <>
       <main className="bg-white">
         <div className="bg-[#0A1E3F] pt-16 pb-20 md:pt-20 md:pb-24">
-          <AnimateOnScroll animation="fade-in-up" duration={700} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <AnimateOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <h1 className="text-3xl md:text-5xl font-bold text-white mb-4">
               Artikel & <span className="text-[#F5821F]">Insights</span>
             </h1>
@@ -187,7 +187,7 @@ export default async function BlogPage({
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {articles.map((article, index) => (
-              <AnimateOnScroll key={article.slug} animation="fade-in-up" delay={(index % 3) * 100} duration={600}>
+              <AnimateOnScroll key={article.slug} delay={(index % 3) * 100}>
                 <Link href={`/${article.slug}`} className="group h-full block">
                   <article className="h-full flex flex-col">
                     <div className="bg-gray-200 h-52 rounded-2xl mb-4 relative overflow-hidden border border-gray-300">

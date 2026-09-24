@@ -10,7 +10,7 @@ export default async function Articles() {
     <section className="bg-white py-16 md:py-24" id="artikel">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Heading */}
-        <AnimateOnScroll animation="fade-in-up" duration={700} className="text-center mb-12">
+        <AnimateOnScroll className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-[#0A1E3F]">
             Artikel & <span className="text-[#F5821F]">Insights</span>
           </h2>
@@ -19,7 +19,7 @@ export default async function Articles() {
         {/* Article Cards */}
         <div className="flex md:grid md:grid-cols-3 gap-6 md:gap-8 overflow-x-auto overflow-y-hidden md:overflow-visible snap-x snap-mandatory md:snap-none scroll-smooth -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {articles.map((article, index) => (
-            <AnimateOnScroll key={article.slug} animation="fade-in-up" delay={index * 120} duration={600} className="shrink-0 w-[80%] sm:w-[45%] snap-center md:shrink md:w-auto">
+            <AnimateOnScroll key={article.slug} delay={index * 120} className="shrink-0 w-[80%] sm:w-[45%] snap-center md:shrink md:w-auto">
               <Link href={`/${article.slug}`} className="group cursor-pointer h-full block">
                 <article className="h-full flex flex-col">
                   {/* Image */}
@@ -64,7 +64,7 @@ export default async function Articles() {
         </div>
 
         {/* CTA */}
-        <AnimateOnScroll animation="fade-in-up" delay={200} duration={600} className="text-center mt-12">
+        <AnimateOnScroll delay={200} className="text-center mt-12">
           <Link
             href="/blog"
             className="inline-block bg-[#FFD54F] border-2 border-[#D4A843] text-[#0A1E3F] px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F] hover:text-white hover:border-[#F5821F] transition-all duration-300 text-sm shadow-sm"

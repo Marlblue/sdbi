@@ -87,7 +87,7 @@ export default function ProfilYosoLukitoPage() {
 
             <div className="flex flex-col md:flex-row items-center gap-12">
               {/* Text */}
-              <AnimateOnScroll animation="fade-in-up" duration={800} className="md:w-1/2 text-center md:text-left space-y-5">
+              <AnimateOnScroll className="md:w-1/2 text-center md:text-left space-y-5">
                 <span className="inline-block bg-[#FFD54F] text-[#0A1E3F] font-bold text-xs px-3 py-1.5 rounded uppercase tracking-wider">
                   Profile
                 </span>
@@ -98,7 +98,7 @@ export default function ProfilYosoLukitoPage() {
                   Google Certified Professional
                 </p>
 
-                <AnimateOnScroll animation="fade-in-up" delay={200} duration={600}>
+                <AnimateOnScroll delay={200}>
                   <div className="pt-5 border-t border-gray-200 mt-5">
                     <h2 className="text-xl font-bold text-[#0A1E3F] mb-1">Founder</h2>
                     <p className="text-lg text-[#F5821F] font-bold">SekolahDigitalBisnis.com</p>
@@ -122,7 +122,7 @@ export default function ProfilYosoLukitoPage() {
                   </div>
                 </AnimateOnScroll>
 
-                <AnimateOnScroll animation="fade-in-up" delay={400} duration={600}>
+                <AnimateOnScroll delay={400}>
                   <div className="pt-2">
                     <Link
                       href={hrefWhatsappTombol('profil_atas')}
@@ -138,7 +138,7 @@ export default function ProfilYosoLukitoPage() {
               </AnimateOnScroll>
 
               {/* Photo */}
-              <AnimateOnScroll animation="slide-in-right" duration={900} delay={200} className="md:w-1/2 flex justify-center md:justify-end">
+              <AnimateOnScroll delay={200} className="md:w-1/2 flex justify-center md:justify-end">
                 <Image
                   src="/images-founder-profile/coach-yoso-lukito.webp"
                   alt="Yoso Lukito - Founder & CEO SDBI"
@@ -156,19 +156,19 @@ export default function ProfilYosoLukitoPage() {
         {/* Credentials */}
         <section className="py-16 md:py-24 bg-gray-50">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <AnimateOnScroll animation="scale-in" duration={800}>
+            <AnimateOnScroll>
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 md:p-12">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
                   {/* Prestasi & Pendidikan */}
                   <div>
-                    <AnimateOnScroll animation="slide-in-left" duration={600}>
+                    <AnimateOnScroll>
                       <h3 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-8 pb-2 border-b-2 border-[#F5821F] inline-block">
                         Prestasi &amp; Pendidikan
                       </h3>
                     </AnimateOnScroll>
                     <ul className="space-y-4">
                       {pendidikan.map((item, index) => (
-                        <AnimateOnScroll key={index} animation="fade-in-up" delay={index * 80} duration={500}>
+                        <AnimateOnScroll key={index} delay={index * 80}>
                           <li className="flex items-start gap-3">
                             <svg
                               className="w-5 h-5 text-[#F5821F] mt-0.5 flex-shrink-0"
@@ -191,12 +191,12 @@ export default function ProfilYosoLukitoPage() {
                   {/* Pengalaman */}
                   <div>
                     <div className="mb-10">
-                      <AnimateOnScroll animation="slide-in-right" duration={600}>
+                      <AnimateOnScroll>
                         <h3 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-6 pb-2 border-b-2 border-[#F5821F] inline-block">
                           Pengalaman Profesional
                         </h3>
                       </AnimateOnScroll>
-                      <AnimateOnScroll animation="fade-in-up" delay={150} duration={600}>
+                      <AnimateOnScroll delay={150}>
                         <p className="text-sm text-[#374151] leading-relaxed bg-gray-50 p-6 rounded-xl border border-gray-100">
                           <strong className="text-lg text-[#0A1E3F] block mb-2">18 Tahun Berkarir</strong>
                           di <strong className="text-[#0A1E3F]">PT. TELKOMSEL, LG Electronics &amp; PANASONIC</strong>{" "}
@@ -206,14 +206,14 @@ export default function ProfilYosoLukitoPage() {
                     </div>
 
                     <div>
-                      <AnimateOnScroll animation="slide-in-right" delay={100} duration={600}>
+                      <AnimateOnScroll delay={100}>
                         <h3 className="text-xl font-bold text-[#0A1E3F] mb-6 pb-2 border-b-2 border-[#F5821F] inline-block">
                           Pengalaman Praktisi Bisnis
                         </h3>
                       </AnimateOnScroll>
                       <ul className="space-y-4">
                         {praktisiBisnis.map((item, index) => (
-                          <AnimateOnScroll key={index} animation="fade-in-up" delay={index * 80} duration={500}>
+                          <AnimateOnScroll key={index} delay={index * 80}>
                             <li className="flex items-start gap-3">
                               <svg
                                 className="w-5 h-5 text-[#F5821F] mt-0.5 flex-shrink-0"
@@ -264,19 +264,22 @@ export default function ProfilYosoLukitoPage() {
           </div>
 
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <AnimateOnScroll animation="fade-in-up" duration={700} className="text-center mb-14">
+            <AnimateOnScroll className="text-center mb-14">
               <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">Portofolio</h2>
               <p className="text-lg text-gray-300">Dipercaya oleh organisasi dan perusahaan terkemuka</p>
             </AnimateOnScroll>
 
-            <AnimateOnScroll animation="scale-in" delay={200} duration={800}>
+            <AnimateOnScroll delay={200}>
             <div className="bg-white rounded-[32px] shadow-[0_0_40px_rgba(0,0,0,0.2)] py-10 px-4 md:px-10 relative overflow-hidden">
               <div className="flex flex-col gap-6 md:gap-8">
-                <div className="flex w-max profile-marquee-right gap-8 md:gap-14">
+                {/* Spacing is per-item padding rather than flex gap: with gap
+                    the track has one gap fewer than two halves, so -50% lands
+                    half a gap off and the loop stutters. */}
+                <div className="flex w-max profile-marquee-right">
                   {marqueeRow1.map((item, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-center transition-transform hover:scale-110 w-24 h-14 md:w-32 md:h-16 shrink-0"
+                      className="flex items-center justify-center transition-transform hover:scale-110 w-24 h-14 md:w-32 md:h-16 shrink-0 box-content pr-8 md:pr-14"
                     >
                       <Image
                         src={item.logo}
@@ -290,11 +293,11 @@ export default function ProfilYosoLukitoPage() {
                   ))}
                 </div>
 
-                <div className="flex w-max profile-marquee-left gap-8 md:gap-14">
+                <div className="flex w-max profile-marquee-left">
                   {marqueeRow2.map((item, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-center transition-transform hover:scale-110 w-24 h-14 md:w-32 md:h-16 shrink-0"
+                      className="flex items-center justify-center transition-transform hover:scale-110 w-24 h-14 md:w-32 md:h-16 shrink-0 box-content pr-8 md:pr-14"
                     >
                       <Image
                         src={item.logo}
@@ -315,7 +318,7 @@ export default function ProfilYosoLukitoPage() {
 
         {/* CTA */}
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <AnimateOnScroll animation="blur-in" duration={800}>
+          <AnimateOnScroll>
             <div className="bg-[#0A1E3F] rounded-2xl p-8 md:p-10 text-center">
               <h3 className="text-white text-xl md:text-2xl font-bold mb-3">
                 Siap Bertumbuh Bersama SDBI?

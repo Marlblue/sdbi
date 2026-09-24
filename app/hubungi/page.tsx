@@ -64,7 +64,7 @@ export default function HubungiKamiPage() {
               <span className="text-white font-medium">Hubungi Kami</span>
             </nav>
 
-            <AnimateOnScroll animation="fade-in-up" duration={700} className="text-center">
+            <AnimateOnScroll className="text-center">
               <h1 className="text-3xl md:text-5xl font-bold text-white mb-4">
                 Hubungi <span className="text-[#F5821F]">Kami</span>
               </h1>
@@ -83,7 +83,7 @@ export default function HubungiKamiPage() {
               {/* Contact cards */}
               <div className="space-y-6">
                 {contactPoints.map((point, index) => (
-                  <AnimateOnScroll key={point.label} animation="slide-in-left" delay={index * 120} duration={600}>
+                  <AnimateOnScroll key={point.label} delay={index * 120}>
                     <Link
                       href={point.href}
                       data-wa="hubungi_kontak"
@@ -106,7 +106,7 @@ export default function HubungiKamiPage() {
               </div>
 
               {/* Map */}
-              <AnimateOnScroll animation="slide-in-right" delay={200} duration={700}>
+              <AnimateOnScroll delay={200}>
                 <div className="rounded-2xl overflow-hidden border border-gray-100 shadow-sm h-80 lg:h-full min-h-[320px]">
                   <iframe
                     src="https://maps.google.com/maps?q=Sekolah+Digital+Bisnis+Indonesia+(SDBI+Digital+Marketing+Agency),+Graha+Multipiranti,+Jl.+Radin+Inten+II+No.2-8,+Duren+Sawit,+Jakarta+Timur+13440&output=embed"

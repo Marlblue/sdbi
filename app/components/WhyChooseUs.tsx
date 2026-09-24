@@ -36,7 +36,7 @@ export default function WhyChooseUs() {
     <section className="bg-white py-16 md:py-24" id="mengapa">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Heading */}
-        <AnimateOnScroll animation="fade-in-up" duration={700} className="text-center mb-6">
+        <AnimateOnScroll className="text-center mb-6">
           <h2 className="text-2xl md:text-4xl font-bold text-[#0A1E3F] leading-tight">
             Mengapa Memilih
             <br />
@@ -45,7 +45,7 @@ export default function WhyChooseUs() {
         </AnimateOnScroll>
 
         {/* Description */}
-        <AnimateOnScroll animation="fade-in-up" delay={100} duration={600}>
+        <AnimateOnScroll delay={100}>
           <p className="text-center text-[#6B7280] text-sm md:text-base max-w-6xl mx-auto mb-12">
             Sekolah Digital Bisnis Indonesia (SDBI) adalah Digital Marketing Agency yang membantu perusahaan meningkatkan leads, penjualan, <br className="hidden lg:block" />
             dan pertumbuhan bisnis melalui layanan Digital Marketing, Corporate Training, dan Business Consulting.
@@ -55,7 +55,7 @@ export default function WhyChooseUs() {
         {/* Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8">
           {reasons.map((reason, index) => (
-            <AnimateOnScroll key={index} animation="fade-in-up" delay={index * 120} duration={600}>
+            <AnimateOnScroll key={index} delay={index * 120}>
               <div
                 className="bg-white shadow-[0_0_40px_rgba(0,0,0,0.08)] rounded-2xl p-3 sm:p-6 lg:p-8 flex flex-col h-full hover:shadow-[0_0_50px_rgba(0,0,0,0.12)] transition-all duration-300 hover:-translate-y-1"
               >

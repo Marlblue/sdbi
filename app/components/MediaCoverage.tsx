@@ -46,7 +46,7 @@ export default function MediaCoverage() {
     <section className="bg-white py-16 md:py-24" id="media">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Label */}
-        <AnimateOnScroll animation="fade-in-up" duration={700}>
+        <AnimateOnScroll>
           <div className="text-center mb-4">
             <span className="text-[#AE5D16] font-semibold text-xs uppercase tracking-widest">
               LIPUTAN MEDIA
@@ -64,7 +64,7 @@ export default function MediaCoverage() {
         </AnimateOnScroll>
 
         {/* Media Logos */}
-        <AnimateOnScroll animation="fade-in" delay={200} duration={600}>
+        <AnimateOnScroll delay={200}>
           <div className="flex flex-wrap items-center justify-center gap-4 md:gap-8 mb-16">
             {mediaLogos.map((media, index) => (
               <div
@@ -79,7 +79,7 @@ export default function MediaCoverage() {
         </AnimateOnScroll>
 
         {/* News Section */}
-        <AnimateOnScroll animation="fade-in-up" delay={100} duration={600}>
+        <AnimateOnScroll delay={100}>
           <h3 className="text-2xl md:text-3xl font-bold text-center text-[#0A1E3F] mb-10">
             Liputan Media N<span className="text-[#F5821F]">asional</span>
           </h3>
@@ -92,7 +92,7 @@ export default function MediaCoverage() {
             benar-benar dipakai situsnya. */}
         <div className="flex md:grid md:grid-cols-3 gap-6 md:gap-8 overflow-x-auto overflow-y-hidden md:overflow-visible snap-x snap-mandatory md:snap-none scroll-smooth -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {newsArticles.map((article, index) => (
-            <AnimateOnScroll key={index} animation="fade-in-up" delay={index * 120} duration={600} className="shrink-0 w-[80%] sm:w-[45%] snap-center md:shrink md:w-auto">
+            <AnimateOnScroll key={index} delay={index * 120} className="shrink-0 w-[80%] sm:w-[45%] snap-center md:shrink md:w-auto">
               <Link
                 href={article.link}
                 target="_blank"

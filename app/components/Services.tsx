@@ -93,7 +93,7 @@ export default function Services({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Heading */}
         {showHeading && (
-          <AnimateOnScroll animation="fade-in-up" duration={700} className="text-center mb-12">
+          <AnimateOnScroll className="text-center mb-12">
             <h2 className="text-2xl md:text-4xl font-bold text-[#0A1E3F]">
               Layanan <span className="highlight-yellow">Sekolah Digital Bisnis Indonesia</span>
             </h2>
@@ -103,7 +103,7 @@ export default function Services({
         {/* Service Cards Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           {services.map((service, index) => (
-            <AnimateOnScroll key={index} animation="fade-in-up" delay={index * 80} duration={600}>
+            <AnimateOnScroll key={index} delay={index * 80}>
               <div
                 className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col h-full"
               >
@@ -165,7 +165,7 @@ export default function Services({
 
         {/* CTA Button */}
         {showMoreButton && (
-          <AnimateOnScroll animation="fade-in-up" delay={200} duration={600} className="text-center mt-12">
+          <AnimateOnScroll delay={200} className="text-center mt-12">
             <Link
               href="/layanan"
               className="inline-block bg-[#0A1E3F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition-all duration-300 text-sm"

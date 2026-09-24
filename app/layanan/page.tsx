@@ -41,7 +41,7 @@ export default function LayananPage() {
               <span className="text-white font-medium">Layanan</span>
             </nav>
 
-            <AnimateOnScroll animation="fade-in-up" duration={700} className="text-center">
+            <AnimateOnScroll className="text-center">
               <h1 className="text-3xl md:text-5xl font-bold text-white mb-4">
                 Layanan <span className="text-[#F5821F]">Kami</span>
               </h1>
