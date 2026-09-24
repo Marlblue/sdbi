@@ -65,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     // Halaman karir dan peringatan penipuan rekrutmen. Justru halaman ini
     // yang harus lebih mudah ditemukan daripada lowongan palsu yang memakai
-    // nama SDBI, jadi ia tidak boleh cuma bergantung pada tautan footer.
+    // nama SDBI, jadi ia tidak boleh cuma bergantung pada tautan navbar.
     {
       url: `${baseUrl}/karir`,
       lastModified: new Date(),

@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import Footer from "../../components/Footer";
 import FormLamaran from "../../components/FormLamaran";
 import LatarHero from "../LatarHero";
-import { EMAIL_RESMI } from "../isi";
 import { lowongan, lowonganBySlug, masihDibuka } from "../../lib/lowongan";
 import { formatTanggalPanjang } from "../../lib/tanggal";
 
@@ -114,7 +113,7 @@ export default async function DetailLowonganPage({
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
               <div className="max-w-2xl">
                 <div className="flex flex-wrap items-center gap-2 mb-4">
-                  <span className="bg-[#F5821F] text-white text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full">
+                  <span className="bg-[#F5821F]/15 text-[#F5821F] text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full">
                     {item.tipe}
                   </span>
                   <span className="bg-white/10 text-white text-xs font-semibold px-3 py-1 rounded-full">
@@ -214,27 +213,6 @@ export default async function DetailLowonganPage({
                   </p>
                 </section>
               )}
-
-              <section className="rounded-2xl border-2 border-[#F5821F]/30 bg-[#FFF7ED] p-6">
-                <p className="text-[#0A1E3F] font-bold text-sm mb-2">Rekrutmen SDBI gratis.</p>
-                <p className="text-[#4B5563] text-sm leading-relaxed">
-                  Lamaran hanya lewat formulir di halaman ini, dan kami hanya menghubungi dari{" "}
-                  <a
-                    href={`mailto:${EMAIL_RESMI}`}
-                    className="text-[#F5821F] font-semibold hover:underline break-all"
-                  >
-                    {EMAIL_RESMI}
-                  </a>
-                  .{" "}
-                  <Link
-                    href="/karir#waspada-penipuan"
-                    className="text-[#F5821F] font-semibold hover:underline"
-                  >
-                    Kenali cirinya
-                  </Link>
-                  .
-                </p>
-              </section>
             </aside>
           </div>
         </div>

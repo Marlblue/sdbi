@@ -3,13 +3,13 @@ import type { Metadata } from "next";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import LatarHero from "./LatarHero";
-import { EMAIL_RESMI, jalurKarir, yangDidapat, ciriPenipuan } from "./isi";
+import { jalurKarir, yangDidapat } from "./isi";
 import { lowonganTerbuka } from "../lib/lowongan";
 import { formatTanggalPanjang } from "../lib/tanggal";
 
 const JUDUL = "Karir | Sekolah Digital Bisnis Indonesia (SDBI)";
 const DESKRIPSI =
-  "Program karir dan lowongan kerja di Sekolah Digital Bisnis Indonesia (SDBI), lengkap dengan kanal rekrutmen resmi dan cara mengenali penipuan yang mengatasnamakan SDBI.";
+  "Program karir dan lowongan kerja di Sekolah Digital Bisnis Indonesia (SDBI), beserta peringatan penipuan rekrutmen yang mengatasnamakan SDBI.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/karir" },
@@ -117,18 +117,8 @@ export default function KarirPage() {
             {lowongan.length === 0 ? (
               <AnimateOnScroll>
                 <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 md:p-10 text-center">
-                  <p className="text-[#0A1E3F] font-semibold mb-2">
+                  <p className="text-[#0A1E3F] font-semibold">
                     Belum ada lowongan yang dibuka saat ini.
-                  </p>
-                  <p className="text-[#6B7280] text-sm leading-relaxed max-w-lg mx-auto">
-                    Kirim lamaran terbuka ke{" "}
-                    <a
-                      href={`mailto:${EMAIL_RESMI}`}
-                      className="text-[#F5821F] font-semibold hover:underline"
-                    >
-                      {EMAIL_RESMI}
-                    </a>
-                    , kami hubungi begitu ada posisi yang cocok.
                   </p>
                 </div>
               </AnimateOnScroll>
@@ -183,48 +173,16 @@ export default function KarirPage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <AnimateOnScroll>
               <div className="rounded-2xl border-2 border-[#F5821F]/30 bg-[#FFF7ED] p-6 md:p-10">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#F5821F] mb-3">
-                      Peringatan Resmi
-                    </p>
-                    <h2 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">
-                      Waspada Penipuan Rekrutmen
-                    </h2>
-                    <p className="text-[#0A1E3F] font-bold text-base leading-relaxed mb-4">
-                      Rekrutmen SDBI tidak dipungut biaya sepeser pun, dan kami tidak bekerja sama
-                      dengan agen mana pun yang meminta pembayaran dari pelamar.
-                    </p>
-                    <p className="text-[#4B5563] text-sm leading-relaxed">
-                      Hanya dua kanal yang resmi: halaman ini, dan email{" "}
-                      <a
-                        href={`mailto:${EMAIL_RESMI}`}
-                        className="text-[#F5821F] font-semibold hover:underline"
-                      >
-                        {EMAIL_RESMI}
-                      </a>
-                      . Lamaran hanya diterima lewat formulir pada halaman lowongannya. Ragu dengan
-                      sebuah tawaran? Tanyakan ke alamat itu sebelum mengirim apa pun.
-                    </p>
-                  </div>
-
-                  <div className="bg-white rounded-2xl border border-[#F5821F]/20 p-6">
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-[#0A1E3F] mb-4">
-                      Tanda lowongan palsu
-                    </h3>
-                    <ul className="space-y-3">
-                      {ciriPenipuan.map((ciri) => (
-                        <li
-                          key={ciri}
-                          className="flex gap-3 text-[#4B5563] text-sm leading-relaxed"
-                        >
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5821F]" />
-                          <span>{ciri}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#F5821F] mb-3">
+                  Peringatan Resmi
+                </p>
+                <h2 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">
+                  Waspada Penipuan Rekrutmen
+                </h2>
+                <p className="text-[#0A1E3F] font-bold text-base leading-relaxed">
+                  Rekrutmen SDBI tidak dipungut biaya sepeser pun, dan kami tidak bekerja sama
+                  dengan agen mana pun yang meminta pembayaran dari pelamar.
+                </p>
               </div>
             </AnimateOnScroll>
           </div>
