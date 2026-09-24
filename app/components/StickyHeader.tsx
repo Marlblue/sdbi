@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Navbar from './Navbar';
 import MarqueeBar from './MarqueeBar';
 
@@ -12,6 +13,20 @@ export default function StickyHeader() {
   const [headerHeight, setHeaderHeight] = useState(0);
   const headerRef = useRef<HTMLDivElement>(null);
   const headerHeightRef = useRef(0);
+
+  // Marquee dihentikan dan disembunyikan selama menu HP terbuka. Menu layar
+  // penuh semestinya menutupinya, tapi di sebagian browser HP elemen yang
+  // sedang dianimasikan transform tetap tergambar di atas lapisan lain, dan
+  // pengunjung melihat marquee berjalan di atas menu.
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Navbar menutup menunya sendiri saat halaman berganti tanpa lewat
+  // onOpenChange, jadi keadaan di sini ikut direset dengan pola yang sama.
+  const pathname = usePathname();
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+  }
 
   // Header is fixed (out of document flow), so reserve its height with a
   // spacer to keep the page content from rendering underneath it.
@@ -38,7 +53,10 @@ export default function StickyHeader() {
     const target = document.getElementById(id);
     if (!target) return;
     const top = target.getBoundingClientRect().top + window.scrollY - headerHeightRef.current;
-    window.scrollTo({ top: Math.max(top, 0), behavior });
+    // An explicit behavior here overrides the CSS reduced-motion reset in
+    // globals.css, so the preference has to be honoured again in JS.
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: Math.max(top, 0), behavior: reduceMotion ? 'auto' : behavior });
   }, []);
 
   // Intercept clicks on any #hash link across the site (including "/#id"
@@ -69,6 +87,10 @@ export default function StickyHeader() {
       // navigation instead: the destination page's own mount effect
       // below picks up the clean hash and applies the header offset.
       if (window.location.pathname !== '/') {
+        // Menu Navbar (data-navbar) menangani sendiri perpindahan ini lewat
+        // router, tanpa muat ulang penuh: lebih cepat, marquee tidak mulai
+        // ulang, dan di HP animasi garisnya tidak terpotong.
+        if (anchor.hasAttribute('data-navbar')) return;
         e.preventDefault();
         // Navigasi biasa memang yang dituju di sini, jadi saran lint untuk
         // memakai router.push() justru mengembalikan bug hash ganda yang
@@ -93,8 +115,8 @@ export default function StickyHeader() {
   return (
     <>
       <div ref={headerRef} className="fixed top-0 left-0 right-0 z-[100] flex flex-col">
-        <MarqueeBar className="order-1" />
-        <Navbar className="order-2" />
+        <MarqueeBar className="order-1" paused={menuOpen} />
+        <Navbar className="order-2" onOpenChange={setMenuOpen} />
       </div>
       {/* The spacer's height is only known after the effect above measures the
           header, and starting at 0 pushed the whole page up on first paint and

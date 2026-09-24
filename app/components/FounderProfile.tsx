@@ -23,7 +23,7 @@ export default function FounderProfile() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid md:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Left - Photo (no card, directly on background) */}
-          <AnimateOnScroll animation="slide-in-left" duration={800} className="md:col-span-5">
+          <AnimateOnScroll className="md:col-span-5">
             <Image
               src="/images-founder-profile/coach-yoso-lukito.webp"
               alt="Coach Yoso Lukito - Founder & CEO SDBI"
@@ -35,7 +35,7 @@ export default function FounderProfile() {
           </AnimateOnScroll>
 
           {/* Middle - Profile Info */}
-          <AnimateOnScroll animation="fade-in-up" delay={150} duration={700} className="md:col-span-5">
+          <AnimateOnScroll delay={150} className="md:col-span-5">
             <span className="inline-block bg-[#FFD54F] text-[#0A1E3F] font-bold text-xs px-3 py-1.5 rounded uppercase tracking-wider mb-2">
               Founder & CEO SDBI
             </span>
@@ -52,9 +52,7 @@ export default function FounderProfile() {
                 <AnimateOnScroll
                   key={index}
                   as="li"
-                  animation="fade-in-up"
                   delay={200 + index * 80}
-                  duration={500}
                   className="flex items-start gap-3"
                 >
                   <svg className="w-5 h-5 text-[#0A1E3F] mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -78,7 +76,7 @@ export default function FounderProfile() {
           </AnimateOnScroll>
 
           {/* Right - Stats (vertical stack) */}
-          <AnimateOnScroll animation="slide-in-right" delay={300} duration={700} className="md:col-span-2">
+          <AnimateOnScroll delay={300} className="md:col-span-2">
             <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-gray-100 flex flex-row justify-between gap-2 md:flex-col md:justify-start md:gap-6">
               {stats.map((stat, index) => (
                 <div key={index} className="text-center flex-1 md:flex-auto">

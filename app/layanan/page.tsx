@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import StickyHeader from "../components/StickyHeader";
 import Services from "../components/Services";
 import CTAForm from "../components/CTAForm";
 import Footer from "../components/Footer";
@@ -30,7 +29,6 @@ export const metadata: Metadata = {
 export default function LayananPage() {
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         {/* Hero */}
         <div className="bg-[#0A1E3F] pt-16 pb-20 md:pt-20 md:pb-24">
@@ -43,7 +41,7 @@ export default function LayananPage() {
               <span className="text-white font-medium">Layanan</span>
             </nav>
 
-            <AnimateOnScroll animation="fade-in-up" duration={700} className="text-center">
+            <AnimateOnScroll className="text-center">
               <h1 className="text-3xl md:text-5xl font-bold text-white mb-4">
                 Layanan <span className="text-[#F5821F]">Kami</span>
               </h1>

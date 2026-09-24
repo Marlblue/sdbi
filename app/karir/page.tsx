@@ -1,16 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import LatarHero from "./LatarHero";
-import { EMAIL_RESMI, jalurKarir, yangDidapat, ciriPenipuan } from "./isi";
+import { jalurKarir, yangDidapat } from "./isi";
 import { lowonganTerbuka } from "../lib/lowongan";
 import { formatTanggalPanjang } from "../lib/tanggal";
 
 const JUDUL = "Karir | Sekolah Digital Bisnis Indonesia (SDBI)";
 const DESKRIPSI =
-  "Program karir dan lowongan kerja di Sekolah Digital Bisnis Indonesia (SDBI), lengkap dengan kanal rekrutmen resmi dan cara mengenali penipuan yang mengatasnamakan SDBI.";
+  "Program karir dan lowongan kerja di Sekolah Digital Bisnis Indonesia (SDBI), beserta peringatan penipuan rekrutmen yang mengatasnamakan SDBI.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/karir" },
@@ -31,7 +30,6 @@ export default function KarirPage() {
 
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         {/* Hero */}
         <div className="relative isolate bg-[#0A1E3F] pt-14 pb-16 md:pt-16 md:pb-20">
@@ -45,7 +43,7 @@ export default function KarirPage() {
               <span className="text-white font-medium">Karir</span>
             </nav>
 
-            <AnimateOnScroll animation="fade-in-up" duration={700} className="max-w-2xl">
+            <AnimateOnScroll className="max-w-2xl">
               <h1 className="text-3xl md:text-5xl font-bold text-white mb-4">
                 Karir di <span className="text-[#F5821F]">SDBI</span>
               </h1>
@@ -60,7 +58,7 @@ export default function KarirPage() {
         {/* Program karir */}
         <section className="py-14 md:py-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <AnimateOnScroll animation="fade-in-up" duration={600} className="mb-8">
+            <AnimateOnScroll className="mb-8">
               <h2 className="text-2xl md:text-3xl font-bold text-[#0A1E3F]">Program Karir</h2>
             </AnimateOnScroll>
 
@@ -68,9 +66,7 @@ export default function KarirPage() {
               {jalurKarir.map((jalur, index) => (
                 <AnimateOnScroll
                   key={jalur.nama}
-                  animation="fade-in-up"
                   delay={index * 120}
-                  duration={600}
                   className="h-full"
                 >
                   <div className="h-full bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow duration-300 p-6">
@@ -82,7 +78,7 @@ export default function KarirPage() {
               ))}
             </div>
 
-            <AnimateOnScroll animation="fade-in-up" delay={200} duration={600}>
+            <AnimateOnScroll delay={200}>
               <div className="relative isolate overflow-hidden mt-6 bg-[#0A1E3F] rounded-2xl p-8 md:p-10">
                 <LatarHero />
                 <div className="relative">
@@ -109,7 +105,7 @@ export default function KarirPage() {
           className="py-14 md:py-20 bg-gray-50 scroll-mt-[100px] md:scroll-mt-[120px] lg:scroll-mt-[132px]"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <AnimateOnScroll animation="fade-in-up" duration={600} className="mb-8">
+            <AnimateOnScroll className="mb-8">
               <h2 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-2">
                 Lowongan Terbuka
               </h2>
@@ -119,20 +115,10 @@ export default function KarirPage() {
             </AnimateOnScroll>
 
             {lowongan.length === 0 ? (
-              <AnimateOnScroll animation="fade-in-up" duration={600}>
+              <AnimateOnScroll>
                 <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 md:p-10 text-center">
-                  <p className="text-[#0A1E3F] font-semibold mb-2">
+                  <p className="text-[#0A1E3F] font-semibold">
                     Belum ada lowongan yang dibuka saat ini.
-                  </p>
-                  <p className="text-[#6B7280] text-sm leading-relaxed max-w-lg mx-auto">
-                    Kirim lamaran terbuka ke{" "}
-                    <a
-                      href={`mailto:${EMAIL_RESMI}`}
-                      className="text-[#F5821F] font-semibold hover:underline"
-                    >
-                      {EMAIL_RESMI}
-                    </a>
-                    , kami hubungi begitu ada posisi yang cocok.
                   </p>
                 </div>
               </AnimateOnScroll>
@@ -141,9 +127,7 @@ export default function KarirPage() {
                 {lowongan.map((item, index) => (
                   <AnimateOnScroll
                     key={item.slug}
-                    animation="fade-in-up"
                     delay={index * 100}
-                    duration={600}
                     className="h-full"
                   >
                     {/* Seluruh kartu jadi satu tautan, bukan kartu berisi tombol:
@@ -187,50 +171,18 @@ export default function KarirPage() {
           className="py-14 md:py-20 scroll-mt-[100px] md:scroll-mt-[120px] lg:scroll-mt-[132px]"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <AnimateOnScroll animation="fade-in-up" duration={600}>
+            <AnimateOnScroll>
               <div className="rounded-2xl border-2 border-[#F5821F]/30 bg-[#FFF7ED] p-6 md:p-10">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#F5821F] mb-3">
-                      Peringatan Resmi
-                    </p>
-                    <h2 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">
-                      Waspada Penipuan Rekrutmen
-                    </h2>
-                    <p className="text-[#0A1E3F] font-bold text-base leading-relaxed mb-4">
-                      Rekrutmen SDBI tidak dipungut biaya sepeser pun, dan kami tidak bekerja sama
-                      dengan agen mana pun yang meminta pembayaran dari pelamar.
-                    </p>
-                    <p className="text-[#4B5563] text-sm leading-relaxed">
-                      Hanya dua kanal yang resmi: halaman ini, dan email{" "}
-                      <a
-                        href={`mailto:${EMAIL_RESMI}`}
-                        className="text-[#F5821F] font-semibold hover:underline"
-                      >
-                        {EMAIL_RESMI}
-                      </a>
-                      . Lamaran hanya diterima lewat formulir pada halaman lowongannya. Ragu dengan
-                      sebuah tawaran? Tanyakan ke alamat itu sebelum mengirim apa pun.
-                    </p>
-                  </div>
-
-                  <div className="bg-white rounded-2xl border border-[#F5821F]/20 p-6">
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-[#0A1E3F] mb-4">
-                      Tanda lowongan palsu
-                    </h3>
-                    <ul className="space-y-3">
-                      {ciriPenipuan.map((ciri) => (
-                        <li
-                          key={ciri}
-                          className="flex gap-3 text-[#4B5563] text-sm leading-relaxed"
-                        >
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5821F]" />
-                          <span>{ciri}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#F5821F] mb-3">
+                  Peringatan Resmi
+                </p>
+                <h2 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">
+                  Waspada Penipuan Rekrutmen
+                </h2>
+                <p className="text-[#0A1E3F] font-bold text-base leading-relaxed">
+                  Rekrutmen SDBI tidak dipungut biaya sepeser pun, dan kami tidak bekerja sama
+                  dengan agen mana pun yang meminta pembayaran dari pelamar.
+                </p>
               </div>
             </AnimateOnScroll>
           </div>

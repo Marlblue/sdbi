@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { PortableText, type PortableTextComponents } from "@portabletext/react";
 import { getArticleSlugs, getArticleBySlug, formatTanggal, formatWaktuRelatif, getRelatedArticles, type ArticleFaq } from "../lib/articles";
-import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import TanggalArtikel from "../components/TanggalArtikel";
 import { whatsappHref } from "../lib/support";
@@ -119,7 +118,6 @@ export default async function ArticlePage({
 
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         {/* Hero */}
         <div className="bg-[#0A1E3F] pt-10 pb-8 md:pt-14 md:pb-10">

@@ -50,75 +50,15 @@ export interface Lowongan {
 }
 
 /**
- * PERHATIAN: tiga entri di bawah masih CONTOH, bukan lowongan yang benar-benar
- * dibuka. Ganti atau kosongkan sebelum halaman /karir diumumkan, karena
- * lowongan fiktif di situs resmi akan tetap dilamar orang sungguhan.
+ * Sengaja kosong: saat ini belum ada lowongan yang dibuka. Halaman /karir
+ * sudah punya tampilan "Belum ada lowongan", dan /karir/<slug> jatuh ke 404.
+ *
+ * Tiga entri contoh yang dulu ada di sini dihapus karena halaman /karir
+ * sekarang tautannya ada di navbar, dan lowongan fiktif di situs resmi akan
+ * tetap dilamar orang sungguhan. Contoh bentuk entrinya bisa dilihat di
+ * riwayat git berkas ini.
  */
-export const lowongan: Lowongan[] = [
-  {
-    slug: "digital-marketing-specialist",
-    posisi: "Digital Marketing Specialist",
-    divisi: "Pemasaran",
-    tipe: "Penuh Waktu",
-    lokasi: "Jakarta Timur (WFO)",
-    diposting: "2026-09-15",
-    batasLamaran: "2026-10-31",
-    ringkasan:
-      "Menjalankan kampanye digital SDBI dan klien: perencanaan, eksekusi iklan, sampai pelaporan hasilnya.",
-    tanggungJawab: [
-      "Menyusun dan menjalankan kampanye Meta Ads dan Google Ads untuk SDBI serta klien korporat.",
-      "Mengelola kalender konten dan funnel penjualan e-course maupun bootcamp.",
-      "Membaca data kampanye dan menyampaikan rekomendasi perbaikan setiap bulan.",
-    ],
-    kualifikasi: [
-      "Pengalaman minimal 1 tahun mengelola iklan berbayar, dibuktikan dengan portofolio kampanye.",
-      "Terbiasa dengan Meta Ads Manager, Google Ads, dan Google Analytics.",
-      "Nyaman bekerja dengan angka: CPA, ROAS, dan konversi bukan istilah asing.",
-    ],
-  },
-  {
-    slug: "content-creator-video-editor",
-    posisi: "Content Creator & Video Editor",
-    divisi: "Konten",
-    tipe: "Penuh Waktu",
-    lokasi: "Jakarta Timur (WFO)",
-    diposting: "2026-09-18",
-    batasLamaran: "2026-10-17",
-    ringkasan:
-      "Memproduksi konten harian SDBI, dari ide, pengambilan gambar, sampai editing untuk Instagram, TikTok, dan YouTube.",
-    tanggungJawab: [
-      "Menyiapkan ide dan naskah konten pendek bersama tim pemasaran.",
-      "Mengambil gambar kegiatan kelas, bootcamp, dan sesi mentoring.",
-      "Mengedit video pendek dan panjang, termasuk subtitle dan thumbnail.",
-    ],
-    kualifikasi: [
-      "Menguasai Adobe Premiere Pro atau CapCut, plus dasar Canva atau Photoshop.",
-      "Punya portofolio konten yang pernah tayang di media sosial.",
-      "Peka pada tren konten bisnis dan digital marketing.",
-    ],
-  },
-  {
-    slug: "magang-admin-bootcamp",
-    posisi: "Magang Admin Bootcamp",
-    divisi: "Operasional",
-    tipe: "Magang",
-    lokasi: "Jakarta Timur (hybrid)",
-    diposting: "2026-09-22",
-    batasLamaran: "2026-10-10",
-    ringkasan:
-      "Membantu operasional bootcamp: pendataan peserta, penyiapan tiket dan sertifikat, serta pendampingan saat acara berlangsung.",
-    tanggungJawab: [
-      "Merapikan data pendaftar bootcamp dan memastikan status pembayarannya terisi.",
-      "Membantu pengiriman tiket dan sertifikat peserta.",
-      "Bertugas di meja registrasi saat hari pelaksanaan bootcamp.",
-    ],
-    kualifikasi: [
-      "Mahasiswa tingkat akhir atau fresh graduate, semua jurusan.",
-      "Teliti pada data dan terbiasa dengan Google Sheets.",
-      "Bersedia bertugas pada akhir pekan saat ada bootcamp.",
-    ],
-  },
-];
+export const lowongan: Lowongan[] = [];
 
 /**
  * Apakah posisi ini masih menerima lamaran hari ini.

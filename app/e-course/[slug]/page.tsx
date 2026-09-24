@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import StickyHeader from "../../components/StickyHeader";
 import Footer from "../../components/Footer";
 import AnimateOnScroll from "../../components/AnimateOnScroll";
 import BuyCourseButton from "../../components/BuyCourseButton";
@@ -103,7 +102,6 @@ export default async function CourseDetailPage({
 
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         {/* Breadcrumb */}
         <div className="bg-[#0A1E3F] pt-10 pb-8 md:pt-12 md:pb-10">
@@ -419,7 +417,7 @@ export default async function CourseDetailPage({
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {course.testimonials.map((testimonial, i) => (
-                <AnimateOnScroll key={i} animation="fade-in-up" delay={i * 100} duration={600}>
+                <AnimateOnScroll key={i} delay={i * 100}>
                   <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm h-full flex flex-col">
                     <div className="flex gap-1 text-[#F5821F] mb-4">
                       {Array.from({ length: 5 }).map((_, j) => (

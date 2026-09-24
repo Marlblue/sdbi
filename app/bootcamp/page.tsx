@@ -1,7 +1,6 @@
 import Image from 'next/image';
 import type { Metadata } from 'next';
 import { Montserrat } from 'next/font/google';
-import StickyHeader from '../components/StickyHeader';
 import Footer from '../components/Footer';
 import BootcampForm from '../components/BootcampForm';
 import BootcampClosedNotice from '../components/BootcampClosedNotice';
@@ -77,7 +76,6 @@ export default function BootcampPage() {
 
   return (
     <>
-      <StickyHeader />
       {/* Loaded here rather than in the root layout on purpose: this icon font
           is used by the two bootcamp pages and nowhere else, so hoisting it
           would add a stylesheet request to all ~140 other routes. React lifts

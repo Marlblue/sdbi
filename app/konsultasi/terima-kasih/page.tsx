@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
 import { KONSULTASI_COOKIE } from '../../lib/konsultasi';
 
@@ -29,7 +28,6 @@ export default async function KonsultasiTerimaKasihPage() {
 
   return (
     <>
-      <StickyHeader />
       {/* Animasi centangnya ditulis sebagai CSS, bukan dipasang lewat React:
           halaman ini server component, dan menjadikannya client component demi
           satu animasi berarti mengirim JavaScript ke browser untuk sesuatu yang

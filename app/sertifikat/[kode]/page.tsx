@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Montserrat } from 'next/font/google';
 import QRCode from 'qrcode';
-import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
 import BootcampCertificate from '../../components/BootcampCertificate';
@@ -63,7 +62,6 @@ export default async function SertifikatPage({
   return (
     <>
       <div className="print:hidden">
-        <StickyHeader />
       </div>
       {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display */}
       <link

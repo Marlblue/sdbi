@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import StickyHeader from "../components/StickyHeader";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import CourseCatalog from "../components/CourseCatalog";
@@ -33,7 +32,6 @@ export default function ECoursePage() {
 
   return (
     <>
-      <StickyHeader />
       <main className="bg-white">
         {/* Hero */}
         <div className="bg-[#0A1E3F] pt-16 pb-20 md:pt-20 md:pb-24">
@@ -46,7 +44,7 @@ export default function ECoursePage() {
               <span className="text-white font-medium">E-Course</span>
             </nav>
 
-            <AnimateOnScroll animation="fade-in-up" duration={700} className="text-center">
+            <AnimateOnScroll className="text-center">
               <span className="inline-block px-4 py-1 rounded-full bg-[#F5821F]/15 text-[#F5821F] text-xs font-semibold mb-5">
                 Katalog E-Course 2026
               </span>

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import StickyHeader from '../../components/StickyHeader';
 import Footer from '../../components/Footer';
 import { getOrderByAccessToken } from '../../lib/orders';
 import { halamanDibatasi } from '../../lib/pageRateLimit';
@@ -28,7 +27,6 @@ const WHATSAPP_SUPPORT_HREF = whatsappHref(
 function TerlaluBanyak() {
   return (
     <>
-      <StickyHeader />
       <main className="bg-white min-h-[70vh]">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-40 pb-24 text-center">
           <h1 className="text-2xl md:text-3xl font-bold text-[#0A1E3F] mb-4">
@@ -91,7 +89,6 @@ export default async function AksesPage({
 
   return (
     <>
-      <StickyHeader />
       <main className="bg-white min-h-[70vh]">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-40 pb-24 text-center">
           {course && folderDrive ? (

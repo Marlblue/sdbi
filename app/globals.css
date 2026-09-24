@@ -141,87 +141,9 @@ html {
   padding: 0.5rem 0.75rem;
 }
 
-/* Custom animations */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-30px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(30px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes float {
-
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
-  }
-
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
+/* Custom animations. Scroll reveals live in AnimateOnScroll and the hero and
+   marquees keep their own keyframes; the fade/slide/scale/float/stagger
+   utilities that used to sit here had no users left and were removed. */
 @keyframes ctaPulse {
 
   0%,
@@ -234,85 +156,38 @@ html {
   }
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.6s ease-out forwards;
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.5s ease-out forwards;
-}
-
-.animate-slide-in-left {
-  animation: slideInLeft 0.6s ease-out forwards;
-}
-
-.animate-slide-in-right {
-  animation: slideInRight 0.6s ease-out forwards;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.5s ease-out forwards;
-}
-
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
+/* Three beats, not infinite: a button that never stops pulsing stops being
+   noticed and just reads as fidgety. It ends at scale(1), so it simply
+   settles. */
 .animate-cta-pulse {
-  animation: ctaPulse 2s ease-in-out infinite;
+  animation: ctaPulse 2s ease-in-out 3;
 }
 
 .animate-cta-pulse:hover {
   animation-play-state: paused;
 }
 
-.animate-marquee {
-  animation: marquee 30s linear infinite;
-}
+/* Visitors who turned animations off at the OS level get a still page:
+   marquees stand still, the hero appears without its entrance, pulses and
+   hover easing are instant. Spinners are exempt because they are the only
+   sign a form is still sending. The near-zero duration (rather than
+   animation: none) lets animations with fill-mode forwards, like the hero's
+   reveal, still land on their visible end state. */
+@media (prefers-reduced-motion: reduce) {
 
-/* Stagger children animations */
-.stagger-children>*:nth-child(1) {
-  animation-delay: 0.1s;
-}
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
 
-.stagger-children>*:nth-child(2) {
-  animation-delay: 0.2s;
-}
-
-.stagger-children>*:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-.stagger-children>*:nth-child(4) {
-  animation-delay: 0.4s;
-}
-
-.stagger-children>*:nth-child(5) {
-  animation-delay: 0.5s;
-}
-
-.stagger-children>*:nth-child(6) {
-  animation-delay: 0.6s;
-}
-
-.stagger-children>*:nth-child(7) {
-  animation-delay: 0.7s;
-}
-
-.stagger-children>*:nth-child(8) {
-  animation-delay: 0.8s;
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 /* FAQ accordion */
