@@ -2,11 +2,14 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState, useEffect, useRef, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { lockPageScroll } from '../lib/scrollLock';
 import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
+
+// Cukup lama untuk terlihat, cukup pendek supaya tidak terasa menunggu.
+const MOBILE_NAV_FILL_MS = 300;
 
 interface NavbarProps {
   className?: string;
@@ -25,6 +28,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
     { label: 'E-Course', href: '/e-course' },
     { label: 'Portofolio', href: '/profil-yoso-lukito' },
     { label: 'Artikel', href: '/blog' },
+    { label: 'Karir', href: '/karir' },
     { label: 'Hubungi Kami', href: '/hubungi' },
   ];
 
@@ -34,6 +38,77 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
   };
 
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Menu mobile yang sedang "berangkat": garis putus-putusnya diisi oranye
+  // dulu, baru pindah halaman, supaya ketukannya terasa diterima. Tanpa jeda
+  // ini menu langsung hilang dan pengunjung tidak sempat melihat pilihannya.
+  //
+  // Durasinya tidak mengikuti lama halaman dimuat: halaman di menu sudah
+  // di-prefetch, jadi pindahnya hampir seketika dan garisnya tidak akan
+  // sempat terlihat. Yang disamakan adalah akhirnya: menu dibiarkan terbuka
+  // dengan garis penuh sampai halaman baru tampil, jadi di koneksi lambat
+  // pengunjung tidak melihat halaman lama setelah menu tertutup.
+  const [leavingHref, setLeavingHref] = useState<string | null>(null);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+
+  // Header bertahan antar-navigasi (dipasang sekali di layout lewat
+  // HeaderSitus), jadi menu HP tidak hilang sendiri saat pindah halaman:
+  // di sinilah ia ditutup, tepat ketika halaman baru tampil. Dibandingkan saat
+  // render, bukan lewat efek, supaya tidak ada satu frame halaman baru yang
+  // masih tertutup menu.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMobileOpen(false);
+    setLeavingHref(null);
+  }
+
+  // Menu desktop: satu-satunya yang perlu diurus adalah tautan ber-hash
+  // (Beranda) yang diklik dari halaman lain. StickyHeader melepaskannya
+  // (data-navbar), dan di sini diganti navigasi biasa ke "/" tanpa hash, sama
+  // seperti menu HP, supaya tidak memuat ulang seluruh halaman. Link tanpa
+  // hash dibiarkan ditangani Next seperti biasa.
+  const handleDesktopNav = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!href.includes('#')) return;
+    e.preventDefault();
+    router.push(href.split('#')[0] || '/');
+  };
+
+  const handleMobileNav = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
+    // Tautan hash yang bagiannya ada di halaman ini (Beranda saat sedang di
+    // beranda) sudah digulir StickyHeader di fase capture, ditandai lewat
+    // defaultPrevented. Klik dengan tombol pengubah dibiarkan
+    // membuka tab baru seperti biasa, dan menu halaman yang sedang dibuka
+    // tidak perlu animasi karena garisnya memang sudah terisi.
+    if (
+      e.defaultPrevented ||
+      e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ||
+      isActive(href)
+    ) {
+      toggleMobile(false);
+      return;
+    }
+
+    e.preventDefault();
+    if (leavingHref) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setLeavingHref(href);
+    // Menu tidak ditutup di sini, tapi saat pathname berubah (lihat di atas),
+    // supaya menu bertahan sampai halaman baru benar-benar tampil.
+    //
+    // Hash dibuang dari tujuan: router.push dengan hash lintas halaman
+    // menghasilkan hash ganda (lihat StickyHeader). Satu-satunya menu ber-hash
+    // adalah Beranda, dan bagiannya memang di paling atas halaman, jadi
+    // mendarat di atas "/" sudah tepat.
+    const tujuan = href.split('#')[0] || '/';
+    leaveTimer.current = setTimeout(() => {
+      router.push(tujuan);
+    }, reduceMotion ? 0 : MOBILE_NAV_FILL_MS);
+  };
 
   /**
    * Whether a menu item points at the page currently open, so its underline
@@ -127,19 +202,25 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
             </Link>
           </div>
 
-          {/* Menu Desktop & CTA */}
-          <div className="hidden lg:flex items-center">
+          {/* Menu Desktop & CTA. Mulai xl, bukan lg: tujuh menu plus logo dan
+              tombol tidak muat di 1024px tanpa label patah jadi dua baris.
+              Merapatkan jaraknya sempat dicoba, tapi hasilnya sesak; di bawah
+              1280px (iPad landscape, jendela kecil) hamburger lebih rapi.
+              Laptop umumnya 1366px ke atas, jadi tetap dapat menu penuh. */}
+          <div className="hidden xl:flex items-center">
             <div className="flex items-center space-x-6">
               {menuItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={isActive(item.href) ? 'page' : undefined}
-                  className={`nav-link transition-colors font-medium text-sm hover:text-[#0A1E3F] ${
+                  className={`nav-link whitespace-nowrap transition-colors font-medium text-sm hover:text-[#0A1E3F] ${
                     isActive(item.href)
                       ? 'nav-link-active text-[#0A1E3F]'
                       : 'text-gray-700'
                   }`}
+                  data-navbar
+                  onClick={(e) => handleDesktopNav(e, item.href)}
                 >
                   {item.label}
                 </Link>
@@ -160,7 +241,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
           {/* Mobile/tablet hamburger */}
           <button
             ref={hamburgerRef}
-            className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+            className="xl:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
             onClick={() => toggleMobile(!mobileOpen)}
             aria-label="Toggle menu"
             aria-expanded={mobileOpen}
@@ -185,7 +266,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
             click, so this never runs during SSR or the hydration pass, which
             is the only thing createPortal needs protecting from. */}
         {mobileOpen && createPortal(
-          <div className="lg:hidden fixed inset-0 z-[9999] bg-white overscroll-contain">
+          <div className="xl:hidden fixed inset-0 z-[9999] bg-white overscroll-contain">
             <button
               className="fixed p-2 rounded-lg hover:bg-gray-100 transition-colors"
               style={{ top: closeBtnPos.top, right: closeBtnPos.right }}
@@ -198,22 +279,40 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
               </svg>
             </button>
             {/* overscroll-contain: kalau daftar menu mentok di ujung (layar
-                pendek/landscape), gulirannya tidak merambat ke halaman. */}
-            <div className="flex flex-col h-full px-6 pt-28 pb-10 overflow-y-auto overscroll-contain">
-              <div className="flex-1 flex flex-col gap-10">
+                pendek/landscape), gulirannya tidak merambat ke halaman.
+                Jarak antar-menu mengikuti tinggi layar (dvh) alih-alih tetap
+                40px: dengan tujuh menu, jarak tetap membuat menu lebih tinggi
+                dari layar kebanyakan HP dan harus digulir. Batas bawah 12px
+                menjaga tiap menu tetap mudah diketuk di HP yang pendek. */}
+            <div className="flex flex-col h-full px-6 pt-28 pb-6 overflow-y-auto overscroll-contain">
+              <div className="flex-1 flex flex-col gap-[clamp(0.75rem,2.5dvh,2.5rem)]">
                 {menuItems.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
                     aria-current={isActive(item.href) ? 'page' : undefined}
-                    className={`inline-block w-fit pb-1.5 text-2xl font-bold border-b-2 transition-colors hover:text-[#F5821F] hover:border-[#F5821F] ${
-                      isActive(item.href)
+                    className={`relative inline-block w-fit pb-1.5 text-xl font-bold border-b-2 transition-colors hover:text-[#F5821F] hover:border-[#F5821F] ${
+                      // Selama menu lain sedang terisi, penanda halaman saat
+                      // ini dilepas: kalau tidak, dua menu tampak terpilih
+                      // sampai halaman tujuan selesai dimuat.
+                      isActive(item.href) && !leavingHref
                         ? 'text-[#F5821F] border-solid border-[#F5821F]'
-                        : 'text-[#0A1E3F] border-dashed border-gray-300'
+                        : leavingHref === item.href
+                          ? 'text-[#F5821F] border-dashed border-gray-300'
+                          : 'text-[#0A1E3F] border-dashed border-gray-300'
                     }`}
-                    onClick={() => toggleMobile(false)}
+                    data-navbar
+                    onClick={(e) => handleMobileNav(e, item.href)}
                   >
                     {item.label}
+                    {/* Garis pengisi, ditumpuk tepat di atas border putus-putus
+                        (-bottom-0.5 = setebal border-b-2) dan tumbuh dari kiri. */}
+                    <span
+                      aria-hidden
+                      className={`absolute left-0 -bottom-0.5 h-0.5 bg-[#F5821F] transition-[width] duration-300 ease-out ${
+                        leavingHref === item.href ? 'w-full' : 'w-0'
+                      }`}
+                    />
                   </Link>
                 ))}
               </div>
