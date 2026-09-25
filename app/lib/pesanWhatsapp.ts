@@ -9,7 +9,7 @@ import { whatsappHref } from './support.ts';
  * berbeda, dan sekaligus memberi tahu admin dari tombol mana calon klien
  * datang, bahkan tanpa membuka laporan iklan.
  *
- * Kuncinya sama dengan nilai `data-wa` di tombolnya (lihat klikWhatsapp.ts).
+ * Kuncinya menamai letak tombolnya di situs.
  * Kalau mengubah teks di sini, jaga supaya tetap unik: test memeriksanya.
  */
 export const PESAN_WHATSAPP = {
@@ -79,6 +79,18 @@ export function pesanIsiArtikel(judul: string): string {
  * belum membawa pesan sendiri. Pesan yang sudah ditulis penulis artikel tidak
  * ditimpa. Tautan selain WhatsApp dikembalikan apa adanya.
  */
+/** Tautan yang membuka WhatsApp, termasuk bentuk lama yang mungkin ditempel tim. */
+export function adalahTautanWhatsapp(href: string): boolean {
+  try {
+    const url = new URL(href);
+    if (url.protocol === 'whatsapp:') return true;
+    const host = url.hostname.replace(/^www\./, '');
+    return host === 'wa.me' || host === 'api.whatsapp.com' || host === 'wa.link';
+  } catch {
+    return false;
+  }
+}
+
 export function tambahPesanKeTautanWhatsapp(href: string, pesan: string): string {
   let url: URL;
   try {

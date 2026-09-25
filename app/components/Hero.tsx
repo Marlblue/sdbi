@@ -182,7 +182,6 @@ export default function Hero() {
             >
               <Link
                 href={hrefWhatsappTombol('hero')}
-                data-wa="hero"
                 target="_blank"
                 rel="noopener noreferrer"
                 // flex-1 + a shared basis makes both buttons the same width:

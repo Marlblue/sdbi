@@ -190,7 +190,6 @@ export default async function BootcampKonfirmasiPage() {
           <div className="w-full flex flex-col gap-4">
             <a
               href={waHref}
-              data-wa="bootcamp_konfirmasi"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full bg-[#ffdeae] text-[#01072b] text-base leading-6 font-semibold py-4 rounded-lg flex items-center justify-center gap-2 hover:bg-[#feba42] transition-colors duration-200"
