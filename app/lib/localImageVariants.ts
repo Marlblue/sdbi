@@ -171,7 +171,7 @@ export const localImageVersions: Record<string, string> = {
   "/hero-images/hero-slide-2.webp": "5bfedd18",
   "/hero-images/hero-slide-3.webp": "3ce0fed4",
   "/hero-images/hero-slide-4.webp": "d4f62f81",
-  "/images-founder-profile/coach-yoso-lukito.webp": "83a81355",
+  "/images-founder-profile/coach-yoso-lukito.webp": "69262a88",
   "/images-gallery/Website-SDBI-2.webp": "e0535c0c",
   "/images-gallery/Website-SDBI-3.webp": "081a8984",
   "/images-gallery/Website-SDBI-4.webp": "6d3e6239",
