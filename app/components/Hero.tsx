@@ -5,6 +5,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Counter from './Counter';
 import HeroImageSlider from './HeroImageSlider';
 import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
+import { localImageVersions } from '../lib/localImageVariants';
+
+// Latar ini dipanggil langsung lewat CSS, jadi tidak melewati image loader yang
+// biasanya menempelkan ?v=. Semua gambar di-cache immutable setahun, dan tanpa
+// penanda versi pengunjung lama tidak pernah melihat latar yang diganti.
+const LATAR_HERO = `/bg-hero/background-hero.webp?v=${localImageVersions['/bg-hero/background-hero.webp'] ?? ''}`;
 
 export default function Hero() {
   const [sparkInView, setSparkInView] = useState(false);
@@ -59,7 +65,7 @@ export default function Hero() {
       id="beranda"
       className="relative pt-[30px] md:pt-[50px] pb-12 md:pb-20 overflow-hidden"
       style={{
-        backgroundImage: `url('/bg-hero/background-hero.webp')`,
+        backgroundImage: `url('${LATAR_HERO}')`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
@@ -72,7 +78,7 @@ export default function Hero() {
       <link
         rel="preload"
         as="image"
-        href="/bg-hero/background-hero.webp"
+        href={LATAR_HERO}
         fetchPriority="high"
       />
 

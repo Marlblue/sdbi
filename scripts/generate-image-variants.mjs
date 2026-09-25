@@ -82,6 +82,39 @@ function toVariantPath(publicPath, width) {
   return `/_img/w${width}${publicPath.replace(/\.(webp|png|jpe?g)$/i, '.webp')}`;
 }
 
+/**
+ * Deletes every variant with no source left in public/, then any directory
+ * that leaves empty. Matched without the extension because a .png source
+ * produces a .webp variant.
+ */
+async function removeOrphans(publicPaths) {
+  const stem = (p) => p.replace(/\.(webp|png|jpe?g)$/i, '');
+  const live = new Set([...publicPaths].map(stem));
+  let removed = 0;
+
+  async function sweep(dir) {
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await sweep(fullPath);
+        if ((await fs.readdir(fullPath)).length === 0) await fs.rmdir(fullPath);
+        continue;
+      }
+      // "_img/w640/hero-images/x.webp" -> "/hero-images/x"
+      const rel = path.relative(OUT_DIR, fullPath).split(path.sep).slice(1).join('/');
+      if (!live.has(stem('/' + rel))) {
+        await fs.unlink(fullPath);
+        removed++;
+      }
+    }
+  }
+
+  await sweep(OUT_DIR).catch((err) => {
+    if (err.code !== 'ENOENT') throw err;
+  });
+  return removed;
+}
+
 async function main() {
   const sources = await findSources(PUBLIC_DIR);
   const manifest = {};
@@ -94,6 +127,18 @@ async function main() {
   for (const source of sources) {
     const publicPath = toPublicPath(source);
     const { size } = await fs.stat(source);
+
+    // Hash of the source, not the variants: every variant is derived from it,
+    // and one value per image keeps the manifest small. Taken before the size
+    // and width checks below: an image too small to get variants is still
+    // served immutable for a year, and it was exactly those (the hero and
+    // transformation backgrounds, ~10 KB each) that kept showing the old file
+    // to returning visitors after being replaced.
+    versions[publicPath] = createHash('sha1')
+      .update(await fs.readFile(source))
+      .digest('hex')
+      .slice(0, 8);
+
     if (size < MIN_SOURCE_BYTES) continue;
 
     let metadata;
@@ -139,13 +184,12 @@ async function main() {
     }
 
     manifest[publicPath] = steps[steps.length - 1];
-    // Hash of the source, not the variants: every variant is derived from it,
-    // and one value per image keeps the manifest small.
-    versions[publicPath] = createHash('sha1')
-      .update(await fs.readFile(source))
-      .digest('hex')
-      .slice(0, 8);
   }
+
+  // Variants whose source was deleted or renamed. Nothing else removes them,
+  // so they stay committed and deployed, each one a file on a shared host with
+  // an inode budget.
+  const removed = await removeOrphans(new Set(sources.map(toPublicPath)));
 
   const entries = Object.keys(manifest)
     .sort()
@@ -183,6 +227,7 @@ ${versionEntries}
     `OK ${Object.keys(manifest).length} images, ${written} variants written, ${skipped} up to date`,
   );
   console.log(`  ${mb(bytesBefore)} of originals -> ${mb(bytesAfter)} of variants`);
+  if (removed) console.log(`  ${removed} orphaned variants removed`);
   console.log(`  manifest: ${path.relative(ROOT, MANIFEST)}`);
 }
 

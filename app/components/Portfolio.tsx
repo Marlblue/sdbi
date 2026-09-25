@@ -108,8 +108,12 @@ export default function Portfolio() {
                       <Image
                         src={study.logo}
                         alt={study.result}
-                        width={160}
-                        height={120}
+                        // Ukuran slot terbesar (h-20, w-auto), bukan ukuran logo
+                        // rata-rata: srcset dibuat dari angka ini. Dengan 160 logo
+                        // RS Permata yang 4:1 tampil 310px dari file 384px, buram
+                        // di layar retina.
+                        width={320}
+                        height={80}
                         className="h-20 w-auto object-contain"
                       />
                     </div>
