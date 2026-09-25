@@ -15,6 +15,8 @@
  * gagalnya bisa diuji langsung. Pola yang sama seperti midtransWebhook.ts.
  */
 
+import { oneLine } from './formInput.ts';
+
 /**
  * Nilai `drive_file_id` untuk kegagalan yang penyebabnya justru tidak adanya
  * folder tujuan: order yang slug-nya sudah tidak ada di katalog courses.ts.
@@ -203,4 +205,109 @@ export async function lengkapiPengiriman(
   }
 
   return hasil;
+}
+
+/** Ruas order yang dibaca saat order baru saja lunas. */
+export interface OrderLunas extends OrderUntukPengiriman {
+  customerName: string;
+  customerPhone: string;
+  amount: number;
+}
+
+export interface DepsLunas {
+  buatTokenAkses(): string;
+  /**
+   * true kalau pemanggil INI yang memindahkan order ke lunas. Melempar kalau
+   * penandaannya gagal, dan lemparan itu harus sampai ke pemanggil.
+   */
+  tandaiLunas(orderId: string, accessToken: string): Promise<boolean>;
+  /** Mengambil hak mengirim ulang; false kalau pemanggil lain sedang memegangnya. */
+  klaimPengiriman(orderId: string): Promise<boolean>;
+  kirimWhatsappAdmin(pesan: string): Promise<unknown>;
+  kabarTim(pesan: string): void;
+}
+
+/**
+ * Kabar ke nomor admin. Setiap isian diruntuhkan jadi satu baris karena nama
+ * datang dari formulir checkout, dan satu baris baru di sana cukup untuk
+ * memalsukan blok pesan kedua.
+ */
+export function pesanOrderLunas(order: OrderLunas): string {
+  const f = (nilai: string) => oneLine(nilai) || '-';
+  return (
+    `*Order E-Course Lunas*\n\n` +
+    `Kelas: ${f(order.courseTitle)}\n` +
+    `Pembeli: ${f(order.customerName)}\n` +
+    `Email: ${f(order.customerEmail)}\n` +
+    `WhatsApp: ${f(order.customerPhone)}\n` +
+    `Order ID: ${order.orderId}\n` +
+    `Nominal: Rp ${order.amount.toLocaleString('id-ID')}`
+  );
+}
+
+/**
+ * Versi grup tim dari kabar di atas, tanpa nama, email, dan nomor pembeli
+ * (lihat kepala opsAlert.ts). WhatsApp admin tetap yang memegang detailnya.
+ */
+export function kabarTimOrderLunas(order: OrderLunas): string {
+  return (
+    `Order e-course lunas: ${oneLine(order.courseTitle) || '-'}, ` +
+    `Rp ${order.amount.toLocaleString('id-ID')} (order ${order.orderId}).`
+  );
+}
+
+/**
+ * Menandai order lunas lalu mengirim barangnya.
+ *
+ * Satu-satunya yang boleh melempar di sini adalah penandaan lunas itu sendiri:
+ * selama itu gagal, belum ada yang tercatat, dan pemanggilnya harus membalas
+ * non-2xx supaya Midtrans mengulang. Setelah barisnya lunas, kegagalan
+ * pengiriman dicatat dan diulang cron, bukan dikembalikan ke Midtrans.
+ *
+ * `null` berarti pemanggil lain sudah lebih dulu menandainya lunas, dan
+ * pemanggil itulah yang sedang mengirim. Yang kalah tidak boleh ikut mengabari
+ * atau mengirim, atau webhook dan cron yang datang bersamaan menghasilkan dua
+ * kabar lunas dan dua email akses dengan token berbeda.
+ */
+export async function lunasLaluKirim(
+  order: OrderLunas,
+  deps: DepsPengiriman & DepsLunas
+): Promise<HasilPengiriman | null> {
+  const accessToken = deps.buatTokenAkses();
+  const berpindah = await deps.tandaiLunas(order.orderId, accessToken);
+  if (!berpindah) return null;
+
+  deps
+    .kirimWhatsappAdmin(pesanOrderLunas(order))
+    .catch((err) => console.error(`Gagal mengirim notifikasi Fonnte untuk order ${order.orderId}:`, err));
+  deps.kabarTim(kabarTimOrderLunas(order));
+
+  return lengkapiPengiriman(
+    { ...order, accessToken, accessEmailSentAt: null, driveGrantedAt: null },
+    deps
+  );
+}
+
+/**
+ * Mengulang langkah pengiriman yang belum tercatat, untuk webhook susulan dan
+ * sapuan cron. tandaiLunas() sudah memegang klaim untuk pengiriman pertama;
+ * yang ini harus mengambilnya sendiri supaya dua penyusul tidak mengirim email
+ * akses yang sama pada detik yang sama.
+ *
+ * `null` berarti ada pemanggil lain yang sedang memegang klaimnya. Tidak pernah
+ * melempar: klaim yang gagal dibaca cukup dicoba lagi oleh sapuan berikutnya.
+ */
+export async function susulKiriman(
+  order: OrderUntukPengiriman,
+  deps: DepsPengiriman & Pick<DepsLunas, 'klaimPengiriman'>
+): Promise<HasilPengiriman | null> {
+  let dapat: boolean;
+  try {
+    dapat = await deps.klaimPengiriman(order.orderId);
+  } catch (err) {
+    console.error(`Gagal mengklaim pengiriman order ${order.orderId}:`, err);
+    return null;
+  }
+  if (!dapat) return null;
+  return lengkapiPengiriman(order, deps);
 }
