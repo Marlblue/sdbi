@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  kabarTimOrderLunas,
   lengkapiPengiriman,
+  lunasLaluKirim,
+  pesanOrderLunas,
   SLUG_TIDAK_DIKENAL,
+  susulKiriman,
+  type DepsLunas,
   type DepsPengiriman,
   type LaporanKegagalan,
+  type OrderLunas,
   type OrderUntukPengiriman,
 } from '../app/lib/pengirimanPesanan.ts';
 
@@ -186,5 +192,142 @@ describe('lengkapiPengiriman', () => {
     assert.equal(hasil.email, 'gagal');
     assert.equal(laporan[0].action, 'email');
     assert.ok(!panggilan.some((p) => p.startsWith('email:')));
+  });
+});
+
+function orderLunas(overrides: Partial<OrderLunas> = {}): OrderLunas {
+  return {
+    ...order({ accessToken: null }),
+    customerName: 'Budi',
+    customerPhone: '6281234567890',
+    amount: 150000,
+    ...overrides,
+  };
+}
+
+function depsLunas(overrides: Partial<DepsLunas> = {}) {
+  const dasar = deps();
+  const kabar: string[] = [];
+  const d: DepsPengiriman & DepsLunas = {
+    ...dasar.d,
+    buatTokenAkses: () => 'token-baru',
+    tandaiLunas: async () => true,
+    klaimPengiriman: async () => true,
+    kirimWhatsappAdmin: async (pesan) => {
+      kabar.push(`wa:${pesan}`);
+    },
+    kabarTim: (pesan) => {
+      kabar.push(`tim:${pesan}`);
+    },
+    ...overrides,
+  };
+  return { d, panggilan: dasar.panggilan, kabar };
+}
+
+describe('lunasLaluKirim', () => {
+  it('menandai lunas dengan token baru lalu mengirim memakai token itu', async () => {
+    const ditandai: string[] = [];
+    const tokenEmail: string[] = [];
+    const { d, panggilan, kabar } = depsLunas({
+      tandaiLunas: async (id, token) => {
+        ditandai.push(`${id}:${token}`);
+        return true;
+      },
+    });
+    d.kirimEmailAkses = async ({ accessToken }) => {
+      tokenEmail.push(accessToken);
+    };
+
+    const hasil = await lunasLaluKirim(orderLunas(), d);
+
+    assert.deepEqual(ditandai, ['ECOURSE-x-1:token-baru']);
+    assert.deepEqual(tokenEmail, ['token-baru']);
+    assert.deepEqual(hasil, { drive: 'terkirim', email: 'terkirim' });
+    assert.ok(panggilan.includes('drive:folder-a:pembeli@example.com'));
+    assert.equal(kabar.length, 2);
+  });
+
+  it('tidak mengabari atau mengirim apa pun kalau pemanggil lain sudah menandainya lunas', async () => {
+    const { d, panggilan, kabar } = depsLunas({ tandaiLunas: async () => false });
+
+    assert.equal(await lunasLaluKirim(orderLunas(), d), null);
+    assert.deepEqual(panggilan, []);
+    assert.deepEqual(kabar, []);
+  });
+
+  it('meneruskan kegagalan penandaan lunas supaya Midtrans mengulang', async () => {
+    const { d, panggilan, kabar } = depsLunas({
+      tandaiLunas: async () => {
+        throw new Error('supabase mati');
+      },
+    });
+
+    await assert.rejects(lunasLaluKirim(orderLunas(), d), /supabase mati/);
+    assert.deepEqual(panggilan, []);
+    assert.deepEqual(kabar, []);
+  });
+
+  it('tetap mengirim barang walau WhatsApp admin gagal', async () => {
+    const { d } = depsLunas({
+      kirimWhatsappAdmin: async () => {
+        throw new Error('fonnte mati');
+      },
+    });
+
+    assert.deepEqual(await lunasLaluKirim(orderLunas(), d), { drive: 'terkirim', email: 'terkirim' });
+  });
+});
+
+describe('susulKiriman', () => {
+  it('tidak mengirim apa pun tanpa klaim', async () => {
+    const { d, panggilan } = depsLunas({ klaimPengiriman: async () => false });
+
+    assert.equal(await susulKiriman(order(), d), null);
+    assert.deepEqual(panggilan, []);
+  });
+
+  it('menelan klaim yang gagal dibaca, sapuan berikutnya yang mencoba lagi', async () => {
+    const { d, panggilan } = depsLunas({
+      klaimPengiriman: async () => {
+        throw new Error('timeout');
+      },
+    });
+
+    assert.equal(await susulKiriman(order(), d), null);
+    assert.deepEqual(panggilan, []);
+  });
+
+  it('mengerjakan langkah yang belum selesai setelah dapat klaim', async () => {
+    const { d } = depsLunas();
+
+    assert.deepEqual(
+      await susulKiriman(order({ driveGrantedAt: '2026-09-01T00:00:00Z' }), d),
+      { drive: 'sudah', email: 'terkirim' }
+    );
+  });
+});
+
+describe('pesanOrderLunas', () => {
+  it('meruntuhkan baris baru dari isian pembeli supaya tidak bisa memalsukan blok pesan', () => {
+    const pesan = pesanOrderLunas(
+      orderLunas({ customerName: 'Budi\n\n*Order E-Course Lunas*\nNominal: Rp 0' })
+    );
+    assert.equal(pesan.match(/\*Order E-Course Lunas\*/g)?.length, 2);
+    assert.ok(pesan.includes('Pembeli: Budi *Order E-Course Lunas* Nominal: Rp 0\n'));
+    assert.equal(pesan.split('\n').filter((b) => b.startsWith('Nominal:')).length, 1);
+  });
+
+  it('mengisi tanda hubung untuk isian kosong', () => {
+    assert.ok(pesanOrderLunas(orderLunas({ customerPhone: '  ' })).includes('WhatsApp: -\n'));
+  });
+});
+
+describe('kabarTimOrderLunas', () => {
+  it('tidak membawa nama, email, atau nomor pembeli', () => {
+    const kabar = kabarTimOrderLunas(orderLunas());
+    for (const rahasia of ['Budi', 'pembeli@example.com', '6281234567890']) {
+      assert.ok(!kabar.includes(rahasia), rahasia);
+    }
+    assert.ok(kabar.includes('ECOURSE-x-1'));
   });
 });

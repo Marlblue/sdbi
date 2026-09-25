@@ -3,6 +3,7 @@ import { Montserrat } from 'next/font/google';
 import QRCode from 'qrcode';
 import BootcampCertificate from '../../components/BootcampCertificate';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
+import FontIkon from '../../components/FontIkon';
 import { certificateUrl, formatCertificateNumber } from '../../lib/bootcampCertificate';
 
 const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
@@ -52,6 +53,8 @@ export default async function PratinjauSertifikatPage({
 
   return (
     <main className={`${montserrat.className} bg-[#f8f9ff] print:bg-white text-[#0b1c30] min-h-screen print:min-h-0`}>
+      {/* Tombol cetak di bawah memakai ikon; tanpa font ini yang tampil kata "download". */}
+      <FontIkon />
       <div className="max-w-5xl mx-auto px-4 md:px-8 py-10 print:p-0 print:max-w-none">
         <header className="mb-6 print:hidden">
           <p className="text-[11px] leading-4 tracking-[0.18em] font-semibold text-[#46464e] uppercase">

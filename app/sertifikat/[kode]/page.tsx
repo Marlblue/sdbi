@@ -9,6 +9,7 @@ import { BOOTCAMP_EVENT } from '../../lib/bootcampEvent';
 import { certificateUrl, normalizeCertificateCode } from '../../lib/bootcampCertificate';
 import { getRegistrantByCertificateCode, type Registrant } from '../../lib/bootcampSheet';
 import { hadiahBootcampAktif } from '../../lib/courses';
+import FontIkon from '../../components/FontIkon';
 
 const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
 
@@ -63,14 +64,7 @@ export default async function SertifikatPage({
     <>
       <div className="print:hidden">
       </div>
-      {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display */}
-      <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
-        rel="stylesheet"
-      />
-      <style>{`
-        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
-      `}</style>
+      <FontIkon />
 
       <main
         className={`${montserrat.className} bg-[#f8f9ff] print:bg-white text-[#0b1c30] min-h-screen print:min-h-0`}

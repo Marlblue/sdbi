@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useEffectEvent, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { buildBlogHref } from '../lib/blogUrl';
 
@@ -38,10 +38,17 @@ export default function ArticleSearch({ query, kategori, tag }: ArticleSearchPro
     });
   };
 
+  // Jeda ketik hanya boleh diulang oleh ketikan. Kalau `query`, `kategori`,
+  // atau `tag` ikut jadi dependensi, setiap perpindahan URL (termasuk hasil
+  // pencarian ini sendiri) memasang ulang timer. Effect Event membaca nilai
+  // terbarunya tanpa menjadikannya pemicu. `cari` sendiri tetap fungsi biasa
+  // karena onSubmit juga memanggilnya, dan Effect Event tidak boleh dipanggil
+  // dari event handler.
+  const cariSetelahJeda = useEffectEvent((kataKunci: string) => cari(kataKunci));
+
   useEffect(() => {
-    const id = setTimeout(() => cari(nilai), JEDA_KETIK_MS);
+    const id = setTimeout(() => cariSetelahJeda(nilai), JEDA_KETIK_MS);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nilai]);
 
   return (

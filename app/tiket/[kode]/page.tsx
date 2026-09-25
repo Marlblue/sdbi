@@ -8,6 +8,7 @@ import PrintInvoiceButton from '../../components/PrintInvoiceButton';
 import { BOOTCAMP_EVENT } from '../../lib/bootcampEvent';
 import { normalizeTicketCode, ticketUrl } from '../../lib/bootcampTicket';
 import { getRegistrantByTicketCode, type Registrant } from '../../lib/bootcampSheet';
+import FontIkon from '../../components/FontIkon';
 
 const montserrat = Montserrat({ weight: ['400', '600', '700', '900'], subsets: ['latin'] });
 
@@ -63,13 +64,8 @@ export default async function TiketPage({ params }: { params: Promise<{ kode: st
     <>
       <div className="print:hidden">
       </div>
-      {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display */}
-      <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
-        rel="stylesheet"
-      />
+      <FontIkon />
       <style>{`
-        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
         @media print {
           @page { margin: 8mm; }
           body { background: #fff; }
