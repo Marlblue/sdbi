@@ -3,12 +3,12 @@ import AnimateOnScroll from './AnimateOnScroll';
 
 export default function PartnerBadges() {
   const partners = [
-    { name: 'Google Partner', logo: '/logos-partner-badges/badge-google1.webp' },
-    { name: 'Google Certified', logo: '/logos-partner-badges/badge-google2.webp' },
-    { name: 'Meta Business Partners', logo: '/logos-partner-badges/meta-badge.webp' },
-    { name: 'TikTok Marketing Partners', logo: '/logos-partner-badges/tiktok-badge.webp' },
-    { name: 'BNSP', logo: '/logos-partner-badges/bnsp-badge.webp' },
-    { name: 'OSS', logo: '/logos-partner-badges/oss-badge.webp' },
+    { name: 'Google Partner', logo: '/logos-partner-badges/google-partner.webp' },
+    { name: 'Google Certified', logo: '/logos-partner-badges/google-certified.webp' },
+    { name: 'Meta Business Partners', logo: '/logos-partner-badges/meta-business-partners.webp' },
+    { name: 'TikTok Marketing Partners', logo: '/logos-partner-badges/tiktok.webp' },
+    { name: 'BNSP', logo: '/logos-partner-badges/bnsp.webp' },
+    { name: 'OSS', logo: '/logos-partner-badges/oss.webp' },
   ];
 
   return (
