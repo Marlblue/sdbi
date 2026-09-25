@@ -7,6 +7,7 @@ import Footer from '../../components/Footer';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
 import BootcampInvoice from '../../components/BootcampInvoice';
 import { BOOTCAMP_EVENT, BOOTCAMP_REGISTERED_COOKIE } from '../../lib/bootcampEvent';
+import FontIkon from '../../components/FontIkon';
 
 const montserrat = Montserrat({
   weight: ['400', '600', '700', '900'],
@@ -44,16 +45,8 @@ export default async function BootcampKonfirmasiPage() {
     <>
       <div className="print:hidden">
       </div>
-      {/* Scoped here for the same reason as /bootcamp: see the note there.
-          display=block stops the literal ligature text flashing before the
-          glyphs load. */}
-      {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display */}
-      <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
-        rel="stylesheet"
-      />
+      <FontIkon />
       <style>{`
-        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
         @keyframes bootcampFadeIn {
           from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }

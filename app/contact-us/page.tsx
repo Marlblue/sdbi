@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Footer from '../components/Footer';
 import HubungiServiceScroller from '../components/HubungiServiceScroller';
 import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
+import FontIkon from '../components/FontIkon';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/contact-us' },
@@ -71,16 +72,8 @@ export default function HubungiPage() {
   return (
     <>
       <div className="bg-[#f6faff] text-[#141d23] min-h-screen flex flex-col items-center">
-        {/* display=block, not swap: these are ligature icons, so the fallback
-            font paints the literal word ("chat") before the glyph arrives.
-            block keeps them invisible until the font is ready. */}
-        {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
-          rel="stylesheet"
-        />
+        <FontIkon />
         <style>{`
-        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
