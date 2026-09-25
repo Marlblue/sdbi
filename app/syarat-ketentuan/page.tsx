@@ -115,7 +115,7 @@ export default function SyaratKetentuanPage() {
 
             <h2>8. Hubungi Kami</h2>
             <ul>
-              <li>WhatsApp: <a href={hrefWhatsappTombol('syarat_ketentuan')} data-wa="syarat_ketentuan" target="_blank" rel="noopener noreferrer">{SUPPORT_WHATSAPP_DISPLAY}</a></li>
+              <li>WhatsApp: <a href={hrefWhatsappTombol('syarat_ketentuan')} target="_blank" rel="noopener noreferrer">{SUPPORT_WHATSAPP_DISPLAY}</a></li>
               <li>Email: <a href="mailto:sdbiofficial2023@gmail.com">sdbiofficial2023@gmail.com</a></li>
               <li>Alamat: Graha Multipiranti, Jl. Radin Inten II No.2-8, Duren Sawit, Jakarta Timur 13440</li>
             </ul>

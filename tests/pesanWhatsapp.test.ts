@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   PESAN_WHATSAPP,
+  adalahTautanWhatsapp,
   hrefWhatsappTombol,
   pesanArtikel,
   pesanIsiArtikel,
@@ -11,7 +12,7 @@ import {
   pesanMarquee,
   tambahPesanKeTautanWhatsapp,
 } from '../app/lib/pesanWhatsapp.ts';
-import { SUPPORT_WHATSAPP_URL } from '../app/lib/support.ts';
+import { SUPPORT_WHATSAPP_URL, whatsappHref } from '../app/lib/support.ts';
 
 describe('pesan WhatsApp per tombol', () => {
   it('tidak ada dua tombol dengan URL yang sama', () => {
@@ -54,5 +55,22 @@ describe('tambahPesanKeTautanWhatsapp', () => {
   it('membiarkan tautan selain WhatsApp', () => {
     assert.equal(tambahPesanKeTautanWhatsapp('https://instagram.com/sdbi', 'x'), 'https://instagram.com/sdbi');
     assert.equal(tambahPesanKeTautanWhatsapp('/blog', 'x'), '/blog');
+  });
+});
+
+describe('adalahTautanWhatsapp', () => {
+  it('mengenali tautan WhatsApp yang dipakai situs', () => {
+    assert.ok(adalahTautanWhatsapp(SUPPORT_WHATSAPP_URL));
+    assert.ok(adalahTautanWhatsapp(whatsappHref('Halo')));
+    assert.ok(adalahTautanWhatsapp('https://api.whatsapp.com/send?phone=6281234'));
+    assert.ok(adalahTautanWhatsapp('whatsapp://send?phone=6281234'));
+  });
+
+  it('tidak menganggap tautan lain sebagai WhatsApp', () => {
+    // Termasuk domain yang sekadar memuat "wa.me", yang akan lolos kalau
+    // pengecekannya pakai includes().
+    assert.equal(adalahTautanWhatsapp('https://wa.me.contoh.com/628'), false);
+    assert.equal(adalahTautanWhatsapp('https://instagram.com/sdbi'), false);
+    assert.equal(adalahTautanWhatsapp('/hubungi'), false);
   });
 });

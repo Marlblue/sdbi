@@ -102,7 +102,6 @@ export default function HubungiPage() {
               <h3 className="text-lg font-extrabold text-[#01072b]">Layanan Unggulan Kami</h3>
               <Link
                 href={hrefWhatsappTombol('contact_us_layanan')}
-                data-wa="contact_us_layanan"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-1.5 bg-[#feba42] text-[#171f42] rounded-full font-bold text-[10px] shadow-sm hover:opacity-90 transition-opacity uppercase tracking-wider"
@@ -117,7 +116,6 @@ export default function HubungiPage() {
           <section className="flex flex-col gap-3">
             <Link
               href={hrefWhatsappTombol('contact_us_utama')}
-              data-wa="contact_us_utama"
               target="_blank"
               rel="noopener noreferrer"
               className="group flex items-center justify-between p-5 bg-[#01072b] text-white rounded-xl shadow-md border-2 border-[#feba42] active:scale-[0.98] transition-transform"
@@ -198,7 +196,6 @@ export default function HubungiPage() {
                 <Link
                   key={social.name}
                   href={social.href}
-                  data-wa="contact_us_sosial"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.name}

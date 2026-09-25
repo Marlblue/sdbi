@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import Gtm from "./components/Gtm";
 import HeaderSitus from "./components/HeaderSitus";
-import PelacakWhatsapp from "./components/PelacakWhatsapp";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -76,7 +75,6 @@ export default function RootLayout({
             pengunjung tanpa JavaScript, yang memang tidak diukur GA4, dan dari
             server tidak ada cara mengecualikannya per halaman. */}
         <Gtm />
-        <PelacakWhatsapp />
         {/* Header bertahan antar-navigasi, jadi marquee tidak mulai ulang di
             setiap halaman. Lihat HeaderSitus.tsx. */}
         <HeaderSitus />

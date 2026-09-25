@@ -7,8 +7,7 @@ import { getArticleSlugs, getArticleBySlug, formatTanggal, formatWaktuRelatif, g
 import Footer from "../components/Footer";
 import TanggalArtikel from "../components/TanggalArtikel";
 import { whatsappHref } from "../lib/support";
-import { pesanArtikel, pesanIsiArtikel, tambahPesanKeTautanWhatsapp } from "../lib/pesanWhatsapp";
-import { adalahTautanWhatsapp } from "../lib/klikWhatsapp";
+import { adalahTautanWhatsapp, pesanArtikel, pesanIsiArtikel, tambahPesanKeTautanWhatsapp } from "../lib/pesanWhatsapp";
 
 export const revalidate = 3600;
 
@@ -37,7 +36,7 @@ function portableTextComponents(judulArtikel: string): PortableTextComponents {
       // situs. Di tab yang sama, halaman artikel langsung ditinggalkan saat
       // diklik dan kiriman `Contact` ke Meta Pixel ikut terputus sebelum
       // sampai (terbukti di production: klik biasa tidak tercatat, klik tengah
-      // tercatat). PelacakWhatsapp.tsx tidak bisa menahan navigasinya.
+      // tercatat). Tag GTM tidak bisa menahan navigasinya.
       link: ({ value, children }) => {
         const href = typeof value?.href === "string" ? value.href : undefined;
         if (!href) return <a>{children}</a>;
@@ -164,10 +163,7 @@ export default async function ArticlePage({
 
         {/* Content */}
         <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          {/* Label di pembungkus, bukan di tiap tautan: tautan WhatsApp di isi
-              artikel ditulis tim di Studio, jadi tidak ada markup per tautan
-              yang bisa diberi atribut. Lihat PelacakWhatsapp.tsx. */}
-          <div className="article-content" data-wa="artikel_isi" data-wa-detail={article.slug}>
+          <div className="article-content">
             <PortableText value={article.content} components={portableTextComponents(article.title)} />
           </div>
 
@@ -221,8 +217,6 @@ export default async function ArticlePage({
             </p>
             <Link
               href={whatsappHref(pesanArtikel(article.title))}
-              data-wa="artikel"
-              data-wa-detail={article.slug}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block bg-[#FFD54F] border-2 border-[#D4A843] text-[#0A1E3F] px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F] hover:text-white hover:border-[#F5821F] transition-all duration-300 text-sm shadow-sm"
