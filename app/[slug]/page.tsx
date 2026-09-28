@@ -84,7 +84,7 @@ export async function generateMetadata({
     openGraph: {
       title: ogTitle,
       description: ogDescription,
-      url: `https://sekolahdigitalbisnis.com/${article.slug}`,
+      url: `/${article.slug}`,
       images: [{ url: article.image, width: 1200, height: 630, alt: seo.imageAlt || article.title }],
       type: "article",
       locale: "id_ID",

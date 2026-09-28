@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     title: "Yoso Lukito - Founder & CEO SDBI",
     description:
       "Profil lengkap Coach Yoso Lukito, Google Certified Professional & Founder Sekolah Digital Bisnis Indonesia (SDBI).",
-    url: "https://sekolahdigitalbisnis.com/profil-yoso-lukito",
+    url: "/profil-yoso-lukito",
     images: [{ url: "/images-founder-profile/coach-yoso-lukito.webp", width: 1200, height: 630 }],
     type: "profile",
     locale: "id_ID",

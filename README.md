@@ -43,8 +43,12 @@ Untuk sekadar menjalankan halaman statis, cukup isi `NEXT_PUBLIC_SANITY_*` dan
 | `pnpm dev` | Server pengembangan |
 | `pnpm test` | Uji logika pembayaran, tiket, sertifikat, tanggal (Node test runner) |
 | `pnpm lint` | ESLint |
+| `pnpm typecheck` | `tsc --noEmit`. Bersama `test` dan `lint`, wajib lulus sebelum PR |
+| `pnpm images:webp` | Ubah PNG/JPG di `public/` jadi WebP dan perbarui rujukannya di kode. Lihat bagian Gambar |
 | `pnpm images:variants` | **Wajib** setelah menambah/mengganti gambar di `public/`. Lihat bagian Gambar |
 | `pnpm deploy:build` | Rakit bundel cPanel jadi `deploy.zip` (untuk unggah manual) |
+| `pnpm deploy:build:app` | Sama, tapi hanya hasil build (`deploy-app.zip`, kira-kira seperlima ukurannya). Hanya untuk perubahan kode: kalau dependensi atau `public/` berubah, pakai `deploy:build` |
+| `pnpm cek:audit` | Audit dependensi yang ikut melayani pengunjung saja, bukan rantai alat Sanity |
 | `pnpm cek:tiket` | Periksa kondisi sheet pendaftar bootcamp dari terminal |
 
 ## Peta kode
@@ -156,6 +160,11 @@ dalam ukuran aslinya**. Tidak ada error, cuma halaman yang berat. Hasilnya ikut 
 
 Simpan sumber sebagai WebP. Satu-satunya alasan memakai PNG adalah kalau file itu harus
 persis identik pixel per pixel (mis. QR pembayaran), dan itu pun lebih baik WebP lossless.
+
+Gambar yang datang sebagai PNG/JPG bisa diubah dengan `pnpm images:webp`, sebelum
+`images:variants`. Perhatikan dua hal. Pertama, skrip itu memakai kompresi lossy (kualitas
+80) untuk semua file, jadi file yang harus identik pixel per pixel jangan ikut diubah
+lewat skrip ini. Kedua, file aslinya tidak dihapus, jadi hapus sendiri sebelum commit.
 
 ## Deploy
 

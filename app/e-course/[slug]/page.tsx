@@ -39,7 +39,7 @@ export async function generateMetadata({
     openGraph: {
       title: course.title,
       description: course.description,
-      url: `https://sekolahdigitalbisnis.com/e-course/${course.slug}`,
+      url: `/e-course/${course.slug}`,
       type: "website",
       locale: "id_ID",
     },

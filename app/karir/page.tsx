@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: JUDUL,
     description: DESKRIPSI,
-    url: "https://sekolahdigitalbisnis.com/karir",
+    url: "/karir",
     type: "website",
     locale: "id_ID",
   },
