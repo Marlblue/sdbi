@@ -71,7 +71,7 @@ export default function FAQ() {
                 </span>
               </button>
               <div
-                className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                className={`overflow-hidden transition-[max-height,padding] duration-300 ease-in-out ${
                   openIndex === index ? 'max-h-96 pb-5' : 'max-h-0'
                 }`}
               >

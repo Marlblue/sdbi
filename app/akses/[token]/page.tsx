@@ -40,7 +40,7 @@ function TerlaluBanyak() {
             href={WHATSAPP_SUPPORT_HREF}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block bg-[#0A1E3F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition-all shadow-md"
+            className="inline-block bg-[#0A1E3F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition shadow-md"
           >
             Hubungi Admin via WhatsApp
           </Link>
@@ -126,7 +126,7 @@ export default async function AksesPage({
                 href={getCourseDriveUrl(folderDrive)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block bg-[#F5821F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition-all shadow-md"
+                className="inline-block bg-[#F5821F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition shadow-md"
               >
                 Akses Materi Kelas
               </a>
@@ -142,7 +142,7 @@ export default async function AksesPage({
                 href={WHATSAPP_SUPPORT_HREF}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block bg-[#0A1E3F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition-all shadow-md"
+                className="inline-block bg-[#0A1E3F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition shadow-md"
               >
                 Hubungi Admin via WhatsApp
               </Link>
@@ -158,7 +158,7 @@ export default async function AksesPage({
                 href={WHATSAPP_SUPPORT_HREF}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block bg-[#0A1E3F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition-all shadow-md"
+                className="inline-block bg-[#0A1E3F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition shadow-md"
               >
                 Hubungi Admin via WhatsApp
               </Link>
@@ -175,7 +175,7 @@ export default async function AksesPage({
                 href={WHATSAPP_SUPPORT_HREF}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block bg-[#0A1E3F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition-all shadow-md"
+                className="inline-block bg-[#0A1E3F] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition shadow-md"
               >
                 Hubungi Admin via WhatsApp
               </Link>

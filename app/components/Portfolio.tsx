@@ -101,7 +101,7 @@ export default function Portfolio() {
                   className="h-full"
                 >
                   <div
-                    className={`${study.bgColor} rounded-2xl p-6 hover:shadow-lg transition-all duration-300 h-full flex flex-col`}
+                    className={`${study.bgColor} rounded-2xl p-6 hover:shadow-lg transition duration-300 h-full flex flex-col`}
                   >
                     <div className="flex items-center justify-center mb-4 h-24">
                       <Image

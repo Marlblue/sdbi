@@ -135,7 +135,7 @@ export default function KarirPage() {
                         mudah dikenai di layar sentuh daripada tombol kecil. */}
                     <Link
                       href={`/karir/${item.slug}`}
-                      className="group h-full flex flex-col bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md hover:border-[#F5821F]/40 transition-all duration-300 p-6"
+                      className="group h-full flex flex-col bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md hover:border-[#F5821F]/40 transition duration-300 p-6"
                     >
                       <div className="flex flex-wrap items-center gap-2 mb-4">
                         <span className="bg-[#F5821F]/10 text-[#F5821F] text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full">

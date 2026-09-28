@@ -64,7 +64,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
             onChange={(e) => setSearch(e.target.value)}
             // Tombol silang bawaan WebKit disembunyikan supaya tidak dobel
             // dengan tombol hapus milik kita sendiri di sebelah kanan.
-            className="w-full pl-11 pr-11 py-2.5 rounded-xl bg-gray-100 border border-gray-300 text-[#0A1E3F] placeholder:text-[#6B7280] focus:bg-white focus:ring-2 focus:ring-[#0A1E3F] focus:border-[#0A1E3F] outline-none transition-all text-sm [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:hidden"
+            className="w-full pl-11 pr-11 py-2.5 rounded-xl bg-gray-100 border border-gray-300 text-[#0A1E3F] placeholder:text-[#6B7280] focus:bg-white focus:ring-2 focus:ring-[#0A1E3F] focus:border-[#0A1E3F] outline-none transition text-sm [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:hidden"
             placeholder="Cari materi belajar..."
             type="search"
           />
@@ -119,7 +119,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
             <Link
               key={course.slug}
               href={`/e-course/${course.slug}`}
-              className="course-card group bg-white shadow-sm hover:shadow-xl rounded-2xl overflow-hidden flex flex-col border border-gray-100 transition-all duration-300 hover:-translate-y-1.5"
+              className="course-card group bg-white shadow-sm hover:shadow-xl rounded-2xl overflow-hidden flex flex-col border border-gray-100 transition duration-300 hover:-translate-y-1.5"
             >
               <div className="relative w-full aspect-video flex items-center justify-center overflow-hidden bg-gray-100">
                 <Image

@@ -243,7 +243,7 @@ export default async function CourseDetailPage({
                         this page's props. */}
                     <BuyCourseButton
                       slug={course.slug}
-                      className="block w-full text-center bg-[#F5821F] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition-all shadow-md"
+                      className="block w-full text-center bg-[#F5821F] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition shadow-md"
                     />
                   </div>
                 ) : (
@@ -251,7 +251,7 @@ export default async function CourseDetailPage({
                     href={hrefWhatsapp}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block w-full text-center bg-[#F5821F] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition-all mb-6 shadow-md"
+                    className="block w-full text-center bg-[#F5821F] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition mb-6 shadow-md"
                   >
                     Beli Sekarang
                   </Link>
@@ -457,7 +457,7 @@ export default async function CourseDetailPage({
               {checkoutEnabled ? (
                 <Link
                   href="#beli"
-                  className="relative z-10 inline-block bg-[#F5821F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F]/90 transition-all duration-300 text-sm shadow-sm"
+                  className="relative z-10 inline-block bg-[#F5821F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F]/90 transition duration-300 text-sm shadow-sm"
                 >
                   {course.isEbook ? 'Beli Sekarang' : 'Beli Kelas Sekarang'}
                 </Link>
@@ -466,7 +466,7 @@ export default async function CourseDetailPage({
                   href={hrefWhatsappBawah}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="relative z-10 inline-block bg-[#F5821F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F]/90 transition-all duration-300 text-sm shadow-sm"
+                  className="relative z-10 inline-block bg-[#F5821F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5821F]/90 transition duration-300 text-sm shadow-sm"
                 >
                   {course.isEbook ? 'Beli Sekarang' : 'Beli Kelas Sekarang'}
                 </Link>
@@ -499,7 +499,7 @@ export default async function CourseDetailPage({
                   <Link
                     key={relatedCourse.slug}
                     href={`/e-course/${relatedCourse.slug}`}
-                    className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300"
+                    className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition duration-300"
                   >
                     {/* Covers are 16:9, so the box has to be too: a fixed height
                         left them letterboxed with empty strips down both sides.

@@ -105,7 +105,7 @@ export default function Services({
           {services.map((service, index) => (
             <AnimateOnScroll key={index} delay={index * 80}>
               <div
-                className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col h-full"
+                className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition duration-300 hover:-translate-y-1 flex flex-col h-full"
               >
                 {/* Image Area */}
                 <div className="relative h-28 sm:h-44 bg-gray-100 overflow-hidden">
@@ -166,7 +166,7 @@ export default function Services({
           <AnimateOnScroll delay={200} className="text-center mt-12">
             <Link
               href="/layanan"
-              className="inline-block bg-[#0A1E3F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition-all duration-300 text-sm"
+              className="inline-block bg-[#0A1E3F] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-[#0A1E3F]/90 transition duration-300 text-sm"
             >
               Lihat Layanan Lainnya
             </Link>
