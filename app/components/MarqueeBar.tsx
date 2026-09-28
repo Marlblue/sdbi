@@ -60,7 +60,10 @@ export default function MarqueeBar({ items = defaultItems, speed = 28, className
           width: max-content;
           animation: marqueeScroll ${speed}s linear infinite;
         }
-        .marquee-wrapper:hover .marquee-track {
+        /* focus-within: pengguna keyboard yang men-Tab ke salah satu tautan
+           harus bisa membacanya sebelum tautan itu bergeser keluar layar. */
+        .marquee-wrapper:hover .marquee-track,
+        .marquee-wrapper:focus-within .marquee-track {
           animation-play-state: paused;
         }
       `}</style>
@@ -73,28 +76,39 @@ export default function MarqueeBar({ items = defaultItems, speed = 28, className
           className="marquee-track py-2.5"
           style={paused ? { animationPlayState: 'paused' } : undefined}
         >
-          {loopItems.map((item, index) => (
-            <div key={index} className="flex items-center flex-shrink-0 px-6">
-              <span className="text-xs md:text-sm font-medium whitespace-nowrap">
-                {item.text}
-              </span>
-              {item.cta && (
-                <Link
-                  href={item.cta.href}
-                  {...(item.cta.href.startsWith('http')
-                    ? { target: '_blank', rel: 'noopener noreferrer' }
-                    : {})}
-                  className="ml-4 inline-flex items-center gap-1 bg-transparent border border-[#F5821F] text-[#F5821F] hover:bg-[#F5821F] hover:text-white transition-colors rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap"
-                >
-                  {item.cta.label}
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 17L17 7M7 7h10v10" />
-                  </svg>
-                </Link>
-              )}
-              <span className="mx-6 text-white/20">•</span>
-            </div>
-          ))}
+          {loopItems.map((item, index) => {
+            // Salinan kedua hanya ada supaya putarannya tersambung mulus. Bagi
+            // pembaca layar dan tombol Tab ia duplikat: tanpa ini keenam item
+            // dibacakan dua kali dan ada dua belas tautan untuk dilewati.
+            const salinan = index >= items.length;
+            return (
+              <div
+                key={index}
+                className="flex items-center flex-shrink-0 px-6"
+                aria-hidden={salinan || undefined}
+              >
+                <span className="text-xs md:text-sm font-medium whitespace-nowrap">
+                  {item.text}
+                </span>
+                {item.cta && (
+                  <Link
+                    href={item.cta.href}
+                    tabIndex={salinan ? -1 : undefined}
+                    {...(item.cta.href.startsWith('http')
+                      ? { target: '_blank', rel: 'noopener noreferrer' }
+                      : {})}
+                    className="ml-4 inline-flex items-center gap-1 bg-transparent border border-[#F5821F] text-[#F5821F] hover:bg-[#F5821F] hover:text-white transition-colors rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap"
+                  >
+                    {item.cta.label}
+                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 17L17 7M7 7h10v10" />
+                    </svg>
+                  </Link>
+                )}
+                <span className="mx-6 text-white/20" aria-hidden="true">•</span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
