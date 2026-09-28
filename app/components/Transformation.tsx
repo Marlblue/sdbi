@@ -265,7 +265,7 @@ export default function Transformation() {
             </p>
             <button
               onClick={() => setActiveVideo(findVideo(-1, 1))}
-              className="inline-flex items-center gap-3 border-2 border-gray-800 text-gray-800 px-8 py-3.5 rounded-full font-semibold hover:bg-gray-800 hover:text-white transition-all duration-300 text-sm group"
+              className="inline-flex items-center gap-3 border-2 border-gray-800 text-gray-800 px-8 py-3.5 rounded-full font-semibold hover:bg-gray-800 hover:text-white transition duration-300 text-sm group"
             >
               <svg
                 className="w-5 h-5 transition-transform group-hover:scale-110"
@@ -398,7 +398,7 @@ export default function Transformation() {
               aria-label={`Page ${i + 1}`}
             >
               <span
-                className={`shrink-0 rounded-full transition-all duration-300 ${i === currentPage
+                className={`shrink-0 rounded-full transition-[width,background-color] duration-300 ${i === currentPage
                   ? 'w-8 h-2.5 bg-[#0A1E3F]'
                   : 'w-2.5 h-2.5 bg-gray-300 hover:bg-gray-400'
                   }`}
@@ -442,7 +442,7 @@ export default function Transformation() {
               e.stopPropagation();
               setActiveVideo(findVideo(activeVideo, -1));
             }}
-            className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/10 hover:bg-white/25 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-all duration-300"
+            className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/10 hover:bg-white/25 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition duration-300"
             aria-label="Video sebelumnya"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -454,7 +454,7 @@ export default function Transformation() {
               e.stopPropagation();
               setActiveVideo(findVideo(activeVideo, 1));
             }}
-            className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/10 hover:bg-white/25 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-all duration-300"
+            className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/10 hover:bg-white/25 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition duration-300"
             aria-label="Video selanjutnya"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

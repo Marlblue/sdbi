@@ -50,7 +50,7 @@ const desktopInputClass =
   'border-0 border-b border-[#E2E8F0] rounded-none bg-transparent px-0 w-full text-base leading-6 text-[#0b1c30] placeholder:text-[#c6c5cf] py-3 outline-none focus:shadow-none focus:border-[#01072b] transition-colors duration-200';
 
 const mobileInputClass =
-  'w-full h-12 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 text-base leading-6 text-[#01072b] placeholder-[#46464e] outline-none transition-all focus:border-[#01072b] focus:shadow-[0_0_0_2px_rgba(254,186,66,0.4)]';
+  'w-full h-12 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 text-base leading-6 text-[#01072b] placeholder-[#46464e] outline-none transition focus:border-[#01072b] focus:shadow-[0_0_0_2px_rgba(254,186,66,0.4)]';
 
 const benefits = BOOTCAMP_EVENT.benefits;
 
@@ -451,7 +451,7 @@ export default function BootcampForm({ variant = 'desktop' }: { variant?: 'deskt
           <p className="text-xs font-semibold text-[#46464e] mb-4 uppercase tracking-widest">
             Official Partners &amp; Sponsors
           </p>
-          <div className="flex flex-wrap justify-center items-center gap-8 opacity-60 grayscale hover:grayscale-0 transition-all duration-300">
+          <div className="flex flex-wrap justify-center items-center gap-8 opacity-60 grayscale hover:grayscale-0 transition duration-300">
             {partnerLogos.map((logo) => (
               // Fixed box per logo: the three marks have very different aspect
               // ratios, so capping both sides keeps their optical weight even.

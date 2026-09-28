@@ -192,7 +192,7 @@ export default function HubungiPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.name}
-                  className="w-12 h-12 flex items-center justify-center rounded-full bg-[#e6eff8] text-[#01072b] hover:bg-[#feba42] hover:text-[#704b00] transition-all"
+                  className="w-12 h-12 flex items-center justify-center rounded-full bg-[#e6eff8] text-[#01072b] hover:bg-[#feba42] hover:text-[#704b00] transition"
                 >
                   {social.icon}
                 </Link>

@@ -244,7 +244,7 @@ export default function Testimonials() {
             <button
               key={index}
               onClick={() => selectTab(index)}
-              className={`px-4 py-2 text-sm font-bold transition-all duration-300 rounded-t-lg ${activeTab === index
+              className={`px-4 py-2 text-sm font-bold transition-[color,border-color,border-bottom-width] duration-300 rounded-t-lg ${activeTab === index
                 ? 'text-[#0A1E3F] border-b-4 border-[#0A1E3F]'
                 : 'text-[#6B7280] hover:text-[#0A1E3F]'
                 }`}
@@ -263,7 +263,7 @@ export default function Testimonials() {
           {activeTestimonials.map((item, index) => (
             <div
               key={index}
-              className="bg-white border border-gray-100 rounded-2xl p-6 hover:shadow-lg transition-all duration-300 shrink-0 w-full snap-center md:shrink md:w-auto"
+              className="bg-white border border-gray-100 rounded-2xl p-6 hover:shadow-lg transition duration-300 shrink-0 w-full snap-center md:shrink md:w-auto"
             >
               {/* Avatar & Name */}
               <div className="flex items-center gap-4 mb-4">
@@ -300,7 +300,7 @@ export default function Testimonials() {
               className="h-6 min-w-6 flex items-center justify-center px-0.5"
             >
               <span
-                className={`h-2 rounded-full transition-all duration-300 ${activeSlide === index ? 'w-6 bg-[#0A1E3F]' : 'w-2 bg-gray-300'
+                className={`h-2 rounded-full transition-[width,background-color] duration-300 ${activeSlide === index ? 'w-6 bg-[#0A1E3F]' : 'w-2 bg-gray-300'
                   }`}
               />
             </button>

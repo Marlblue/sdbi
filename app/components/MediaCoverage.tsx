@@ -97,7 +97,7 @@ export default function MediaCoverage() {
                 href={article.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 h-full flex flex-col"
+                className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition duration-300 hover:-translate-y-1 h-full flex flex-col"
               >
                 {/* Source bar */}
                 {/* Warna lewat style, bukan kelas Tailwind: nilainya datang dari

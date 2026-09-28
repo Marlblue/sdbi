@@ -88,7 +88,7 @@ export default function HubungiKamiPage() {
                       href={point.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-start gap-4 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 p-6"
+                      className="flex items-start gap-4 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition duration-300 p-6"
                     >
                       <div className="w-12 h-12 shrink-0 rounded-xl bg-[#0A1E3F]/5 border border-[#0A1E3F]/10 flex items-center justify-center">
                         <Image src={point.icon} alt="" width={24} height={24} className="w-6 h-6" />

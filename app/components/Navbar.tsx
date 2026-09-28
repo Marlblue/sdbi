@@ -231,7 +231,7 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
               href={hrefWhatsappTombol('navbar')}
               target="_blank"
               rel="noopener noreferrer"
-              className="animate-cta-pulse bg-[#0A1E3F] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-[#0A1E3F]/90 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-sm shadow-md whitespace-nowrap ml-4"
+              className="animate-cta-pulse bg-[#0A1E3F] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-[#0A1E3F]/90 hover:shadow-lg hover:-translate-y-0.5 transition duration-200 text-sm shadow-md whitespace-nowrap ml-4"
             >
               Konsultasi Sekarang
             </Link>

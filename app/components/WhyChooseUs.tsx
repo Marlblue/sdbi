@@ -57,7 +57,7 @@ export default function WhyChooseUs() {
           {reasons.map((reason, index) => (
             <AnimateOnScroll key={index} delay={index * 120}>
               <div
-                className="bg-white shadow-[0_0_40px_rgba(0,0,0,0.08)] rounded-2xl p-3 sm:p-6 lg:p-8 flex flex-col h-full hover:shadow-[0_0_50px_rgba(0,0,0,0.12)] transition-all duration-300 hover:-translate-y-1"
+                className="bg-white shadow-[0_0_40px_rgba(0,0,0,0.08)] rounded-2xl p-3 sm:p-6 lg:p-8 flex flex-col h-full hover:shadow-[0_0_50px_rgba(0,0,0,0.12)] transition duration-300 hover:-translate-y-1"
               >
                 <div
                   className={`${reason.numColor} w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center font-bold text-[11px] sm:text-xs mb-3 sm:mb-5`}

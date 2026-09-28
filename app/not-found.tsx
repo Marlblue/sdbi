@@ -73,7 +73,7 @@ export default function NotFound() {
                     dilepas dari layout, supaya ruangnya tetap dipesan dan
                     barisnya tidak bergeser saat kursor masuk. */}
                 <svg
-                  className="w-4 h-4 shrink-0 self-center text-[#AE5D16] opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100"
+                  className="w-4 h-4 shrink-0 self-center text-[#AE5D16] opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
