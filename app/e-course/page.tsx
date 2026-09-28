@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     title: "Katalog E-Course | Sekolah Digital Bisnis Indonesia (SDBI)",
     description:
       "Materi digital praktis untuk UMKM dan pemula: membangun bisnis online dan meningkatkan penjualan.",
-    url: "https://sekolahdigitalbisnis.com/e-course",
+    url: "/e-course",
     type: "website",
     locale: "id_ID",
   },

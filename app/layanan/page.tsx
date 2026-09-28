@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     title: "Layanan | Sekolah Digital Bisnis Indonesia (SDBI)",
     description:
       "Layanan Digital Marketing Management, SEO & AI Search Optimization, Digital Ads, Corporate Training, Business Consulting, Website Development, Speaker, dan Program MPP dari SDBI.",
-    url: "https://sekolahdigitalbisnis.com/layanan",
+    url: "/layanan",
     type: "website",
     locale: "id_ID",
   },

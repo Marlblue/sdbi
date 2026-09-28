@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "images:webp": "node scripts/convert-to-webp.mjs",
     "images:variants": "node scripts/generate-image-variants.mjs",
     "deploy:build": "node scripts/build-deploy.mjs",
     "test": "node --test --experimental-strip-types \"tests/**/*.test.ts\"",

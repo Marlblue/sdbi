@@ -35,7 +35,7 @@ export async function generateMetadata({
     openGraph: {
       title: judul,
       description: item.ringkasan,
-      url: `https://sekolahdigitalbisnis.com/karir/${item.slug}`,
+      url: `/karir/${item.slug}`,
       type: "website",
       locale: "id_ID",
     },

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     title: "Hubungi Kami | Sekolah Digital Bisnis Indonesia (SDBI)",
     description:
       "Hubungi Sekolah Digital Bisnis Indonesia (SDBI) melalui WhatsApp, email, atau kunjungi kantor kami di Jakarta Timur untuk konsultasi bisnis dan digital marketing.",
-    url: "https://sekolahdigitalbisnis.com/hubungi",
+    url: "/hubungi",
     type: "website",
     locale: "id_ID",
   },

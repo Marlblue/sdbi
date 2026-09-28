@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: BOOTCAMP_EVENT.title,
     description: BOOTCAMP_EVENT.tagline,
-    url: 'https://sekolahdigitalbisnis.com/bootcamp',
+    url: '/bootcamp',
     type: 'website',
     locale: 'id_ID',
   },
