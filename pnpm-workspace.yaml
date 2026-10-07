@@ -33,6 +33,16 @@ ignoredBuiltDependencies:
 # `smol-toml` ikut rombongan yang sama sejak Sanity 6, lewat @vercel/frameworks.
 # Induk itu mengunci versi persis (1.5.2), jadi perbaikannya tidak akan datang
 # dengan sendirinya walau @sanity/cli naik: hanya override yang bisa menggesernya.
+#
+# Dua yang terakhir, beda dengan rombongan Sanity CLI, memang ada di jalur
+# pengunjung, jadi gerbang `cek:audit` menahan PR karenanya:
+#
+# - `undici` dibawa get-it, client HTTP @sanity/client yang dipanggil saat
+#   render lewat next-sanity. get-it belum merilis versi yang menaikkan
+#   lantainya ke 7.29.1, jadi dipaksa di sini, masih di major 7.
+# - `source-map-js` dibawa postcss milik next. Next mengunci postcss 8.5.23
+#   persis, dan rentang versi itu masih menerima source-map-js yang rentan,
+#   jadi lantainya tidak naik walaupun next sudah naik.
 overrides:
   qs: ^6.16.0
   nanoid: ^3.3.18
@@ -44,3 +54,5 @@ overrides:
   adm-zip: ^0.6.1
   uuid@10: ^11.1.1
   smol-toml: ^1.7.1
+  undici@7: ^7.29.1
+  source-map-js: ^1.2.2
