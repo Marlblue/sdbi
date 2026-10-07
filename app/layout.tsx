@@ -53,6 +53,16 @@ export const metadata: Metadata = {
       "Your Strategic Growth & Digital Transformation Partner untuk Perusahaan, Institusi, dan Organisasi di Indonesia.",
     images: ["/hero-images/hero-slide-1.webp"],
   },
+  // Bukti kepemilikan domain untuk Meta Business (Pixel/CAPI dan pratinjau
+  // link). Meta hanya memeriksa beranda, tapi dipasang di layout supaya tidak
+  // hilang kalau metadata app/page.tsx diubah. Jangan dihapus walau sudah
+  // terverifikasi: Meta memeriksa ulang secara berkala dan mencabut status
+  // verifikasi kalau tag-nya hilang.
+  verification: {
+    other: {
+      "facebook-domain-verification": "7jxykimp7j8f089tlc7bxvxhykzhtk",
+    },
+  },
 };
 
 export default function RootLayout({
