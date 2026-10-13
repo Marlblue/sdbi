@@ -219,6 +219,10 @@ export async function GET(request: NextRequest) {
     // Kosong berarti grup tim tidak menerima kabar apa pun dari app, dan itu
     // tidak terlihat dari mana pun selain dari keheningan grupnya.
     OPS_ALERT_WEBHOOK_URL: shape('OPS_ALERT_WEBHOOK_URL', { prefix: 'https://' }),
+    // Kata sandi bersama dengan Script Property SHARED_SECRET di keempat Apps
+    // Script. Kosong atau beda berarti semua penulisan ke sheet ditolak
+    // "unauthorized". Sisi Apps Script-nya terlihat di `sheets.*.service.secret`.
+    FORMS_SHARED_SECRET: shape('FORMS_SHARED_SECRET', { secret: true }),
   };
 
   // Bersamaan, bukan berurutan: masing-masing sudah dibatasi WEBHOOK_TIMEOUT_MS,

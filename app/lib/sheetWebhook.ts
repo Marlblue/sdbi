@@ -42,7 +42,16 @@ export async function postToSheetWebhook(
       // Penetralan rumus dipasang di sini, bukan di masing-masing route: di
       // ujung sana `appendRow()` mengeksekusi sel yang diawali "=" apa adanya,
       // dan route berikutnya yang menulis ke sheet tidak boleh bisa lupa.
-      body: JSON.stringify({ ...sheetSafePayload(payload), timestamp: new Date().toISOString() }),
+      //
+      // Token ditempel SESUDAH penetralan: token yang kebetulan diawali "-" akan
+      // diberi tanda kutip oleh sheetSafePayload dan tidak lagi cocok dengan
+      // Script Property SHARED_SECRET di Apps Script, yang menolak kiriman tanpa
+      // token yang benar (lihat isUnauthorized di scripts/google-apps-script).
+      body: JSON.stringify({
+        ...sheetSafePayload(payload),
+        timestamp: new Date().toISOString(),
+        token: process.env.FORMS_SHARED_SECRET ?? '',
+      }),
       // Google Apps Script kadang rewel dengan redirect otomatis, set manual.
       redirect: 'manual',
       signal: AbortSignal.timeout(SHEET_WEBHOOK_TIMEOUT_MS),
