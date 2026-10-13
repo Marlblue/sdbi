@@ -80,6 +80,12 @@ jobs:
       # enough to sit in front of the build alongside the tests.
       - run: pnpm lint
 
+      # Same gate as the audit step in ci.yml. New advisories can land after a PR
+      # went green, so it is re-checked right before the build: a vulnerability in
+      # a package that serves visitors stops the deploy and the team group hears
+      # "Deploy GAGAL". The Sanity Studio/CLI tree is skipped on purpose.
+      - run: pnpm cek:audit
+
       # NEXT_PUBLIC_* values are frozen into the output at build time, so they
       # have to be present *here*: setting them on the server does nothing.
       # They are read from either Variables or Secrets, because "which of the
