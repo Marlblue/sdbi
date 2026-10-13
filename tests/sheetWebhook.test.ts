@@ -144,6 +144,22 @@ describe('postToSheetWebhook', () => {
     assert.ok(dikirim.timestamp, 'setiap baris membawa stempel waktunya sendiri');
   });
 
+  it('menyertakan FORMS_SHARED_SECRET tanpa ikut dinetralkan', async () => {
+    // Token yang diawali "-" tetap harus sampai apa adanya; kalau ikut diberi
+    // tanda kutip, Apps Script menolak semua kiriman sebagai "unauthorized".
+    const sebelumnya = process.env.FORMS_SHARED_SECRET;
+    process.env.FORMS_SHARED_SECRET = '-rahasia-uji';
+    try {
+      const tercatat = pasangFetch([new Response('{"ok":true}', { status: 200 })]);
+      await postToSheetWebhook(URL_WEBHOOK, { nama: 'Budi' });
+      const dikirim = JSON.parse(String(tercatat[0].init?.body));
+      assert.equal(dikirim.token, '-rahasia-uji');
+    } finally {
+      if (sebelumnya === undefined) delete process.env.FORMS_SHARED_SECRET;
+      else process.env.FORMS_SHARED_SECRET = sebelumnya;
+    }
+  });
+
   it('mematikan redirect otomatis fetch', async () => {
     // Kalau fetch yang mengikuti redirect-nya, status 302 tidak pernah terlihat
     // dari sini dan cabang pembacaan hasil di atas jadi kode mati.
