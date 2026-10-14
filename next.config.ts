@@ -89,7 +89,10 @@ const CSP_REPORT_ONLY = [
   // flagcdn melayani bendera pemilih kode negara di CTAForm, bukan tag apa pun.
   `img-src 'self' data: blob: https://cdn.sanity.io https://lh3.googleusercontent.com https://*.midtrans.com https://flagcdn.com ${GTM} ${GOOGLE_TAGS} https://www.facebook.com`,
   `connect-src 'self' https://*.sanity.io wss://*.api.sanity.io https://*.midtrans.com ${GTM} ${GOOGLE_TAGS} ${META_PIXEL} https://*.a.run.app`,
-  `frame-src 'self' ${MIDTRANS} ${GTM} https://*.doubleclick.net https://www.facebook.com`,
+  // Peta di Footer, /hubungi, dan /contact-us memuat maps.google.com, yang lalu
+  // dialihkan ke www.google.com/maps, jadi keduanya disebut. YouTube untuk video
+  // testimoni di Transformation, yang baru dimuat setelah tombol play diklik.
+  `frame-src 'self' ${MIDTRANS} ${GTM} https://*.doubleclick.net https://www.facebook.com https://maps.google.com https://www.google.com https://www.youtube.com`,
   `form-action 'self' ${MIDTRANS}`,
 ].join("; ");
 
