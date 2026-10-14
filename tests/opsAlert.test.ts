@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import {
   ALERT_INTERVAL_MS,
   alertOps,
+  kabarLeadBaru,
   kabarOps,
+  LEAD_NOTIFY_CAP,
   resetOpsAlertsForTest,
 } from '../app/lib/opsAlert.ts';
 
@@ -101,5 +103,29 @@ describe('opsAlert', () => {
     } finally {
       console.error = errorAwal;
     }
+  });
+
+  it('kabar lead baru hanya menyebut jenis formulir dan tempat datanya', () => {
+    assert.equal(kabarLeadBaru('Pendaftar Bootcamp'), true);
+    assert.equal(kabarLeadBaru('Konsultasi', 'Apps Script menolak (unauthorized)'), true);
+    assert.equal(
+      terkirim[0].body.text,
+      '[sekolahdigitalbisnis.com] Lead baru: Pendaftar Bootcamp. Detailnya di spreadsheet.'
+    );
+    assert.match(String(terkirim[1].body.text), /Konsultasi\. BELUM masuk spreadsheet/);
+  });
+
+  it('kabar lead dijeda setelah pagu per jam, dan jedanya dikabarkan sekali', () => {
+    const awal = 1_000_000;
+    for (let i = 0; i < LEAD_NOTIFY_CAP.max; i++) {
+      assert.equal(kabarLeadBaru('Lead chat & CTA', null, awal + i), true);
+    }
+    assert.equal(kabarLeadBaru('Lead chat & CTA', null, awal + 100), false);
+    assert.equal(kabarLeadBaru('Lead chat & CTA', null, awal + 200), false);
+    assert.equal(terkirim.length, LEAD_NOTIFY_CAP.max + 1, 'satu pesan jeda, bukan satu per lead');
+    assert.match(String(terkirim.at(-1)?.body.text), /dijeda sementara/);
+
+    // Lewat satu jam, kabar jalan lagi.
+    assert.equal(kabarLeadBaru('Lead chat & CTA', null, awal + LEAD_NOTIFY_CAP.windowMs + 1), true);
   });
 });

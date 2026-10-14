@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { alertOps } from '../../../lib/opsAlert';
+import { alertOps, kabarLeadBaru } from '../../../lib/opsAlert';
 import { postToSheetWebhook } from '../../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 import { buatPencatatKiriman } from '../../../lib/kirimanUlang';
@@ -104,5 +104,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  kabarLeadBaru('Pelamar karir');
   return NextResponse.json({ ok: true });
 }

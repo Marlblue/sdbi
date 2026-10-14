@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { kabariAdminLead, sendFonnteMessage } from '../../lib/fonnte';
 import { sendLeadFallbackEmail } from '../../lib/email';
 import { kabariLead, type DepsKabarLead } from '../../lib/kabarLead';
-import { alertOps } from '../../lib/opsAlert';
+import { alertOps, kabarLeadBaru } from '../../lib/opsAlert';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import {
@@ -143,5 +143,6 @@ export async function POST(request: NextRequest) {
       { status: 502 }
     );
   }
+  kabarLeadBaru('Lead chat & CTA', sheetError);
   return NextResponse.json({ ok: true });
 }
