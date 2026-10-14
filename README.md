@@ -260,6 +260,38 @@ Pemeriksaan situs tiap jam memakai kuota menit GitHub Actions repo privat (sekit
 `next dev` sengaja tidak mengirim apa pun, walaupun nilainya terisi di `.env.local`.
 Kosong berarti fitur ini mati dan yang tersisa jalur lama (WhatsApp, email, log).
 
+## Backup Supabase
+
+Plan Free Supabase tidak punya backup. `.github/workflows/supabase-backup.yml` menyalin
+tabel `orders`, `failed_grants`, `afiliasi_klik`, dan `cron_detak` ke JSON setiap hari
+jam 03.00 WIB, lalu menyimpannya sebagai artifact selama 90 hari. Kalau gagal, grup
+Telegram dikabari. Isinya data pribadi pembeli, jadi jangan diunduh ke tempat umum.
+
+Yang dicadangkan cuma data. Skemanya ada di `supabase/schema.sql`. Secret yang dipakai:
+`SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY`.
+
+Memulihkan:
+
+1. Actions > Supabase backup > run terakhir sebelum kejadian > unduh artifact-nya.
+   `ringkasan.json` menyebut jumlah baris per tabel.
+2. Kalau tabelnya ikut hilang, jalankan `supabase/schema.sql` di SQL Editor dulu.
+3. Per tabel, di SQL Editor (tempel isi berkas JSON-nya di antara kedua `$json$`):
+
+   ```sql
+   insert into orders
+   select * from json_populate_recordset(null::orders, $json$<isi orders.json>$json$)
+   on conflict (order_id) do nothing;
+   ```
+
+   `$json$` dipakai sebagai pengganti tanda kutip supaya nama yang mengandung `'`
+   (misalnya Ma'ruf) tidak memotong teksnya. `on conflict do nothing` membuat baris
+   yang masih ada tidak tertimpa. Ganti `order_id` dengan primary key tabelnya: `id`
+   untuk `failed_grants`, `(slug, tanggal)` untuk `afiliasi_klik`, `nama` untuk
+   `cron_detak`.
+
+Backup manual dari laptop: `node scripts/backup-supabase.mjs` (membaca `.env.local`,
+hasilnya di `backup-supabase/`, yang sudah di-ignore).
+
 ## Hal yang mudah terlewat
 
 - **`NEXT_PUBLIC_*` dibekukan saat build.** Mengisinya di server tidak berpengaruh apa pun;

@@ -57,3 +57,6 @@ next-env.d.ts
 # langsung berbeda dari pnpm-lock.yaml, dan CI memakai pnpm-lock.
 package-lock.json
 yarn.lock
+
+# Hasil scripts/backup-supabase.mjs: berisi data pribadi pembeli
+/backup-supabase
