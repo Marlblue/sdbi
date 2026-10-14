@@ -292,6 +292,31 @@ Memulihkan:
 Backup manual dari laptop: `node scripts/backup-supabase.mjs` (membaca `.env.local`,
 hasilnya di `backup-supabase/`, yang sudah di-ignore).
 
+## Backup Sanity
+
+`.github/workflows/sanity-backup.yml` menyalin semua dokumen yang sudah dipublish (artikel
+dan metadata gambar) ke `production.ndjson` setiap hari jam 03.30 WIB, disimpan 90 hari.
+Berkas gambarnya ikut setiap tanggal 1 dan disimpan 35 hari. Draft di Studio tidak ikut.
+Tanpa token, karena dataset-nya publik. Kalau gagal, grup Telegram dikabari.
+
+Memulihkan artikel yang terhapus atau tertimpa:
+
+1. Actions > Sanity backup > run terakhir sebelum kejadian > unduh `sanity-dokumen-*`.
+2. Dari root repo ini: `pnpm exec sanity login`, lalu
+   `pnpm exec sanity datasets import production.ndjson --project-id xfkkl9xn --dataset production --replace`.
+   `--replace` menimpa dokumen dengan `_id` yang sama dan membiarkan yang lain; pakai
+   `--missing` untuk cuma mengembalikan yang hilang tanpa menimpa apa pun.
+
+   Langkah impor ini belum pernah dicoba sungguhan, karena mencobanya berarti menulis
+   ke dataset. Kalau suatu saat dibutuhkan, coba dulu ke dataset baru yang kosong
+   (`--dataset uji-pulih`), cek hasilnya di Studio, baru ke `production`.
+
+Gambar cuma perlu dipulihkan kalau project Sanity-nya sendiri hilang. Berkas di
+`sanity-gambar-*` dinamai sama dengan URL CDN di field `url` dokumen
+`sanity.imageAsset`, jadi tiap gambar bisa dicocokkan lagi ke artikelnya.
+
+Backup manual dari laptop: `node scripts/backup-sanity.mjs [folder] [--gambar]`.
+
 ## Hal yang mudah terlewat
 
 - **`NEXT_PUBLIC_*` dibekukan saat build.** Mengisinya di server tidak berpengaruh apa pun;
