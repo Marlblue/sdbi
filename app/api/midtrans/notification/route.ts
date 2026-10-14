@@ -53,7 +53,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Payload tidak valid.' }, { status: 400 });
   }
 
-  const { status } = await tanganiNotifikasi(payload, process.env.MIDTRANS_SERVER_KEY, deps);
+  const { status, alasan } = await tanganiNotifikasi(payload, process.env.MIDTRANS_SERVER_KEY, deps);
+
+  if (alasan === 'nominal tidak cocok') {
+    // Kunci per order: Midtrans bisa mengirim ulang notifikasi yang sama, dan cukup
+    // satu kabar per order. WhatsApp admin dikirim dari tanganiNotifikasi().
+    const orderId = oneLine(String(payload.order_id ?? '-'));
+    alertOps(
+      `midtrans-nominal:${orderId}`,
+      `Nominal pembayaran TIDAK COCOK untuk order ${orderId} (dibayar ${oneLine(String(payload.gross_amount ?? '-'))}). ` +
+        'Akses belum diberikan dan order dibiarkan pending. Cek di dashboard Midtrans lalu putuskan manual.'
+    );
+  }
 
   if (status === 200) return NextResponse.json({ received: true }, { status: 200 });
   if (status === 401) return NextResponse.json({ error: 'Signature tidak valid.' }, { status: 401 });
