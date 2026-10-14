@@ -177,6 +177,17 @@ export async function tanganiNotifikasi<O extends OrderNotifikasi>(
           `Notifikasi ${String(payload.gross_amount)}, seharusnya ${order.amount}. ` +
           `Akses TIDAK diberikan, order dibiarkan pending untuk diperiksa manual.`
       );
+      // "Diperiksa manual" butuh orang yang tahu ada yang perlu diperiksa. Sebelumnya
+      // kabarnya cuma di log Passenger, dan cron expire-pending juga membiarkan order
+      // ini tanpa suara setiap jam, jadi pembeli yang sudah membayar bisa menunggu
+      // aksesnya tanpa ada yang sadar. Kabar Telegram-nya dikirim route.
+      await deps
+        .kabariAdmin(
+          `*Nominal Pembayaran Tidak Cocok*\n\nOrder ID: ${orderId}\n` +
+            `Dibayar: ${String(payload.gross_amount)}\nTagihan: ${order.amount}\n\n` +
+            `Akses BELUM diberikan. Cek transaksinya di dashboard Midtrans, lalu putuskan manual.`
+        )
+        .catch((err) => deps.log(`Gagal mengabari admin soal nominal order ${orderId}:`, err));
       return diterima('nominal tidak cocok');
     }
 

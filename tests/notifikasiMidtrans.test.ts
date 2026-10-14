@@ -136,6 +136,25 @@ describe('tanganiNotifikasi: pelunasan', () => {
     assert.deepEqual(panggilan, []);
   });
 
+  it('mengabari admin kalau nominalnya tidak cocok, supaya ada yang memeriksa', async () => {
+    const { d, pesanAdmin } = deps(order());
+    const hasil = await tanganiNotifikasi(tandaTangan({ gross_amount: '1000.00' }), SERVER_KEY, d);
+    assert.equal(hasil.alasan, 'nominal tidak cocok');
+    assert.equal(pesanAdmin.length, 1);
+    assert.match(pesanAdmin[0], /Tidak Cocok/);
+    assert.match(pesanAdmin[0], /1000\.00/);
+  });
+
+  it('tetap 200 walau kabar nominal tidak cocok ke admin gagal', async () => {
+    const { d } = deps(order(), {
+      kabariAdmin: async () => {
+        throw new Error('Fonnte mati');
+      },
+    });
+    const hasil = await tanganiNotifikasi(tandaTangan({ gross_amount: '1000.00' }), SERVER_KEY, d);
+    assert.equal(hasil.status, 200);
+  });
+
   it('membalas 503 kalau penandaan lunas gagal, supaya Midtrans mengulang', async () => {
     const { d } = deps(order(), {
       tandaiLunasLaluKirim: async () => {
