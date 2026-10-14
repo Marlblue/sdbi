@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { kabariAdminLead, sendFonnteMessage } from '../../lib/fonnte';
 import { sendLeadFallbackEmail } from '../../lib/email';
 import { kabariLead, type DepsKabarLead } from '../../lib/kabarLead';
-import { alertOps } from '../../lib/opsAlert';
+import { alertOps, kabarLeadBaru } from '../../lib/opsAlert';
 import { postToSheetWebhook, sheetWarning } from '../../lib/sheetWebhook';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 import { buatPencatatKiriman } from '../../lib/kirimanUlang';
@@ -188,5 +188,6 @@ export async function POST(request: NextRequest) {
 
   // Selama ada satu salinan yang sampai ke manusia, pendaftar dibalas sukses:
   // error di sini cuma memancing dia mengirim ulang data yang sudah aman.
+  kabarLeadBaru('Pendaftar Bootcamp', sheetError);
   return registeredResponse(nama);
 }

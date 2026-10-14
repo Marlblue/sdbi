@@ -116,7 +116,48 @@ export function kabarOps(message: string): boolean {
   return postToWebhook(message);
 }
 
+/**
+ * Pagu kabar lead baru, lintas semua formulir. Berbeda dengan order lunas,
+ * lead lahir dari formulir publik, jadi banjir kiriman palsu tidak boleh ikut
+ * membanjiri grup (Telegram juga membatasi sekitar dua puluh pesan per menit).
+ * Tiga puluh per jam jauh di atas lead yang wajar; melewatinya dikabarkan sekali.
+ */
+export const LEAD_NOTIFY_CAP = { windowMs: 60 * 60 * 1000, max: 30 };
+
+let leadTimes: number[] = [];
+
+/**
+ * Kabar "Lead baru" ke grup, sama seperti nawwaf_friends dan kalih-signature.
+ * Sengaja hanya jenis formulirnya: nama, nomor, dan email pengisi tidak boleh
+ * keluar ke Telegram. Datanya tetap dikirim lewat WhatsApp admin dan sheet.
+ */
+export function kabarLeadBaru(
+  jenis: string,
+  sheetError: string | null = null,
+  now: number = Date.now()
+): boolean {
+  leadTimes = leadTimes.filter((time) => now - time < LEAD_NOTIFY_CAP.windowMs);
+  if (leadTimes.length >= LEAD_NOTIFY_CAP.max) {
+    alertOps(
+      'kabar-lead-dijeda',
+      `Lebih dari ${LEAD_NOTIFY_CAP.max} lead dalam satu jam, kabar lead dijeda sementara. ` +
+        'Kalau tidak sedang ada kampanye, periksa spreadsheet: bisa jadi banjir kiriman palsu.',
+      now
+    );
+    return false;
+  }
+
+  const tempat = sheetError
+    ? 'BELUM masuk spreadsheet, datanya ada di WhatsApp admin atau email.'
+    : 'Detailnya di spreadsheet.';
+  if (!postToWebhook(`Lead baru: ${jenis}. ${tempat}`)) return false;
+
+  leadTimes.push(now);
+  return true;
+}
+
 /** Hanya untuk tes: melupakan semua riwayat kiriman. */
 export function resetOpsAlertsForTest(): void {
   lastSent.clear();
+  leadTimes = [];
 }
