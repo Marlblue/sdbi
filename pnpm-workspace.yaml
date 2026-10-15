@@ -6,57 +6,32 @@ ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
 
-# Dua paket ini datang sebagai sub-dependensi yang tidak bisa dinaikkan dari
-# package.json: `qs` dibawa googleapis-common, `nanoid` dibawa @sanity/client.
-# Keduanya sudah rilis perbaikan pada versi patch yang API-nya sama, sedangkan
-# paket induknya belum ikut naik, jadi versinya dipaksa di sini.
+# Paket transitif yang versinya dipaksa naik ke versi yang sudah ditambal, karena paket
+# induknya belum ikut naik. Rentang `^` (lantai, bukan versi mati) supaya perbaikan
+# berikutnya tetap masuk. Masing-masing cukup dihapus begitu induknya menarik versi aman
+# sendiri; cek dengan `pnpm why`.
 #
-# Sengaja rentang `^`, bukan versi mati: yang dibutuhkan cuma lantai minimum,
-# dan menambatkan satu versi persis akan menahan perbaikan berikutnya juga.
-#
-# Rombongan kedua di bawah semuanya dibawa @sanity/cli, dan tidak satu pun ikut
-# ke bundel runtime: `output: standalone` cuma menelusuri yang benar-benar
-# terjangkau server. Jadi advisory-nya tidak mengancam pengunjung situs, yang
-# dirapikan di sini adalah rantai alat build. Semua tetap di major yang sama
-# supaya API-nya tidak bergeser, KECUALI dua yang memang tidak punya perbaikan
-# di major-nya sendiri:
-#
-# - `adm-zip` dipasang lantai ^0.6.1. Advisory GHSA-vwc7-r8mq-g2x9 mencakup
-#   sampai 0.6.0, dan perbaikannya (0.6.1) sempat belum rilis, jadi dulu sengaja
-#   dibiarkan. Sekarang sudah terbit. Pemakainya tetap cuma @sanity/runtime-cli
-#   waktu membongkar template `sanity init`, tidak pernah sampai ke bundel
-#   runtime.
-# - `uuid` hanya versi 10 yang rentan, dan itu dibawa satu paket saja
-#   (typeid-js). Sisa pohonnya sudah memakai 11.1.1 yang bersih, jadi
-#   menyamakannya ke 11 justru mengurangi jumlah salinan, bukan menambah.
-#
-# `smol-toml` ikut rombongan yang sama sejak Sanity 6, lewat @vercel/frameworks.
-# Induk itu mengunci versi persis (1.5.2), jadi perbaikannya tidak akan datang
-# dengan sendirinya walau @sanity/cli naik: hanya override yang bisa menggesernya.
-#
-# Dua yang terakhir, beda dengan rombongan Sanity CLI, memang ada di jalur
-# pengunjung, jadi gerbang `cek:audit` menahan PR karenanya:
-#
-# - `undici` dibawa get-it, client HTTP @sanity/client yang dipanggil saat
-#   render lewat next-sanity. get-it belum merilis versi yang menaikkan
-#   lantainya ke 7.29.1, jadi dipaksa di sini, masih di major 7.
-# - `source-map-js` dibawa postcss milik next. Next mengunci postcss 8.5.23
-#   persis, dan rentang versi itu masih menerima source-map-js yang rentan,
-#   jadi lantainya tidak naik walaupun next sudah naik.
+# Kecuali yang ditandai "jalur pengunjung", semuanya cuma ada di perkakas build atau CLI
+# Sanity dan tidak ikut ke bundel standalone. Semua di major yang sama, kecuali uuid 10 -> 11
+# dan brace-expansion 4 -> 5.
 overrides:
+  # googleapis-common.
   qs: ^6.16.0
+  # @sanity/client.
   nanoid: ^3.3.18
   brace-expansion@1: ^1.1.21
   brace-expansion@2: ^2.1.7
   brace-expansion@>=4: ^5.0.12
   js-yaml@3: ^3.15.2
   js-yaml@4: ^4.3.1
+  # @sanity/runtime-cli, saat membongkar template `sanity init`. GHSA-vwc7-r8mq-g2x9.
   adm-zip: ^0.6.1
   uuid@10: ^11.1.1
+  # @vercel/frameworks menyemat versi persis, jadi cuma override yang bisa menggesernya.
   smol-toml: ^1.9.0
+  # Jalur pengunjung: get-it, client HTTP @sanity/client yang dipanggil saat render.
   undici@7: ^7.29.1
+  # Jalur pengunjung: postcss yang disemat persis oleh Next.
   source-map-js: ^1.2.2
-  # Dibawa Sanity Studio (jalur editor, bukan pengunjung). GHSA-6688-9rhm-gjv2 dan
-  # GHSA-p98j-92pf-mc4p (Oktober 2026), ditambal di 3.4.16, patch di major yang sama.
-  # Hapus begitu Sanity menarik >=3.4.16 sendiri.
+  # Sanity Studio (jalur editor), GHSA-6688-9rhm-gjv2 dan GHSA-p98j-92pf-mc4p.
   dompurify@3: ^3.4.16
