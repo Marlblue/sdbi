@@ -1,38 +1,19 @@
 /**
- * Kabar operasional ke grup tim lewat satu webhook (OPS_ALERT_WEBHOOK_URL),
- * biasanya bot Telegram.
+ * Kabar operasional ke grup tim lewat OPS_ALERT_WEBHOOK_URL (biasanya bot Telegram).
+ * Terpisah dari WhatsApp admin (Fonnte) dan email (Resend), karena keduanya termasuk yang
+ * sering dilaporkan gagal. Kosong = fitur ini mati. Body memuat `text` (Telegram, Slack)
+ * dan `content` (Discord) sekaligus.
  *
- * Kenapa perlu ada padahal WhatsApp admin (Fonnte) dan email (Resend) sudah
- * dipakai. Keduanya justru termasuk yang sedang dilaporkan: saldo Fonnte habis
- * atau kunci Resend dicabut membuat kabar kegagalannya ikut hilang lewat jalur
- * yang sama. Dan sisanya (webhook Midtrans dibalas 503, cron yang gagal
- * menyapu) sebelumnya cuma tercatat di log Passenger yang baru terbaca kalau
- * seseorang sengaja membukanya lewat cPanel. Kosong berarti fitur ini mati dan
- * yang tersisa cuma jalur lama, sama seperti sebelumnya.
- *
- * Bentuk body-nya diterima tiga layanan tanpa perlu dibedakan di kode:
- *   - Telegram: https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>
- *     (membaca `text`)
- *   - Slack incoming webhook (membaca `text`)
- *   - Discord webhook (membaca `content`)
- * Field yang tidak dikenali masing-masing layanan diabaikan.
- *
- * Isinya TIDAK PERNAH memuat nama, email, atau nomor WhatsApp pembeli maupun
- * pendaftar. Grup Telegram adalah layanan pihak ketiga dan anggotanya bisa
- * berganti; yang butuh detail membuka Supabase, sheet, atau WhatsApp admin.
- * Order ID boleh ikut karena tidak mengenali siapa pun dan tidak membuka apa pun
- * (tautan akses memakai token terpisah).
+ * Isinya TIDAK PERNAH memuat nama, email, atau nomor WhatsApp pembeli maupun pendaftar:
+ * grup Telegram layanan pihak ketiga dan anggotanya bisa berganti. Order ID boleh, karena
+ * tidak mengenali siapa pun dan tidak membuka apa pun (tautan akses memakai token terpisah).
  *
  * Tanpa impor Next/Supabase supaya bisa diuji langsung dari tests/.
  */
 
 /**
- * Jarak minimal antara dua peringatan dengan kunci yang sama.
- *
- * Kegagalan seperti Drive API yang menolak atau Supabase yang tidak terjawab
- * bertahan sampai diperbaiki, dan setiap webhook atau sapuan mengulanginya.
- * Satu pesan per jam per jenis masalah cukup untuk diketahui tanpa membuat
- * grupnya dibisukan orang, termasuk untuk kabar yang penting.
+ * Jeda per kunci. Kegagalan seperti Drive API yang menolak berulang di tiap webhook atau
+ * sapuan sampai diperbaiki; satu pesan per jam cukup tanpa membuat grupnya dibisukan.
  */
 export const ALERT_INTERVAL_MS = 60 * 60 * 1000;
 
