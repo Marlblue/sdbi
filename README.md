@@ -289,6 +289,11 @@ Memulihkan:
    untuk `failed_grants`, `(slug, tanggal)` untuk `afiliasi_klik`, `nama` untuk
    `cron_detak`.
 
+   Diuji 15 Oktober 2026 di PostgreSQL lokal (PGlite) dengan `supabase/schema.sql` dan
+   backup produksi: pemulihan ke tabel kosong mengembalikan semua baris dengan setiap
+   kolom identik, menjalankannya dua kali tidak menambah atau menimpa apa pun, dan baris
+   yang dihapus satu kembali tanpa menyentuh yang lain.
+
 Backup manual dari laptop: `node scripts/backup-supabase.mjs` (membaca `.env.local`,
 hasilnya di `backup-supabase/`, yang sudah di-ignore).
 
@@ -307,9 +312,13 @@ Memulihkan artikel yang terhapus atau tertimpa:
    `--replace` menimpa dokumen dengan `_id` yang sama dan membiarkan yang lain; pakai
    `--missing` untuk cuma mengembalikan yang hilang tanpa menimpa apa pun.
 
-   Langkah impor ini belum pernah dicoba sungguhan, karena mencobanya berarti menulis
-   ke dataset. Kalau suatu saat dibutuhkan, coba dulu ke dataset baru yang kosong
-   (`--dataset uji-pulih`), cek hasilnya di Studio, baru ke `production`.
+   Diuji 15 Oktober 2026 dengan backup kalih-signature: diimpor ke dataset kosong, lalu
+   104 dokumen dibandingkan satu per satu dengan `production`. Tidak ada yang hilang atau
+   berbeda isinya, dan gambarnya tetap terbuka. Untuk mencoba ke dataset selain
+   `production` (disarankan sebelum menimpa yang asli), tambahkan
+   `--allow-assets-in-different-dataset`, karena dokumen gambarnya tercatat milik
+   `production`. Dataset uji dibuat dengan `sanity datasets create <nama>` dan dihapus
+   lagi dengan `sanity datasets delete <nama> --force`.
 
 Gambar cuma perlu dipulihkan kalau project Sanity-nya sendiri hilang. Berkas di
 `sanity-gambar-*` dinamai sama dengan URL CDN di field `url` dokumen
