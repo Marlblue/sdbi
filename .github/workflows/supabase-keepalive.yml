@@ -1,93 +1,52 @@
 name: Supabase keep-alive
 
-# Free-tier Supabase projects auto-pause after 7 days with no API activity.
-# Production traffic already prevents that on its own, but this exists as a
-# safety net for quiet stretches (e.g. between launches). Runs well inside
-# the 7-day window so one missed/failed run still leaves margin.
-#
-# A resumed-from-pause project needs a manual click in the Supabase
-# dashboard regardless, so this only helps if it runs *before* day 7, not
-# after.
+# Project Supabase Free tertidur setelah 7 hari tanpa aktivitas API, dan membangunkannya
+# butuh klik manual di dashboard. Trafik produksi biasanya sudah cukup; ini jaring pengaman
+# untuk masa sepi, tiap 3 hari supaya satu run yang gagal masih menyisakan waktu.
 
 on:
   schedule:
     - cron: '0 3 */3 * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      # Membaca `orders` lewat PostgREST dengan anon key: RLS membalas array kosong, tapi
+      # permintaannya tetap terhitung aktivitas. Anon key, bukan service role key, karena
+      # yang dibutuhkan cuma aktivitasnya. Kolomnya harus ada di skema (`order_id`), kalau
+      # tidak PostgREST membalas 400 dan pemeriksaan ini merah terus.
       - name: Query Supabase REST API
-        # Menembak `orders` lewat PostgREST, jalur yang sama dengan pencarian
-        # order di produksi, jadi ini aktivitas API sungguhan dan bukan sekadar
-        # ketukan di pintu.
-        #
-        # Anon key, BUKAN service role key. Catatan yang dulu berdiri di sini
-        # menyatakan service role wajib karena RLS menolak pembacaan anon, dan
-        # alasan itu mencampur dua hal: RLS menolak BARIS, bukan permintaannya.
-        # Anon key tetap dilayani, dibalas 200 dengan array kosong, dan tetap
-        # terhitung aktivitas. Sudah diuji langsung ke project ini sebelum
-        # ditukar.
-        #
-        # Layak ditukar karena kedua kunci itu jauh dari setara. Service role
-        # key menembus RLS sepenuhnya dan bisa membaca serta menulis seluruh
-        # tabel, dan ia duduk di GitHub semata-mata untuk menjaga project tidak
-        # tertidur. Anon key justru kunci yang memang dirancang Supabase untuk
-        # dibagikan.
-        #
-        # Kolomnya `order_id`, primary key tabel itu. Tidak ada kolom `id` di
-        # `orders` (lihat supabase/schema.sql), dan meminta kolom yang tidak ada
-        # dibalas 400 oleh PostgREST alih-alih sebaris data, yang lalu dilaporkan
-        # pemeriksaan di bawah sebagai kegagalan. Itu tetap berlaku di bawah anon
-        # key: PostgREST memeriksa nama kolom terhadap skema sebelum RLS menyaring
-        # apa pun. Jaring pengaman yang merah di setiap jalannya adalah jaring
-        # yang berhenti dibaca orang, jadi namanya harus cocok dengan skema.
+        id: ping
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          WEBHOOK: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # Jaring pengaman ini sejauh grup tim dulu gagal dalam diam. Ia
-          # `exit 1` dengan annotation, jadi email GitHub jalan, tapi tidak satu
-          # pun kabar masuk ke grup seperti pada uptime dan deploy. Itu keliru
-          # justru karena tugasnya: yang dijaga di sini project yang bisa
-          # tertidur, dan project yang sudah tertidur butuh klik manual di
-          # dashboard Supabase untuk dibangunkan. Jadi kalau ini berhenti jalan
-          # tanpa ada yang sadar, gejalanya muncul sebagai pesanan dan
-          # sertifikat yang rusak, bukan sebagai baris log yang dibaca orang.
-          kabari() {
-            [ -n "$WEBHOOK" ] || return 0
-            TEXT="[sekolahdigitalbisnis.com] SUPABASE KEEP-ALIVE GAGAL: $1 Project bisa tertidur, dan membangunkannya butuh klik manual di dashboard Supabase. Detail: $RUN_URL"
-            BODY=$(jq -n --arg text "$TEXT" '{text: $text, content: $text}')
-            kabar=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
-              -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true)
-            case "$kabar" in
-              2??) echo "Kabar terkirim ke grup (HTTP $kabar)." ;;
-              *) echo "::error::Grup TIDAK dikabari (HTTP $kabar). Periksa juga OPS_ALERT_WEBHOOK_URL." ;;
-            esac
-          }
-
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::error::SUPABASE_URL or SUPABASE_ANON_KEY secret is missing."
-            kabari "Secret SUPABASE_URL atau SUPABASE_ANON_KEY kosong, jadi pemeriksaannya tidak pernah benar-benar jalan."
-            exit 1
+            MASALAH="Secret SUPABASE_URL atau SUPABASE_ANON_KEY kosong, jadi pemeriksaannya tidak pernah benar-benar jalan."
+          else
+            # `|| true`: koneksi yang putus total harus tetap sampai ke kabar di bawah,
+            # bukan menghentikan langkah ini di tengah lewat bash -e.
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 \
+              "${SUPABASE_URL}/rest/v1/orders?select=order_id&limit=1" \
+              -H "apikey: ${SUPABASE_ANON_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" || true)
+            [ "$code" = "200" ] && { echo "Supabase REST API membalas 200, project aktif."; exit 0; }
+            MASALAH="REST API membalas HTTP ${code}, seharusnya 200."
           fi
+          echo "::error::$MASALAH"
+          echo "masalah=$MASALAH" >> "$GITHUB_OUTPUT"
+          exit 1
 
-          # -sS, bukan -s: tanpa itu kegagalan di lapisan koneksi (DNS salah,
-          # TLS putus, timeout) muncul sebagai http_code 000 tanpa satu kata pun
-          # soal sebabnya, dan log seperti itu tidak menolong siapa pun.
-          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 \
-            "${SUPABASE_URL}/rest/v1/orders?select=order_id&limit=1" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
-
-          if [ "$code" != "200" ]; then
-            echo "::error::Supabase REST API returned HTTP ${code}, expected 200."
-            kabari "REST API membalas HTTP ${code}, seharusnya 200."
-            exit 1
-          fi
-
-          echo "Supabase REST API responded 200, project is active."
+      - name: Kabari grup kalau gagal
+        if: failure()
+        uses: Marlblue/website-ops/actions/kabari@ac5bef7704bc2dbde9207e91ec48917544997f54 # main
+        with:
+          pesan: "SUPABASE KEEP-ALIVE GAGAL: ${{ steps.ping.outputs.masalah }} Project bisa tertidur, dan membangunkannya butuh klik manual di dashboard Supabase. Detail: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          label: sekolahdigitalbisnis.com
+          webhook: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
