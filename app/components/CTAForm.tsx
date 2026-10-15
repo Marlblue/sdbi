@@ -3,8 +3,8 @@
 import { useRef, useState } from 'react';
 import Image from 'next/image';
 import IsianJebakan, { bacaIsianJebakan } from './IsianJebakan';
-import { countries } from './countryCodes';
-import { useKodeNegara } from './useKodeNegara';
+import { negaraAtauIndonesia } from './countryCodes';
+import PemilihKodeNegara from './PemilihKodeNegara';
 import { kirimEventDataLayer } from '../lib/dataLayer';
 import { nomorTeleponWajar } from '../lib/formInput';
 
@@ -47,29 +47,6 @@ export default function CTAForm() {
   const phoneRef = useRef<HTMLInputElement>(null);
   const layananRef = useRef<HTMLSelectElement>(null);
 
-  // Nama lamanya dipertahankan lewat destructuring supaya JSX di bawah tidak
-  // ikut berubah waktu logikanya pindah ke useKodeNegara (dipakai bersama
-  // formulir /konsultasi). Yang pindah cuma perilaku dropdown-nya; negara yang
-  // terpilih tetap tinggal di formData bersama isian lain.
-  const {
-    terbuka: countryOpen,
-    setTerbuka: setCountryOpen,
-    kueri: countryQuery,
-    setKueri: setCountryQuery,
-    aktif: countryActive,
-    setAktif: setCountryActive,
-    wadahRef: countryRef,
-    pemicuRef: countryTriggerRef,
-    daftarRef: countryListRef,
-    hasilCari: filteredCountries,
-    terpilih: selectedCountry,
-    tutup: closeCountry,
-    pilih: pickCountry,
-    tekanTombol: handleCountryKeyDown,
-  } = useKodeNegara(formData.countryCode, (iso2) =>
-    setFormData((prev) => ({ ...prev, countryCode: iso2 }))
-  );
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // Dibaca sebelum await pertama: React melepas currentTarget setelahnya.
@@ -86,7 +63,7 @@ export default function CTAForm() {
     if (!email) newErrors.email = 'Email wajib diisi.';
     else if (!emailValid) newErrors.email = 'Format email tidak valid.';
     if (!phoneDigits) newErrors.phone = 'Nomor HP wajib diisi.';
-    else if (!nomorTeleponWajar(`${selectedCountry.dial}${phoneDigits}`)) {
+    else if (!nomorTeleponWajar(`${negaraAtauIndonesia(formData.countryCode).dial}${phoneDigits}`)) {
       newErrors.phone = 'Nomor HP tidak valid.';
     }
     if (!formData.layanan) newErrors.layanan = 'Pilih salah satu pelayanan.';
@@ -106,7 +83,7 @@ export default function CTAForm() {
       return;
     }
 
-    const country = countries.find((c) => c.iso2 === formData.countryCode) ?? countries.find((c) => c.iso2 === 'ID')!;
+    const country = negaraAtauIndonesia(formData.countryCode);
     const fullPhone = `+${country.dial}${phoneDigits}`;
 
     setIsSubmitting(true);
@@ -246,118 +223,11 @@ export default function CTAForm() {
 
                   {/* Phone */}
                   <div className={`relative flex items-center border-b-2 ${errors.phone ? 'border-red-400' : 'border-gray-200'} focus-within:border-[#0A1E3F] transition-colors`}>
-                    <div className="relative shrink-0" ref={countryRef}>
-                      <button
-                        ref={countryTriggerRef}
-                        type="button"
-                        onClick={() => (countryOpen ? closeCountry() : setCountryOpen(true))}
-                        className="flex items-center gap-1.5 py-3 pl-1 pr-3 text-sm text-gray-600 outline-none cursor-pointer"
-                        // The dial code is the button's visible text, so it has
-                        // to appear in the accessible name too, otherwise a
-                        // voice-control user saying what they see ("plus six
-                        // two") addresses a control that answers to something
-                        // else entirely.
-                        aria-label={`Pilih kode negara, saat ini +${selectedCountry.dial}`}
-                        aria-expanded={countryOpen}
-                      >
-                        {/* Plain <img> on purpose. next/image would need
-                            flagcdn.com in remotePatterns, and would route a
-                            20x14 SVG through /_next/image: a request per flag
-                            for something already smaller than the round trip.
-                            loading="lazy" is what keeps it off the critical
-                            path: without it React emits a <link rel="preload">
-                            for this flag into <head>, so the very first page
-                            load paid a DNS + TCP + TLS handshake to a third
-                            party for a 700-byte image sitting far below the
-                            fold. */}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={`https://flagcdn.com/${selectedCountry.iso2.toLowerCase()}.svg`}
-                          alt={selectedCountry.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-5 h-3.5 object-cover rounded-sm shrink-0"
-                        />
-                        <span>+{selectedCountry.dial}</span>
-                        <svg
-                          className={`w-3 h-3 text-gray-300 transition-transform ${countryOpen ? 'rotate-180' : ''}`}
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </button>
-
-                      {countryOpen && (
-                        <div className="absolute z-20 top-full left-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
-                          <div className="p-2 border-b border-gray-100">
-                            <input
-                              type="text"
-                              // Langsung fokus karena alasan orang membuka
-                              // dropdown ini hampir selalu mencari satu negara
-                              // di antara ~180 pilihan.
-                              autoFocus
-                              value={countryQuery}
-                              onChange={(e) => {
-                                setCountryQuery(e.target.value);
-                                setCountryActive(0);
-                              }}
-                              onKeyDown={handleCountryKeyDown}
-                              placeholder="Cari negara atau kode, mis. +60"
-                              aria-label="Cari negara"
-                              role="combobox"
-                              aria-expanded
-                              aria-controls="cta-country-list"
-                              aria-activedescendant={
-                                filteredCountries[countryActive]
-                                  ? `cta-country-${filteredCountries[countryActive].iso2}`
-                                  : undefined
-                              }
-                              autoComplete="off"
-                              className="w-full rounded-lg bg-gray-50 border border-gray-200 focus:border-[#0A1E3F] px-3 py-2 text-sm outline-none placeholder:text-gray-400"
-                            />
-                          </div>
-                          <ul
-                            ref={countryListRef}
-                            id="cta-country-list"
-                            role="listbox"
-                            aria-label="Kode negara"
-                            className="max-h-60 overflow-y-auto py-1"
-                          >
-                            {filteredCountries.length === 0 && (
-                              <li className="px-3 py-3 text-sm text-gray-400">Negara tidak ditemukan.</li>
-                            )}
-                            {filteredCountries.map((c, i) => (
-                              <li
-                                key={c.iso2}
-                                id={`cta-country-${c.iso2}`}
-                                data-index={i}
-                                role="option"
-                                aria-selected={c.iso2 === formData.countryCode}
-                                onClick={() => pickCountry(c.iso2)}
-                                onMouseEnter={() => setCountryActive(i)}
-                                className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer ${i === countryActive ? 'bg-gray-100' : ''
-                                  } ${c.iso2 === formData.countryCode ? 'font-semibold' : ''}`}
-                              >
-                                {/* Same reasoning as the trigger button above,
-                                    multiplied by every country in the list. */}
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                  src={`https://flagcdn.com/${c.iso2.toLowerCase()}.svg`}
-                                  alt=""
-                                  loading="lazy"
-                                  decoding="async"
-                                  className="w-5 h-3.5 object-cover rounded-sm shrink-0"
-                                />
-                                <span className="flex-1 truncate text-gray-700">{c.name}</span>
-                                <span className="text-gray-500">+{c.dial}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
+                    <PemilihKodeNegara
+                      iso2={formData.countryCode}
+                      onPilih={(iso2) => setFormData((prev) => ({ ...prev, countryCode: iso2 }))}
+                      idAwalan="cta"
+                    />
                     <input
                       ref={phoneRef}
                       type="tel"

@@ -224,3 +224,8 @@ export const countries: Country[] = [
   { name: 'Zambia', iso2: 'ZM', dial: '260' },
   { name: 'Zimbabwe', iso2: 'ZW', dial: '263' },
 ].sort((a, b) => a.name.localeCompare(b.name));
+
+/** Negara untuk sebuah iso2, atau Indonesia kalau kodenya tidak dikenal. */
+export function negaraAtauIndonesia(iso2: string): Country {
+  return countries.find((c) => c.iso2 === iso2) ?? countries.find((c) => c.iso2 === 'ID')!;
+}
