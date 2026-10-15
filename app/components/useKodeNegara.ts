@@ -1,23 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { cariNegara, countries, type Country } from './countryCodes';
+import { cariNegara, countries, negaraAtauIndonesia, type Country } from './countryCodes';
 
 /**
- * Perilaku dropdown kode telepon: buka/tutup, kotak cari, navigasi papan ketik,
- * dan klik di luar.
+ * Perilaku dropdown kode telepon di PemilihKodeNegara: buka/tutup, kotak cari, navigasi
+ * papan ketik (Enter tidak boleh ikut mengirim form), dan klik di luar.
  *
- * Diangkat dari CTAForm waktu formulir konsultasi butuh dropdown yang sama.
- * Yang dibagi sengaja cuma logikanya, bukan tampilannya: kedua formulir itu
- * beda gaya isian (garis bawah di CTAForm, kotak di /konsultasi), jadi satu
- * komponen bersama akan berakhir sebagai daftar prop gaya yang panjang. Yang
- * mahal untuk disalin dua kali justru bagian ini: urutan tombol panah, Enter
- * yang tidak boleh ikut mengirim form, dan pembersihan kueri saat ditutup.
- *
- * Nilai negara yang terpilih TIDAK disimpan di sini, melainkan tetap milik
- * pemanggil lewat `iso2` dan `onPilih`. Di CTAForm nilai itu satu paket dengan
- * isian lain di dalam satu state form, dan menariknya ke sini akan memaksa
- * formulir itu diubah lebih jauh dari yang perlu.
+ * Negara yang terpilih TIDAK disimpan di sini, melainkan tetap milik pemanggil lewat `iso2`
+ * dan `onPilih`, karena di formulir nilai itu satu paket dengan isian lain.
  */
 export function useKodeNegara(iso2: string, onPilih: (iso2: string) => void) {
   const [terbuka, setTerbuka] = useState(false);
@@ -28,8 +19,7 @@ export function useKodeNegara(iso2: string, onPilih: (iso2: string) => void) {
   const daftarRef = useRef<HTMLUListElement>(null);
 
   const hasilCari = cariNegara(countries, kueri);
-  const terpilih: Country =
-    countries.find((c) => c.iso2 === iso2) ?? countries.find((c) => c.iso2 === 'ID')!;
+  const terpilih: Country = negaraAtauIndonesia(iso2);
 
   // Kueri dikosongkan setiap kali ditutup: membuka lagi lalu melihat daftar
   // yang masih tersaring sisa ketikan tadi terasa seperti negaranya hilang.

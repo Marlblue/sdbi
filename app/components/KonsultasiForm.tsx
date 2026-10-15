@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import IsianJebakan, { bacaIsianJebakan } from './IsianJebakan';
-import { useKodeNegara } from './useKodeNegara';
+import PemilihKodeNegara from './PemilihKodeNegara';
+import { negaraAtauIndonesia } from './countryCodes';
 import { kirimEventDataLayer } from '../lib/dataLayer';
 import { isEmail, nomorTeleponWajar } from '../lib/formInput';
 import {
@@ -69,28 +70,6 @@ export default function KonsultasiForm() {
   const [mengirim, setMengirim] = useState(false);
   const [galatKirim, setGalatKirim] = useState('');
 
-  // Di-destructure, bukan dipakai sebagai satu objek: ref yang masih menempel
-  // di objek hasil membuat setiap pembacaan properti lain terbaca sebagai akses
-  // ref saat render oleh aturan react-hooks/refs.
-  const {
-    terbuka,
-    setTerbuka,
-    kueri,
-    setKueri,
-    aktif,
-    setAktif,
-    wadahRef,
-    pemicuRef,
-    daftarRef,
-    hasilCari,
-    terpilih,
-    tutup,
-    pilih,
-    tekanTombol,
-  } = useKodeNegara(isian.kodeNegara, (kode) =>
-    setIsian((prev) => ({ ...prev, kodeNegara: kode }))
-  );
-
   const namaRef = useRef<HTMLInputElement>(null);
   const whatsappRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -131,7 +110,7 @@ export default function KonsultasiForm() {
     // Nol di depan dibuang: orang menulis "0812..." padahal kode negaranya
     // sudah terpilih di sebelah, dan "+62 0812..." bukan nomor siapa pun.
     const digit = isian.whatsapp.replace(/\D/g, '').replace(/^0+/, '');
-    const nomorPenuh = `+${terpilih.dial}${digit}`;
+    const nomorPenuh = `+${negaraAtauIndonesia(isian.kodeNegara).dial}${digit}`;
 
     const baru: Galat = {};
     if (!nama) baru.nama = 'Nama lengkap wajib diisi.';
@@ -328,109 +307,11 @@ export default function KonsultasiForm() {
               galat.whatsapp ? 'border-red-400' : 'border-gray-200'
             }`}
           >
-            <div className="relative shrink-0" ref={wadahRef}>
-              <button
-                ref={pemicuRef}
-                type="button"
-                onClick={() => (terbuka ? tutup() : setTerbuka(true))}
-                className="flex cursor-pointer items-center gap-1.5 py-3 pl-1 pr-3 text-sm text-gray-600 outline-none"
-                // Kode dialnya adalah teks yang terlihat di tombol, jadi ia harus
-                // ikut di nama aksesibelnya: pengguna kendali suara yang menyebut
-                // apa yang dilihatnya ("plus enam dua") kalau tidak akan memanggil
-                // kontrol yang namanya lain sama sekali.
-                aria-label={`Pilih kode negara, saat ini +${terpilih.dial}`}
-                aria-expanded={terbuka}
-              >
-                {/* <img> biasa, sama seperti di CTAForm: next/image akan menuntut
-                    flagcdn.com masuk remotePatterns dan melewatkan SVG 20x14 ke
-                    /_next/image, satu permintaan per bendera untuk berkas yang
-                    sudah lebih kecil daripada perjalanannya sendiri. loading="lazy"
-                    yang menahannya keluar dari jalur kritis. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`https://flagcdn.com/${terpilih.iso2.toLowerCase()}.svg`}
-                  alt={terpilih.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-3.5 w-5 shrink-0 rounded-sm object-cover"
-                />
-                <span>+{terpilih.dial}</span>
-                <svg
-                  className={`h-3 w-3 text-gray-400 transition-transform ${terbuka ? 'rotate-180' : ''}`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              {terbuka && (
-                <div className="absolute left-0 top-full z-20 mt-2 w-64 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
-                  <div className="border-b border-gray-100 p-2">
-                    <input
-                      type="text"
-                      // Langsung fokus karena alasan orang membuka dropdown ini
-                      // hampir selalu mencari satu negara di antara ~180 pilihan.
-                      autoFocus
-                      value={kueri}
-                      onChange={(e) => {
-                        setKueri(e.target.value);
-                        setAktif(0);
-                      }}
-                      onKeyDown={tekanTombol}
-                      placeholder="Cari negara atau kode, mis. +60"
-                      aria-label="Cari negara"
-                      role="combobox"
-                      aria-expanded
-                      aria-controls="konsultasi-daftar-negara"
-                      aria-activedescendant={
-                        hasilCari[aktif] ? `konsultasi-negara-${hasilCari[aktif].iso2}` : undefined
-                      }
-                      autoComplete="off"
-                      className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none placeholder:text-gray-400 focus:border-[#0A1E3F]"
-                    />
-                  </div>
-                  <ul
-                    ref={daftarRef}
-                    id="konsultasi-daftar-negara"
-                    role="listbox"
-                    aria-label="Kode negara"
-                    className="max-h-60 overflow-y-auto py-1"
-                  >
-                    {hasilCari.length === 0 && (
-                      <li className="px-3 py-3 text-sm text-gray-400">Negara tidak ditemukan.</li>
-                    )}
-                    {hasilCari.map((c, i) => (
-                      <li
-                        key={c.iso2}
-                        id={`konsultasi-negara-${c.iso2}`}
-                        data-index={i}
-                        role="option"
-                        aria-selected={c.iso2 === isian.kodeNegara}
-                        onClick={() => pilih(c.iso2)}
-                        onMouseEnter={() => setAktif(i)}
-                        className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
-                          i === aktif ? 'bg-gray-100' : ''
-                        } ${c.iso2 === isian.kodeNegara ? 'font-semibold' : ''}`}
-                      >
-                        {/* Alasan yang sama dengan tombol di atas, dikali jumlah negara. */}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={`https://flagcdn.com/${c.iso2.toLowerCase()}.svg`}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="h-3.5 w-5 shrink-0 rounded-sm object-cover"
-                        />
-                        <span className="flex-1 truncate text-gray-700">{c.name}</span>
-                        <span className="text-gray-500">+{c.dial}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
+            <PemilihKodeNegara
+              iso2={isian.kodeNegara}
+              onPilih={(kode) => setIsian((prev) => ({ ...prev, kodeNegara: kode }))}
+              idAwalan="konsultasi"
+            />
             <input
               ref={whatsappRef}
               id="konsultasi-whatsapp"
