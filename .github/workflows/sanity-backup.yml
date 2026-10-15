@@ -84,15 +84,8 @@ jobs:
 
       - name: Kabari grup kalau gagal
         if: failure()
-        continue-on-error: true
-        env:
-          WEBHOOK: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
-          REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          [ -n "$WEBHOOK" ] || { echo "OPS_ALERT_WEBHOOK_URL kosong, kabar dilewati."; exit 0; }
-          TEXT="[$REPO] BACKUP SANITY GAGAL. Artikel hari ini tidak tercadangkan. Detail: $RUN_URL"
-          BODY=$(jq -n --arg text "$TEXT" '{text: $text, content: $text}')
-          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
-            -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true)
-          echo "Webhook membalas HTTP $code"
+        uses: Marlblue/website-ops/actions/kabari@ac5bef7704bc2dbde9207e91ec48917544997f54 # main
+        with:
+          pesan: "BACKUP SANITY GAGAL. Artikel hari ini tidak tercadangkan. Detail: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          label: sekolahdigitalbisnis.com
+          webhook: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}

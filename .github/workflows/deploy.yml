@@ -342,81 +342,38 @@ jobs:
           done
           exit "$failed"
 
-      # Kabar hasil deploy ke grup tim, lewat webhook yang sama dengan
-      # app/lib/opsAlert.ts. Sebelumnya deploy yang merah cuma terlihat oleh
-      # orang yang kebetulan membuka tab Actions, sementara situsnya bisa saja
-      # sudah melayani build yang setengah jadi.
-      #
-      # URL-nya dari secret Actions tersendiri, bukan dari panel env cPanel:
-      # runner tidak bisa membaca panel itu, dan kalau yang gagal justru langkah
-      # SSH, server pun tidak bisa ditanya. Jadi nilainya disimpan dua kali
-      # (panel cPanel untuk app, secret ini untuk deploy); kosong berarti langkah
-      # ini dilewati tanpa menggagalkan apa pun.
-      #
-      # `always()` supaya tetap jalan saat langkah mana pun di atas gagal. Semua
-      # nilai lewat env, bukan interpolasi ${{ }} ke badan skrip, dengan alasan
-      # yang sama seperti langkah Set up SSH: pesan commit bisa berisi apa saja.
-      - name: Kabari grup tim
+      # Kabar hasil deploy ke grup. `always()` supaya tetap jalan saat langkah di atas gagal;
+      # tanpa kabar ini deploy yang merah cuma terlihat oleh yang kebetulan membuka Actions.
+      # Pesan commit dibaca lewat env, bukan interpolasi, supaya tidak bisa menyisipkan perintah.
+      - name: Susun kabar deploy
+        id: kabar
         if: always()
-        continue-on-error: true
         env:
-          WEBHOOK: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
           JOB_STATUS: ${{ job.status }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           COMMIT_SHA: ${{ github.sha }}
           ACTOR: ${{ github.actor }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -z "$WEBHOOK" ]; then
-            echo "Secret OPS_ALERT_WEBHOOK_URL kosong, kabar deploy dilewati."
-            exit 0
-          fi
-
-          # Baris pertama pesan commit saja; workflow_dispatch tidak membawa
-          # pesan commit sama sekali.
           SUBJECT=$(printf '%s' "$COMMIT_MESSAGE" | head -n 1)
           [ -n "$SUBJECT" ] || SUBJECT="(dijalankan manual oleh $ACTOR)"
           SHORT_SHA=$(printf '%s' "$COMMIT_SHA" | cut -c1-7)
-
           case "$JOB_STATUS" in
-            success)
-              TEXT="Deploy BERHASIL: $SUBJECT ($SHORT_SHA). Build baru sudah dilayani situs." ;;
-            cancelled)
-              TEXT="Deploy DIBATALKAN: $SUBJECT ($SHORT_SHA). Periksa apakah situs masih utuh: $RUN_URL" ;;
-            *)
-              TEXT="Deploy GAGAL: $SUBJECT ($SHORT_SHA). Kalau yang gagal sesudah 'Upload bundle', situs bisa sedang setengah jadi: $RUN_URL" ;;
+            success) TEXT="Deploy BERHASIL: $SUBJECT ($SHORT_SHA). Build baru sudah dilayani situs." ;;
+            cancelled) TEXT="Deploy DIBATALKAN: $SUBJECT ($SHORT_SHA). Periksa apakah situs masih utuh: $RUN_URL" ;;
+            *) TEXT="Deploy GAGAL: $SUBJECT ($SHORT_SHA). Kalau yang gagal sesudah 'Upload bundle', situs bisa sedang setengah jadi: $RUN_URL" ;;
           esac
+          echo "teks=$TEXT" >> "$GITHUB_OUTPUT"
 
-          # jq yang menyusun JSON-nya, supaya tanda kutip atau baris baru di
-          # pesan commit tidak merusak body.
-          BODY=$(jq -n --arg text "[sekolahdigitalbisnis.com] $TEXT" '{text: $text, content: $text}')
-          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
-            -H "Content-Type: application/json" -d "$BODY" "$WEBHOOK" || true)
-          echo "Webhook membalas HTTP $code"
-
-          # Kodenya dulu cuma dicetak, dan itu menyembunyikan satu mode gagal
-          # yang buruk sekali sifatnya: URL yang diputar, channel yang dihapus,
-          # atau bot yang dicabut sama-sama menghentikan seluruh kabar deploy
-          # tanpa satu tanda pun. Yang berbahaya bukan hilangnya pesan, tapi
-          # kesimpulan yang muncul sendiri sesudahnya, yaitu "tidak ada kabar
-          # berarti tidak ada masalah". Saluran alarm yang mati diam-diam
-          # membuat semua alarm lain jadi tak terlihat.
-          #
-          # Langkahnya tetap continue-on-error, jadi ini TIDAK memerahkan deploy
-          # yang sebenarnya berhasil. Status deploy harus jujur soal deploy;
-          # menggagalkannya karena pesan chat memantul justru melatih orang
-          # mengabaikan warna deploy. Yang didapat dari exit 1 di sini annotation
-          # di halaman run.
-          #
-          # Perlu diakui batasnya: karena job-nya tetap hijau, GitHub tidak
-          # mengirim email untuk kasus ini, jadi annotation-nya baru terlihat
-          # kalau ada yang membuka Actions. Saluran yang mati memang tidak bisa
-          # mengabari kematiannya sendiri. Yang menutup sebagian celah itu
-          # workflow terjadwal: di sana run-nya memang gagal, dan email GitHub
-          # jalan.
-          case "$code" in
-            2??) ;;
-            *)
-              echo "::error::Kabar deploy tidak terkirim (HTTP $code). Periksa OPS_ALERT_WEBHOOK_URL: kemungkinan URL-nya diputar, channel-nya dihapus, atau bot-nya dicabut dari grup."
-              exit 1 ;;
-          esac
+      # continue-on-error: status deploy harus jujur soal deploy, jadi kabar yang memantul
+      # tidak memerahkan deploy yang berhasil. `wajib` tetap menandai langkahnya merah,
+      # karena saluran alarm yang mati diam-diam membuat semua alarm lain tak terlihat.
+      - name: Kabari grup tim
+        if: always()
+        continue-on-error: true
+        uses: Marlblue/website-ops/actions/kabari@ac5bef7704bc2dbde9207e91ec48917544997f54 # main
+        with:
+          pesan: ${{ steps.kabar.outputs.teks }}
+          label: sekolahdigitalbisnis.com
+          webhook: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
+          wajib: true
