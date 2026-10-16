@@ -8,6 +8,7 @@ import Footer from "../components/Footer";
 import TanggalArtikel from "../components/TanggalArtikel";
 import { whatsappHref } from "../lib/support";
 import { adalahTautanWhatsapp, pesanArtikel, pesanIsiArtikel, tambahPesanKeTautanWhatsapp } from "../lib/pesanWhatsapp";
+import { rapikanTautanInternal } from "../lib/tautanInternal";
 
 export const revalidate = 3600;
 
@@ -40,7 +41,7 @@ function portableTextComponents(judulArtikel: string): PortableTextComponents {
       link: ({ value, children }) => {
         const href = typeof value?.href === "string" ? value.href : undefined;
         if (!href) return <a>{children}</a>;
-        const hrefAkhir = tambahPesanKeTautanWhatsapp(href, pesanIsiArtikel(judulArtikel));
+        const hrefAkhir = tambahPesanKeTautanWhatsapp(rapikanTautanInternal(href), pesanIsiArtikel(judulArtikel));
         if (!adalahTautanWhatsapp(hrefAkhir)) return <a href={hrefAkhir}>{children}</a>;
         return (
           <a href={hrefAkhir} target="_blank" rel="noopener noreferrer">

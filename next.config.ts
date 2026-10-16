@@ -98,6 +98,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          // Kamera untuk pemindai check-in bootcamp, di halaman situs ini sendiri.
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), browsing-topics=()" },
           { key: "Content-Security-Policy", value: CSP_ENFORCED },
           { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
         ],
@@ -152,6 +154,10 @@ const nextConfig: NextConfig = {
       { source: "/wp-admin/:path*", destination: "/", permanent: true },
       { source: "/feed", destination: "/blog", permanent: true },
       { source: "/comments/feed", destination: "/blog", permanent: true },
+      // Halaman WordPress lama yang masih ditautkan dari isi artikel.
+      { source: "/ceo", destination: "/profil-yoso-lukito", permanent: true },
+      { source: "/galery", destination: "/", permanent: true },
+      { source: "/branding-digital-corporate", destination: "/layanan", permanent: true },
     ];
   },
 };
