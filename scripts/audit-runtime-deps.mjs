@@ -1,52 +1,29 @@
 /**
- * Gerbang audit dependensi yang sempit, untuk dijalankan di CI.
+ * Gerbang audit dependensi yang sempit, dijalankan di CI dan deploy:
  *
  *   node scripts/audit-runtime-deps.mjs
  *
- * `pnpm audit` apa adanya tidak bisa dipakai sebagai gerbang di repo ini.
- * Blok `overrides` di pnpm-workspace.yaml memang menahan advisory yang sudah
- * dikenal, tapi yang baru datang kapan saja dari pohon Sanity Studio/CLI
- * (@sanity/cli, @vercel/frameworks, @oclif/core, dan seterusnya), yaitu kode
- * yang cuma berjalan saat build atau saat menjalankan CLI-nya. Perbaikannya
- * menunggu rilis paket induk, jadi gerbang yang memerahkan PR karena itu akan
- * diabaikan sampai orang berhenti membacanya.
- *
- * Yang diperiksa di sini hanya paket yang benar-benar ikut melayani
- * pengunjung. Langkah `pnpm audit` di ci.yml tetap ada dan tetap menampilkan
- * daftar lengkapnya, cuma tidak menjatuhkan PR.
- *
- * Ditulis .mjs, bukan .ts, mengikuti isi scripts/ yang lain: repo ini tidak
- * punya tsx, dan menambah satu dependency demi satu berkas bukan tukaran yang
- * sepadan.
+ * `pnpm audit` polos tidak bisa jadi gerbang: advisory baru terus datang dari pohon Sanity
+ * Studio/CLI yang cuma jalan saat build, dan perbaikannya menunggu rilis induknya. Yang
+ * diperiksa di sini hanya paket yang ikut melayani pengunjung; `pnpm audit` di ci.yml tetap
+ * menampilkan daftar lengkapnya tanpa menjatuhkan PR. Ditulis .mjs supaya jalan tanpa tsx.
  */
 import { exec } from "node:child_process";
 import { promisify } from "node:util";
 
 /**
- * Paket yang ada di jalur permintaan pengunjung.
- *
- * Sengaja daftar tetap, bukan diturunkan otomatis dari `dependencies` di
- * package.json. `sanity`, `@sanity/vision`, `@sanity/ui`, dan
- * `styled-components` semuanya ada di sana sebagai dependency produksi, tapi
- * keempatnya cuma dimuat di /studio. Kalau daftarnya diturunkan otomatis,
- * seluruh pohon Studio ikut masuk dan gerbang ini kembali jadi gerbang yang
- * selalu merah, yaitu hal yang paling dihindari berkas ini.
- *
- * Tiap nama di bawah sudah ditelusuri impornya, bukan dikira-kira dari
- * namanya.
+ * Paket yang ada di jalur permintaan pengunjung, masing-masing sudah ditelusuri impornya.
+ * Daftar tetap, bukan diturunkan dari `dependencies`: `sanity`, `@sanity/vision`,
+ * `@sanity/ui`, dan `styled-components` ada di sana tapi cuma dimuat di /studio.
  */
 export const RUNTIME_PACKAGES = new Set([
   "next",
   "react",
   "react-dom",
-  // devDependency di package.json, tapi ikut masuk ke .next/standalone dan
-  // mengoptimalkan tiap gambar di sisi server. Letaknya di package.json bukan
-  // penentu; yang menentukan adalah apakah ia ikut terkirim dan dijalankan.
+  // devDependency, tapi ikut ke .next/standalone dan mengoptimalkan tiap gambar di server.
   "sharp",
-  // Dipanggil saat render halaman artikel. @sanity/image-url lebih dalam dari
-  // yang terlihat: ia dipakai sanity/lib/sanityImageLoader.ts, yang dipasang
-  // sebagai `images.loaderFile` di next.config.ts, jadi ia ikut jalan untuk
-  // setiap gambar di setiap halaman, bukan cuma di halaman artikel.
+  // Render halaman artikel. @sanity/image-url juga dipakai images.loaderFile, jadi jalan untuk
+  // setiap gambar di setiap halaman.
   "next-sanity",
   "@portabletext/react",
   "@sanity/image-url",
@@ -63,34 +40,16 @@ export const RUNTIME_PACKAGES = new Set([
 ]);
 
 /**
- * Segmen jalur yang menandai advisory-nya tidak di jalur permintaan
- * pengunjung, walaupun akar jalurnya paket runtime.
- *
- * `sanity` yang menanggung hampir semuanya: seluruh pohon Studio dan CLI
- * digantung di sana, dan `next-sanity` (yang memang paket runtime, karena
- * client Sanity dipanggil saat render) ikut menariknya lewat
- * `next-sanity > sanity > @sanity/cli > ...`. Tanpa pengecualian ini,
- * mencocokkan akar jalur akan menyeret balik seluruh pohon Studio.
- *
- * `@sanity/vision` ikut disebut walau ia dependency langsung dan bukan paket
- * runtime: ia tidak akan pernah cocok sebagai akar, tapi ia muncul sebagai
- * segmen tengah pada sebagian jalur, dan menyebutnya di sini membuat maksudnya
- * terbaca utuh di satu tempat.
+ * Segmen jalur yang menandai advisory-nya di luar jalur pengunjung walaupun akarnya paket
+ * runtime: `next-sanity` menarik seluruh pohon Studio/CLI lewat `next-sanity > sanity > ...`.
  */
 export const OFF_REQUEST_PATH = new Set(["sanity", "@sanity/vision"]);
 
-// `exec`, bukan `execFile`: di Windows `pnpm` adalah berkas .cmd yang butuh
-// shell untuk dijalankan, dan execFile dengan `shell: true` memicu peringatan
-// deprecation DEP0190 karena argumennya digabung tanpa di-escape. Perintah di
-// bawah tetap dan tidak menyisipkan nilai dari mana pun, jadi tidak ada yang
-// perlu di-escape.
+// `exec`, bukan `execFile`: di Windows `pnpm` berkas .cmd yang butuh shell, dan execFile
+// dengan shell memicu DEP0190. Perintahnya tetap, jadi tidak ada yang perlu di-escape.
 const run = promisify(exec);
 
-/**
- * `pnpm audit` keluar dengan status bukan nol begitu ada advisory apa pun,
- * jadi kegagalan perintahnya bukan penanda error. Yang menentukan adalah
- * apakah stdout-nya bisa diurai sebagai JSON.
- */
+/** `pnpm audit` keluar bukan nol kalau ada advisory; yang menentukan stdout-nya JSON atau bukan. */
 async function auditJson() {
   try {
     const { stdout } = await run("pnpm audit --json", { maxBuffer: 32 * 1024 * 1024 });
@@ -105,24 +64,10 @@ async function auditJson() {
 }
 
 /**
- * Apakah advisory ini menyentuh paket yang ikut melayani permintaan
- * pengunjung.
- *
- * Yang diperiksa jalurnya, bukan cuma nama paketnya. Paket bermasalah hampir
- * tidak pernah dipasang sendiri, ia ditarik oleh paket lain, jadi mencocokkan
- * `module_name` saja meleset ke arah yang berbahaya: advisory pada `nanoid`
- * yang masuk lewat ".>next>postcss>nanoid" akan lolos, karena yang dicocokkan
- * namanya sendiri ("nanoid") dan itu tidak ada di daftar mana pun. Gerbangnya
- * mencetak OK untuk advisory yang persis jenisnya ingin ditangkap.
- *
- * Bentuk jalur dari `pnpm audit` adalah ".>next>postcss>nanoid": segmen
- * pertama sesudah "." adalah dependency yang benar-benar ditulis di
- * package.json, dan itu yang menentukan. Jalur yang lewat OFF_REQUEST_PATH
- * dibuang.
- *
- * Pencocokan `module_name` tetap dipertahankan sebagai jalur kedua, supaya
- * advisory pada paket yang dipasang langsung tetap tertangkap walau bentuk
- * `findings` dari registry suatu saat berubah.
+ * Apakah advisory ini menyentuh paket yang melayani pengunjung. Yang dicek jalurnya, bukan
+ * cuma nama paketnya: advisory `nanoid` lewat ".>next>postcss>nanoid" harus tertangkap karena
+ * akarnya (segmen sesudah ".") paket runtime. Jalur yang lewat OFF_REQUEST_PATH dibuang.
+ * `module_name` tetap dicocokkan sebagai cadangan kalau bentuk `findings` berubah.
  */
 export function touchesRequestPath(advisory) {
   if (advisory.module_name !== undefined && RUNTIME_PACKAGES.has(advisory.module_name)) {
@@ -146,10 +91,7 @@ async function main() {
   const report = await auditJson();
 
   if (report === null) {
-    // Registry tidak bisa dihubungi atau keluarannya berubah bentuk. Sengaja
-    // tidak menggagalkan CI: langkah informasional di ci.yml tetap menampilkan
-    // apa adanya, dan menjatuhkan PR karena jaringan CI sedang bermasalah
-    // bukan sinyal yang berguna.
+    // Registry tidak terjangkau atau keluarannya berubah bentuk: jangan tahan PR karena itu.
     console.warn("PERINGATAN: keluaran `pnpm audit --json` tidak bisa diurai, gerbang dilewati.");
     return 0;
   }
@@ -178,13 +120,9 @@ async function main() {
   return 1;
 }
 
-// Dijalankan cuma kalau berkas ini yang dipanggil langsung, supaya
-// tests/auditRuntimeDeps.test.ts bisa mengimpor touchesRequestPath tanpa ikut
-// menembak registry dan memanggil process.exit di tengah test runner.
-//
-// Gerbang yang tidak pernah diuji tidak bisa dibedakan dari gerbang yang rusak:
-// pohon repo ini sedang nol advisory, jadi versi yang selalu mencetak OK akan
-// terlihat sama persis dengan yang benar.
+// Cuma saat dipanggil langsung, supaya tests/auditRuntimeDeps.test.ts bisa mengimpor
+// touchesRequestPath tanpa menembak registry. Test itu penting: pohon ini sedang nol advisory,
+// jadi gerbang yang rusak (selalu OK) tidak bisa dibedakan dari yang benar tanpa diuji.
 if (import.meta.main) {
   main().then(
     (code) => process.exit(code),

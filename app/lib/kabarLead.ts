@@ -1,16 +1,8 @@
 /**
- * Kabar lead ke admin, dengan jalur cadangan untuk saat kabar itu menjadi
- * satu-satunya salinan datanya.
- *
- * Kenapa perlu berkas sendiri. Route lead dulu mengirim WhatsApp secara
- * fire-and-forget di SEMUA keadaan, termasuk saat sheet-nya gagal ditulis. Di
- * keadaan itu pesan WhatsApp adalah satu-satunya salinan, jadi kalau Fonnte
- * juga gagal (saldo habis, token kosong) atau pesannya tertahan batas global,
- * pengisi formulir tetap melihat "berhasil" dan isiannya lenyap: tidak di
- * sheet, tidak di WhatsApp, cuma satu baris galat di log cPanel.
- *
- * Murni dan tanpa impor Next/Resend supaya urutannya bisa diuji langsung, pola
- * yang sama dengan notifikasiMidtrans.ts.
+ * Kabar lead ke admin, dengan jalur cadangan untuk saat kabar itu satu-satunya salinan
+ * datanya: kalau sheet gagal ditulis lalu WhatsApp juga gagal, isian pengunjung tidak boleh
+ * lenyap sementara ia melihat "berhasil". Murni, tanpa impor Next/Resend, supaya urutannya
+ * bisa diuji langsung.
  */
 
 export interface DepsKabarLead {

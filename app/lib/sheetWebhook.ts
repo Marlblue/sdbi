@@ -1,27 +1,16 @@
 /**
- * Pengiriman satu baris ke webhook Google Apps Script (chat lead & pendaftaran
- * bootcamp), plus pemeriksaan hasilnya.
- *
- * Kenapa ini tidak sesederhana `fetch(...)`: Apps Script membalas 200/302 walau
- * `doPost`-nya gagal di tengah jalan: sheet-nya hilang, izin dicabut, atau lock
- * timeout hanya muncul sebagai {"ok":false} di body. Versi sebelumnya cuma
- * memeriksa status HTTP dan menelan error jaringan diam-diam, jadi pendaftar
- * yang gagal ditulis tetap terlihat sukses: notifikasi WhatsApp berangkat,
- * barisnya tidak pernah ada, dan tidak ada satu pun tanda bahwa itu terjadi.
+ * Pengiriman satu baris ke webhook Google Apps Script, plus pemeriksaan hasilnya. Tidak cukup
+ * `fetch(...)`: Apps Script membalas 200/302 walau doPost gagal (sheet hilang, izin dicabut,
+ * lock timeout), dan kegagalannya cuma terlihat sebagai {"ok":false} di body.
  */
 
-// Ekstensi .ts ikut ditulis supaya berkas ini bisa dimuat oleh type stripping
-// bawaan Node saat `pnpm test`, yang meresolusi impor relatif apa adanya.
+// Ekstensi .ts ditulis supaya bisa dimuat type stripping Node saat `pnpm test`.
 import { sheetSafePayload } from './formInput.ts';
 
 /**
- * Batas tunggu satu permintaan ke Apps Script.
- *
- * Tanpa batas, timeout bawaan undici (sekitar lima menit) yang berlaku, dan
- * selama itu pendaftar menatap tombol "Mengirim...". Dua puluh detik, bukan
- * sepuluh, karena doPost bootcamp menunggu LockService sampai 30 detik saat
- * dua kiriman tiba bersamaan, dan kiriman kedua biasanya selesai jauh sebelum
- * batas itu.
+ * Batas tunggu satu permintaan. Tanpa batas, pendaftar menatap "Mengirim..." sampai timeout
+ * bawaan (~5 menit). 20 detik karena doPost bootcamp bisa menunggu LockService saat dua
+ * kiriman tiba bersamaan.
  */
 export const SHEET_WEBHOOK_TIMEOUT_MS = 20 * 1000;
 
@@ -39,14 +28,9 @@ export async function postToSheetWebhook(
     response = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      // Penetralan rumus dipasang di sini, bukan di masing-masing route: di
-      // ujung sana `appendRow()` mengeksekusi sel yang diawali "=" apa adanya,
-      // dan route berikutnya yang menulis ke sheet tidak boleh bisa lupa.
-      //
-      // Token ditempel SESUDAH penetralan: token yang kebetulan diawali "-" akan
-      // diberi tanda kutip oleh sheetSafePayload dan tidak lagi cocok dengan
-      // Script Property SHARED_SECRET di Apps Script, yang menolak kiriman tanpa
-      // token yang benar (lihat isUnauthorized di scripts/google-apps-script).
+      // Penetralan rumus di sini, bukan di tiap route, supaya route baru tidak bisa lupa.
+      // Token ditempel SESUDAHNYA: token yang diawali "-" akan diberi kutip dan tidak lagi
+      // cocok dengan SHARED_SECRET di Apps Script.
       body: JSON.stringify({
         ...sheetSafePayload(payload),
         timestamp: new Date().toISOString(),
@@ -57,9 +41,8 @@ export async function postToSheetWebhook(
       signal: AbortSignal.timeout(SHEET_WEBHOOK_TIMEOUT_MS),
     });
   } catch (err) {
-    // Dibedakan dari gagal terhubung: doPost yang lambat bisa saja tetap
-    // menulis barisnya setelah kita berhenti menunggu, jadi yang menyalin
-    // manual perlu tahu untuk memeriksa sheet dulu supaya tidak dobel.
+    // Dibedakan dari gagal terhubung: doPost yang lambat bisa tetap menulis barisnya, jadi yang
+    // menyalin manual perlu memeriksa sheet dulu supaya tidak dobel.
     if (galatTimeout(err)) {
       return `Apps Script tidak menjawab dalam ${SHEET_WEBHOOK_TIMEOUT_MS / 1000} detik (barisnya mungkin tetap tertulis, periksa sheet dulu)`;
     }
@@ -93,19 +76,13 @@ export async function postToSheetWebhook(
       return `Apps Script menolak (${typeof detail === 'string' ? detail : 'tanpa keterangan'})`;
     }
   } catch {
-    // Balasan yang tidak terbaca bukan bukti gagal: doPost jalan sebelum
-    // redirect, jadi barisnya kemungkinan besar sudah tertulis. Jangan bikin
-    // alarm palsu di notifikasi admin.
+    // Balasan tak terbaca bukan bukti gagal (doPost jalan sebelum redirect); jangan alarm palsu.
   }
 
   return null;
 }
 
-/**
- * Peringatan yang ditempel di bawah notifikasi WhatsApp kalau sheet-nya gagal.
- * Pesan itu jadi satu-satunya salinan data yang tersisa, jadi harus kelihatan
- * jelas bahwa ada yang perlu disalin manual.
- */
+/** Peringatan di bawah notifikasi WhatsApp kalau sheet gagal: pesan itu satu-satunya salinan. */
 export function sheetWarning(sheetError: string | null): string {
   if (!sheetError) return '';
   return `\n\n*BELUM MASUK SPREADSHEET*. Salin data di atas manual.\nPenyebab: ${sheetError}`;
