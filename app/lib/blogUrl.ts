@@ -1,5 +1,11 @@
 import { slugKategori } from "./kategoriArtikel";
 
+/**
+ * Batas panjang kata kunci pencarian. Di sini, bukan di articles.ts, supaya kolom pencarian
+ * di browser bisa memakai angka yang sama tanpa ikut memuat client Sanity.
+ */
+export const BATAS_PANJANG_PENCARIAN = 100;
+
 export type FilterBlog = {
   q?: string;
   kategori?: string;
