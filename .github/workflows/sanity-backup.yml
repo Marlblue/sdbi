@@ -1,6 +1,6 @@
 name: Sanity backup
 
-# Berkas ini sama persis di sdbi dan kalih-signature; ubah keduanya bersamaan.
+# Berkas ini sama persis di nawwaf_friends, kalih-signature, dan sdbi (kecuali label grup); ubah ketiganya bersamaan.
 #
 # Dokumen (artikel dan metadata gambar) disalin setiap hari ke NDJSON, disimpan 90
 # hari. Berkas gambarnya sebulan sekali (tanggal 1), disimpan 35 hari, jadi yang

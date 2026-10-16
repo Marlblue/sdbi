@@ -4,7 +4,7 @@
  *
  *   node scripts/backup-sanity.mjs [folder-tujuan] [--gambar]
  *
- * Berkas ini sama persis di sdbi dan kalih-signature; ubah keduanya bersamaan.
+ * Berkas ini sama persis di nawwaf_friends, kalih-signature, dan sdbi; ubah ketiganya bersamaan.
  * Dijalankan oleh .github/workflows/sanity-backup.yml: dokumen setiap hari, gambar
  * sebulan sekali (gambar jauh lebih besar dan nyaris tidak pernah berubah).
  *
