@@ -1,6 +1,4 @@
-// Ekstensi .ts ikut ditulis supaya berkas ini tetap bisa dimuat oleh type
-// stripping bawaan Node saat `pnpm test`, yang meresolusi impor relatif apa
-// adanya. Alasan yang sama seperti di sheetWebhook.ts dan courses.ts.
+// Ekstensi .ts ditulis supaya bisa dimuat type stripping Node saat `pnpm test`.
 import { SUPPORT_WHATSAPP_NUMBER } from './support.ts';
 import { isRateLimited } from './rateLimit.ts';
 
@@ -8,28 +6,13 @@ import { isRateLimited } from './rateLimit.ts';
 let sudahMemperingatkanTarget = false;
 
 /**
- * Nomor admin tujuan notifikasi lead dan pendaftaran.
+ * Nomor admin tujuan notifikasi lead dan pendaftaran. Fallback ke nomor support supaya
+ * notifikasi tidak hilang, tapi pemakaiannya dicatat ke log, karena kalau tidak, FONNTE_TARGET
+ * yang lupa diisi di cPanel tidak akan pernah ketahuan.
  *
- * Fallback-nya sengaja dipertahankan supaya notifikasi tidak hilang begitu saja
- * kalau env-nya belum terisi, tapi pemakaiannya diteriakkan ke log. Tanpa itu,
- * FONNTE_TARGET yang lupa diisi di panel env cPanel berarti nama, nomor, dan
- * email tiap calon pembeli tetap terkirim ke nomor yang tertulis di berkas ini,
- * dan semuanya terlihat berjalan normal: persis kelas kegagalan senyap yang
- * jadi alasan /api/diag/config dibuat.
- *
- * Dibaca saat mau mengirim, bukan saat modul dimuat. Versi sebelumnya memeriksa
- * di level modul, jadi peringatannya ikut menyala di setiap `pnpm test` dan
- * setiap `next build` di CI, tempat FONNTE_TARGET memang tidak seharusnya ada:
- * ia rahasia sisi server yang cuma hidup di panel env cPanel, dan runner tidak
- * bisa membacanya. Yang rusak bukan sekadar log yang berisik. Peringatan yang
- * muncul di tiap deploy padahal produksi sehat akan berhenti dipercaya, dan itu
- * membatalkan satu-satunya alasan ia ditulis. Sudah terjadi sekali: barisnya
- * terbaca di log deploy dan sempat disangka panel cPanel-nya kosong.
- *
- * Yang membuat pemindahan ini aman: nilainya tidak pernah dibekukan saat build.
- * Next cuma menanam `NEXT_PUBLIC_*` ke dalam bundel, sedangkan yang ini tetap
- * jadi pembacaan `process.env` saat dijalankan, dan Passenger sudah menyuntikkan
- * panel cPanel sebelum Node hidup.
+ * Dibaca saat mengirim, bukan saat modul dimuat: di level modul peringatannya ikut menyala di
+ * setiap test dan build CI (tempat env ini memang tidak ada), dan peringatan yang selalu
+ * muncul berhenti dipercaya.
  */
 export function nomorAdmin(): string {
   const target = process.env.FONNTE_TARGET;
@@ -56,9 +39,7 @@ export function normalizeWhatsappNumber(raw: string): string | null {
   if (normalized.startsWith('0')) normalized = `62${normalized.slice(1)}`;
   else if (normalized.startsWith('8')) normalized = `62${normalized}`;
 
-  // Nomor seluler Indonesia yang sah ada di rentang ini setelah diberi kode 62;
-  // di luar itu hampir pasti sel yang salah isi, dan mengirimnya cuma membakar
-  // kuota Fonnte ke nomor asing.
+  // Di luar rentang seluler Indonesia hampir pasti sel yang salah isi; jangan bakar kuota Fonnte.
   if (!normalized.startsWith('628') || normalized.length < 11 || normalized.length > 15) {
     return null;
   }
@@ -78,12 +59,8 @@ export async function sendFonnteTo(
   mediaUrl?: string
 ): Promise<void> {
   const token = process.env.FONNTE_TOKEN;
-  // Dilempar, bukan di-`return` diam-diam. Pemanggil yang cuma memberi kabar ke
-  // admin sudah membungkus panggilan ini dengan .catch(), jadi buat mereka
-  // hasilnya sama saja. Bedanya ada di blast tiket dan sertifikat: `return`
-  // terbaca sebagai berhasil, lalu barisnya distempel "Terkirim" di sheet dan
-  // peserta itu tidak pernah masuk antrean kirim ulang. Itu persis kegagalan
-  // yang dicegah pemeriksaan `status: false` di bawah, cuma lewat pintu lain.
+  // Dilempar, bukan `return` diam-diam: di blast tiket dan sertifikat, `return` terbaca berhasil,
+  // barisnya distempel "Terkirim", dan pesertanya tidak pernah masuk antrean kirim ulang.
   if (!token) {
     throw new Error('FONNTE_TOKEN belum diset: notifikasi WhatsApp tidak terkirim.');
   }
@@ -98,11 +75,9 @@ export async function sendFonnteTo(
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body,
-    // Blast tiket dan sertifikat mengirim berurutan di dalam satu permintaan,
-    // jadi satu panggilan yang macet menahan seluruh sisa potongan sampai
-    // timeout bawaan undici (sekitar lima menit). Yang lewat batas dilempar
-    // seperti kegagalan lain: barisnya tidak distempel dan masuk antrean ulang.
-    // Longgar karena Fonnte ikut mengunduh gambar QR sebelum menjawab.
+    // Blast mengirim berurutan, jadi satu panggilan macet menahan sisanya sampai timeout bawaan
+    // (~5 menit). Lewat batas = gagal, masuk antrean ulang. Longgar karena Fonnte ikut mengunduh
+    // gambar QR sebelum menjawab.
     signal: AbortSignal.timeout(FONNTE_TIMEOUT_MS),
   });
 
@@ -126,13 +101,9 @@ export async function sendFonnteMessage(message: string): Promise<void> {
 }
 
 /**
- * Batas notifikasi lead untuk SELURUH pengunjung, bukan per IP.
- *
- * Tiap formulir publik (lead SDBI, lead STS, pendaftaran bootcamp) sudah dibatasi
- * per IP, tapi batas itu habis dilewati dengan berganti alamat, dan setiap
- * kiriman yang lolos memakai kuota Fonnte yang sama dengan blast tiket dan
- * sertifikat. Angka ini jauh di atas lead sungguhan (hari tersibuk pun tidak
- * sampai belasan per sepuluh menit), jadi yang tertahan cuma banjir.
+ * Batas notifikasi lead untuk SELURUH pengunjung, bukan per IP, karena batas per IP bisa
+ * dilewati dengan berganti alamat dan setiap kiriman memakai kuota Fonnte yang sama dengan blast
+ * tiket. Jauh di atas lead sungguhan, jadi yang tertahan cuma banjir.
  */
 const BATAS_NOTIFIKASI_LEAD = 30;
 const JENDELA_NOTIFIKASI_LEAD_MS = 10 * 60 * 1000;
