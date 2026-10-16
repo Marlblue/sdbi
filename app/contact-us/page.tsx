@@ -81,9 +81,9 @@ export default function HubungiPage() {
         <main className="w-full max-w-[480px] px-6 pt-12 pb-24 flex flex-col gap-12">
           {/* Header Branding & Intro */}
           <section className="text-center space-y-4">
-            <h2 className="text-3xl font-extrabold text-[#01072b] leading-tight">
+            <h1 className="text-3xl font-extrabold text-[#01072b] leading-tight">
               Empowering Your Digital Growth
-            </h2>
+            </h1>
             <p className="text-[#46464e] text-sm leading-relaxed">
               Jembatan profesional antara edukasi tradisional dan ekonomi digital masa kini.
             </p>
