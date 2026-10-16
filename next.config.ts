@@ -158,6 +158,13 @@ const nextConfig: NextConfig = {
       { source: "/ceo", destination: "/profil-yoso-lukito", permanent: true },
       { source: "/galery", destination: "/", permanent: true },
       { source: "/branding-digital-corporate", destination: "/layanan", permanent: true },
+      // Salinan ganda dari migrasi WordPress (judul dan isi nyaris sama); dokumennya
+      // sudah dihapus dari Sanity, alamatnya diarahkan ke versi aslinya.
+      {
+        source: "/dari-set-up-ke-scale-up-media-sosial-jadi-cuan-2",
+        destination: "/dari-set-up-ke-scale-up-media-sosial-jadi-cuan",
+        permanent: true,
+      },
     ];
   },
 };
