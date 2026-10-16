@@ -1,6 +1,7 @@
 import type { PortableTextBlock } from "@portabletext/react";
 import { sanityFetch } from "@/sanity/lib/fetch";
 import { KATEGORI_DEFAULT } from "./kategoriArtikel";
+import { BATAS_PANJANG_PENCARIAN } from "./blogUrl";
 
 export { formatTanggal, formatTanggalPanjang, formatWaktuRelatif } from "./tanggal";
 
@@ -177,7 +178,6 @@ export const ARTICLES_PER_PAGE = 9;
  * di empat ruas sekaligus: tanpa batas, satu URL panjang jadi kueri Sanity yang
  * mahal, berulang sebanyak yang dimuat pengirimnya.
  */
-export const BATAS_PANJANG_PENCARIAN = 100;
 const BATAS_KATA_PENCARIAN = 8;
 
 export function buildMatchPattern(q: string): string | null {
