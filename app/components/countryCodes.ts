@@ -4,14 +4,6 @@ export type Country = {
   dial: string;
 };
 
-// Derives the flag emoji from an ISO 3166-1 alpha-2 code
-// (regional indicator symbols are offset from ASCII letters by 0x1F1E6 - 'A')
-export function flagEmoji(iso2: string): string {
-  return iso2
-    .toUpperCase()
-    .replace(/./g, (char) => String.fromCodePoint(char.charCodeAt(0) + 0x1f1e6 - 65));
-}
-
 /**
  * Menyaring daftar negara untuk kotak cari di dropdown kode telepon.
  *
