@@ -38,7 +38,10 @@ export async function POST(req: NextRequest) {
       return new NextResponse("Bad Request", { status: 400 });
     }
 
-    revalidateTag("article", "max");
+    // expire 0, bukan "max": dengan "max" pengunjung pertama sesudah publish masih dilayani
+    // data lama (stale-while-revalidate): artikel yang baru dipublish atau diedit baru
+    // tampil di kunjungan kedua.
+    revalidateTag("article", { expire: 0 });
     return NextResponse.json({ revalidated: true, now: Date.now() });
   } catch (err) {
     // Alasannya ke log, bukan ke balasan: yang memanggil endpoint ini adalah
