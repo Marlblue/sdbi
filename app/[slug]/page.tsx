@@ -131,7 +131,7 @@ export default async function ArticlePage({
                 Artikel
               </Link>
             </nav>
-            <span className="inline-block bg-[#F5821F] text-white text-xs font-semibold px-3 py-1 rounded-full mb-4">
+            <span className="inline-block bg-[#F5821F] text-[#0A1E3F] text-xs font-semibold px-3 py-1 rounded-full mb-4">
               {article.category}
             </span>
             <h1 className="text-2xl md:text-4xl font-bold text-white leading-snug">
@@ -174,7 +174,7 @@ export default async function ArticlePage({
                 <Link
                   key={tag}
                   href={`/blog?tag=${encodeURIComponent(tag)}`}
-                  className="text-xs bg-gray-100 text-[#6B7280] px-3 py-1.5 rounded-full hover:bg-[#F5821F] hover:text-white transition-colors"
+                  className="text-xs bg-gray-100 text-[#4B5563] px-3 py-1.5 rounded-full hover:bg-[#F5821F] hover:text-white transition-colors"
                 >
                   #{tag}
                 </Link>
@@ -232,7 +232,7 @@ export default async function ArticlePage({
           <div className="bg-gray-50 py-16">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
               <h2 className="text-2xl font-bold text-[#0A1E3F] mb-8">
-                Artikel <span className="text-[#F5821F]">Terkait</span>
+                Artikel <span className="text-[#AE5D16]">Terkait</span>
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {fallbackRelated.map((a) => (

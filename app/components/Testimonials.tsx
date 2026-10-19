@@ -258,6 +258,10 @@ export default function Testimonials() {
         <div
           ref={sliderRef}
           onScroll={handleSliderScroll}
+          // Bisa difokus supaya isinya bisa digeser dengan tombol panah, bukan cuma diusap.
+          tabIndex={0}
+          role="region"
+          aria-label="Testimoni klien"
           className="flex md:grid md:grid-cols-3 gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none scroll-smooth -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
         >
           {activeTestimonials.map((item, index) => (

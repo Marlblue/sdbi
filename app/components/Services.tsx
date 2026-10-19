@@ -146,7 +146,7 @@ export default function Services({
                     href={whatsappHref(pesanLayanan(service.title))}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bg-[#25D366] hover:bg-[#20BD5A] text-white text-center py-2 sm:py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-colors w-full"
+                    className="bg-[#17833F] hover:bg-[#136B33] text-white text-center py-2 sm:py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-colors w-full"
                   >
                     <span className="flex items-center justify-center gap-2">
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">

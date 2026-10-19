@@ -178,7 +178,7 @@ export default function HubungiPage() {
           <section className="space-y-6 pt-4">
             <div className="flex items-center gap-3">
               <div className="h-[1px] flex-1 bg-[#c6c5cf]/30" />
-              <h4 className="text-xs font-bold text-[#76767f] uppercase tracking-widest text-center">
+              <h4 className="text-xs font-bold text-[#5f5f68] uppercase tracking-widest text-center">
                 Get In Touch
               </h4>
               <div className="h-[1px] flex-1 bg-[#c6c5cf]/30" />

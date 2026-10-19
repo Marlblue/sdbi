@@ -127,7 +127,7 @@ export default async function BlogPage({
               aria-current={kategori ? undefined : "page"}
               className={`px-5 py-2.5 rounded-full font-semibold text-sm whitespace-nowrap transition-colors ${
                 kategori
-                  ? "bg-gray-100 text-[#6B7280] hover:bg-[#F5821F]/10 hover:text-[#F5821F]"
+                  ? "bg-gray-100 text-[#4B5563] hover:bg-[#F5821F]/10 hover:text-[#AE5D16]"
                   : "bg-[#0A1E3F] text-white"
               }`}
             >
@@ -141,7 +141,7 @@ export default async function BlogPage({
                 className={`px-5 py-2.5 rounded-full font-semibold text-sm whitespace-nowrap transition-colors ${
                   kategori === k
                     ? "bg-[#0A1E3F] text-white"
-                    : "bg-gray-100 text-[#6B7280] hover:bg-[#F5821F]/10 hover:text-[#F5821F]"
+                    : "bg-gray-100 text-[#4B5563] hover:bg-[#F5821F]/10 hover:text-[#AE5D16]"
                 }`}
               >
                 {k}
