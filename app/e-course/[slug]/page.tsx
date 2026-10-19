@@ -211,7 +211,7 @@ export default async function CourseDetailPage({
             <div className="lg:col-span-5">
               <div id="beli" className="lg:sticky lg:top-28 bg-white rounded-3xl p-8 shadow-xl border border-gray-100">
                 <div className="mb-6">
-                  <span className="text-sm font-bold text-gray-400 line-through">
+                  <span className="text-sm font-bold text-gray-500 line-through">
                     {formatRupiah(course.originalPrice)}
                   </span>
                   <div className="flex items-baseline gap-2 flex-wrap">

@@ -82,12 +82,13 @@ html {
 }
 
 .article-content a {
-  color: var(--orange);
-  text-decoration: none;
+  color: var(--orange-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .article-content a:hover {
-  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .article-content strong,

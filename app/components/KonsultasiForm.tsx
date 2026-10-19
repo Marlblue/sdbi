@@ -260,7 +260,7 @@ export default function KonsultasiForm() {
                 // navy. Kalau cuma warna latar, pembeda satu-satunya adalah
                 // sesuatu yang tidak terlihat oleh sebagian orang buta warna.
                 className={`relative z-10 rounded-lg py-3 text-sm font-semibold transition-colors duration-300 ${
-                  dipilih ? 'text-[#0A1E3F]' : 'text-gray-500 hover:text-gray-700'
+                  dipilih ? 'text-[#0A1E3F]' : 'text-gray-600 hover:text-gray-800'
                 }`}
               >
                 {pilihan}
@@ -400,7 +400,7 @@ export default function KonsultasiForm() {
               value={isian.topik}
               onChange={(e) => ubah('topik', e.target.value)}
               className={`${kotak(Boolean(galat.topik))} appearance-none pr-8 ${
-                isian.topik ? 'text-[#0A1E3F]' : 'text-gray-400'
+                isian.topik ? 'text-[#0A1E3F]' : 'text-gray-500'
               }`}
             >
               <option value="">Pilih topik konsultasi</option>
@@ -434,7 +434,7 @@ export default function KonsultasiForm() {
               value={isian.mulai}
               onChange={(e) => ubah('mulai', e.target.value)}
               className={`${kotak(Boolean(galat.mulai))} appearance-none pr-8 ${
-                isian.mulai ? 'text-[#0A1E3F]' : 'text-gray-400'
+                isian.mulai ? 'text-[#0A1E3F]' : 'text-gray-500'
               }`}
             >
               <option value="">Pilih perkiraan waktu</option>

@@ -41,6 +41,9 @@ export default function HubungiServiceScroller() {
       onMouseLeave={onMouseLeaveOrUp}
       onMouseUp={onMouseLeaveOrUp}
       onMouseMove={onMouseMove}
+      tabIndex={0}
+      role="region"
+      aria-label="Layanan SDBI"
       className="flex gap-3 overflow-x-auto hide-scrollbar pb-1 snap-x snap-mandatory cursor-grab active:cursor-grabbing"
     >
       {services.map((service, index) => (

@@ -45,7 +45,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
               className={`px-5 py-2.5 rounded-full font-semibold text-sm whitespace-nowrap transition-colors ${
                 activeCategory === category
                   ? 'bg-[#0A1E3F] text-white'
-                  : 'bg-gray-100 text-[#6B7280] hover:bg-[#F5821F]/10 hover:text-[#F5821F]'
+                  : 'bg-gray-100 text-[#4B5563] hover:bg-[#F5821F]/10 hover:text-[#AE5D16]'
               }`}
             >
               {category}
@@ -140,7 +140,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                     bukan setelah membuka halamannya satu per satu. */}
                 {hadiahBootcampTersedia(course) && (
                   <div className="absolute top-4 right-4">
-                    <span className="px-3 py-1 rounded-full font-semibold text-xs uppercase tracking-wider shadow-sm bg-emerald-600 text-white">
+                    <span className="px-3 py-1 rounded-full font-semibold text-xs uppercase tracking-wider shadow-sm bg-emerald-700 text-white">
                       Hadiah Bootcamp
                     </span>
                   </div>
@@ -202,7 +202,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
 
                 <div className="mt-auto flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
                   <div className="flex flex-col">
-                    <span className="text-gray-400 line-through text-xs">{formatRupiah(course.originalPrice)}</span>
+                    <span className="text-gray-500 line-through text-xs">{formatRupiah(course.originalPrice)}</span>
                     <span className="text-[#0A1E3F] font-extrabold text-lg">{formatRupiah(course.price)}</span>
                   </div>
                   <span className="bg-[#0A1E3F] text-white px-4 py-2 rounded-lg font-semibold text-sm group-hover:bg-[#F5821F] transition-colors">
