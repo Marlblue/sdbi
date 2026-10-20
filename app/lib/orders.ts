@@ -101,14 +101,12 @@ export async function createOrder(input: {
 }
 
 /**
- * Moves an order to `status`, but never away from 'paid'.
+ * Mengubah status order, tapi tidak pernah meninggalkan 'paid'.
  *
- * The webhook returns early on an order that already reads 'paid', which covers
- * the ordinary retry. The `.neq` covers the race it cannot: a `settlement` and
- * an `expire` notification processed at the same instant, where the expire
- * handler read the row before the settlement handler wrote it. Without this, a
- * buyer who has already been emailed their access link could be flipped to
- * 'failed' and shown "Pembayaran Dibatalkan" on their own order page.
+ * `.neq` menahan balapan yang tidak tertangkap pemeriksaan di webhook: notifikasi
+ * `settlement` dan `expire` diproses bersamaan, dan `expire` membaca baris sebelum
+ * `settlement` menulisnya. Tanpa ini, pembeli yang sudah menerima email akses bisa
+ * berubah jadi 'failed' dan melihat "Pembayaran Dibatalkan".
  */
 export async function updateOrderStatus(orderId: string, status: OrderStatus): Promise<void> {
   const supabase = getSupabaseAdmin();
@@ -121,10 +119,9 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus): P
 }
 
 /**
- * Marks an order paid, but only if it isn't already: the `.neq('status', 'paid')`
- * makes this atomic at the DB row level, so two near-simultaneous Midtrans retries
- * can't both flip the order and both trigger the paid-order side effects (email/WhatsApp).
- * Returns true only for the call that actually performed the transition.
+ * Menandai order lunas, hanya kalau belum. `.neq('status', 'paid')` membuatnya atomik di
+ * level baris, jadi dua ulangan Midtrans yang hampir bersamaan tidak sama-sama mengirim
+ * email/WhatsApp. true hanya untuk pemanggil yang benar-benar mengubahnya.
  */
 export async function markOrderPaid(orderId: string, accessToken: string): Promise<boolean> {
   const supabase = getSupabaseAdmin();
@@ -174,7 +171,7 @@ export async function markDriveAccessRevoked(orderId: string): Promise<void> {
 }
 
 /**
- * Paid orders whose access window has passed but haven't had Drive access revoked yet.
+ * Order lunas yang masa aksesnya sudah lewat tapi izin Drive-nya belum dicabut.
  *
  * Dibatasi per sapuan, sama seperti getExpiredPendingOrders: satu panggilan
  * Drive per order, dan tanpa batas, tumpukan yang terkumpul (cron yang mati
@@ -198,21 +195,19 @@ export async function getExpiredPaidOrdersPendingRevoke(limit = 100): Promise<Or
 }
 
 /**
- * Pending orders whose payment window has closed, newest first.
+ * Order pending yang batas waktu bayarnya sudah lewat, terbaru dulu.
  *
- * These are only CANDIDATES for 'failed'. The expire-pending sweep asks
- * Midtrans about each one before touching it, because an order whose
- * settlement notification never arrived looks exactly like an abandoned one
- * from here. See putuskanRekonsiliasi().
+ * Ini baru KANDIDAT 'failed'. Sapuan expire-pending menanyakan tiap order ke Midtrans
+ * dulu, karena order yang notifikasi settlement-nya tidak pernah sampai terlihat sama
+ * persis dengan order yang ditinggal. Lihat putuskanRekonsiliasi().
  *
- * The sweep still has to exist: Midtrans only sends notifications (`expire`
- * included) for a transaction that exists, which it does only once the buyer
- * has picked a payment channel on the Snap page. A buyer who closes that page
- * without picking anything never creates one, so without this sweep the order
- * sits at 'pending' forever.
+ * Sapuan ini tetap perlu: Midtrans hanya mengirim notifikasi (termasuk `expire`) untuk
+ * transaksi yang ada, dan transaksi baru ada setelah pembeli memilih metode bayar di
+ * Snap. Pembeli yang menutup Snap tanpa memilih apa pun meninggalkan order 'pending'
+ * selamanya.
  *
- * Capped per run so one sweep stays well inside the cron's HTTP timeout even
- * when a backlog has built up; the rest are picked up the next hour.
+ * Dibatasi per sapuan supaya tetap di dalam batas waktu HTTP cron; sisanya diambil jam
+ * berikutnya.
  *
  * Terbaru dulu, bukan terlama. Order yang dijawab `biarkan` tetap `pending`,
  * dan sebagian memang tidak akan pernah berubah (nominal yang tidak cocok
@@ -235,12 +230,11 @@ export async function getExpiredPendingOrders(now: Date = new Date(), limit = 50
 }
 
 /**
- * Marks one order 'failed', but only while it is still 'pending'. Returns true
- * if this call made the change.
+ * Menandai order 'failed', hanya selama masih 'pending'. true kalau panggilan ini yang
+ * mengubahnya.
  *
- * `.eq('status', 'pending')` is the race guard: a settlement notification that
- * lands between the sweep's status check and this write has already moved the
- * row to 'paid', and this must not undo it.
+ * `.eq('status', 'pending')` penjaga balapan: notifikasi settlement yang tiba di antara
+ * pemeriksaan sapuan dan penulisan ini sudah membuatnya 'paid', dan itu tidak boleh dibatalkan.
  */
 export async function markPendingOrderFailed(orderId: string): Promise<boolean> {
   const supabase = getSupabaseAdmin();
@@ -255,13 +249,12 @@ export async function markPendingOrderFailed(orderId: string): Promise<boolean> 
 }
 
 /**
- * Paid orders with a delivery step still unrecorded, for the hourly retry sweep.
+ * Order lunas yang salah satu langkah pengirimannya belum tercatat, untuk sapuan ulang
+ * per jam.
  *
- * Bounded on both sides. The lower bound (`minAgeMs`) leaves the webhook that
- * is delivering right now alone, so the sweep does not send a second email
- * while the first is still in flight. The upper bound (`maxAgeMs`) keeps a
- * failure nobody has fixed from being retried against Drive every hour
- * forever; by then it sits in failed_grants for a human.
+ * Dibatasi dua sisi. `minAgeMs` membiarkan webhook yang sedang mengirim, supaya tidak ada
+ * email kedua. `maxAgeMs` menghentikan kegagalan yang tidak dibereskan siapa pun dari
+ * dicoba ke Drive tiap jam selamanya; saat itu ia sudah ada di failed_grants untuk manusia.
  */
 export async function getPaidOrdersPendingDelivery(
   now: Date = new Date(),
@@ -367,15 +360,14 @@ export async function markDriveGranted(orderId: string, permissionId: string | n
 }
 
 /**
- * Emails that still hold an unexpired paid order for `slug`, lowercased.
+ * Email (huruf kecil) yang masih punya order lunas dan aktif untuk `slug`.
  *
- * The revoke sweep needs this because a Drive permission belongs to an email
- * on a folder, not to an order. Revoking it for one expired order also removes
- * it from a second, still-valid order by the same buyer for the same course.
+ * Dipakai sapuan revoke karena izin Drive melekat pada email di sebuah folder, bukan pada
+ * order. Mencabutnya untuk satu order kedaluwarsa ikut mencabut order kedua yang masih
+ * berlaku dari pembeli yang sama untuk kelas yang sama.
  *
- * Compared in JavaScript rather than with `ilike`: PostgREST treats `*` in a
- * like pattern as a wildcard and there is no way to escape it, and `*` is a
- * legal character in an email address.
+ * Dibandingkan di JavaScript, bukan dengan `ilike`: PostgREST menganggap `*` wildcard tanpa
+ * cara meng-escape-nya, padahal `*` sah di alamat email.
  */
 export async function getActivePaidEmailsForSlug(slug: string, now: Date = new Date()): Promise<Set<string>> {
   const supabase = getSupabaseAdmin();
@@ -391,7 +383,7 @@ export async function getActivePaidEmailsForSlug(slug: string, now: Date = new D
   );
 }
 
-/** Whether an unresolved failed_grants row already exists for this order and action. */
+/** Apakah sudah ada baris failed_grants yang belum dibereskan untuk order dan aksi ini. */
 export async function hasOpenFailure(orderId: string, action: AksiKegagalan): Promise<boolean> {
   const supabase = getSupabaseAdmin();
   const { count, error } = await supabase
@@ -423,10 +415,10 @@ export async function recordFailedGrant(input: {
 }
 
 /**
- * Stores the Snap hosted-payment URL and its expiry so an unfinished payment
- * can be resumed from /pesanan/[orderId]. Best-effort by design: the order and
- * the Snap token already exist by the time this runs, so a failure here must
- * not fail the checkout: it only costs the buyer the resume link.
+ * Menyimpan URL pembayaran Snap dan tenggatnya, supaya pembayaran yang belum selesai bisa
+ * dilanjutkan dari /pesanan/[orderId]. Sengaja tidak wajib berhasil: order dan token Snap
+ * sudah ada, jadi kegagalan di sini tidak boleh menggagalkan checkout; yang hilang cuma
+ * tautan lanjutkannya.
  */
 export async function attachSnapPaymentDetails(
   orderId: string,
@@ -444,12 +436,11 @@ export async function attachSnapPaymentDetails(
 }
 
 /**
- * Claims the right to send the "finish your payment" email exactly once.
+ * Mengambil hak mengirim email "selesaikan pembayaran" tepat sekali.
  *
- * Midtrans re-sends the same `pending` notification on retry, so this mirrors
- * `markOrderPaid`: the `.is('pending_notified_at', null)` makes the claim atomic
- * at the row level, and only the caller that actually performed the transition
- * gets `true` back and goes on to send mail.
+ * Midtrans mengulang notifikasi `pending` yang sama, jadi polanya sama dengan
+ * markOrderPaid: `.is('pending_notified_at', null)` atomik di level baris, dan hanya
+ * pemanggil yang mengubahnya yang mendapat true lalu mengirim email.
  */
 export async function claimPendingNotification(orderId: string): Promise<boolean> {
   const supabase = getSupabaseAdmin();

@@ -27,12 +27,10 @@ const INTERVAL_MS = 4000;
 export default function HeroImageSlider() {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  // Slides 2-4 sit in the viewport from the start, stacked under slide 1 at
-  // opacity 0. `loading="lazy"` does not hold them back there: the browser
-  // loads anything that intersects the viewport, so all four raced on first
-  // paint at High priority, 286 KB of which 206 KB is invisible for the next
-  // four seconds. Rendering only slide 1 until the main thread goes idle keeps
-  // that bandwidth for the hero background, which is the LCP element.
+  // Slide 2-4 ada di viewport sejak awal (bertumpuk dengan opacity 0), jadi `loading="lazy"`
+  // tidak menahannya: keempatnya berebut bandwidth saat render pertama, 206 KB di antaranya
+  // tak terlihat empat detik. Hanya slide 1 yang dirender sampai browser senggang, supaya
+  // bandwidth-nya untuk latar hero (elemen LCP).
   const [restMounted, setRestMounted] = useState(false);
   // Begitu pengunjung memilih gambar sendiri, putaran otomatis berhenti.
   // Tombol indikator inilah cara menghentikan gerakan yang berulang tanpa
@@ -42,8 +40,7 @@ export default function HeroImageSlider() {
   useEffect(() => {
     const mount = () => setRestMounted(true);
     if (typeof requestIdleCallback === 'function') {
-      // The timeout is the ceiling, not the target: on a busy main thread the
-      // callback still has to fire well before the first rotation at 4s.
+      // timeout itu batas atas: di thread yang sibuk pun harus jalan sebelum putaran pertama (4 detik).
       const handle = requestIdleCallback(mount, { timeout: 2000 });
       return () => cancelIdleCallback(handle);
     }
@@ -51,8 +48,7 @@ export default function HeroImageSlider() {
     return () => clearTimeout(handle);
   }, []);
 
-  // Rotating before the other slides exist would fade slide 1 out to nothing,
-  // so the timer waits for them.
+  // Berputar sebelum slide lain ada membuat slide 1 memudar ke kosong, jadi timer menunggunya.
   useEffect(() => {
     const el = ref.current;
     if (!el || !restMounted || dipilihSendiri) return;

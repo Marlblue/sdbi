@@ -9,7 +9,7 @@ export default function Transformation() {
   const [page, setPage] = useState(0);
   const [itemsPerView, setItemsPerView] = useState(4);
 
-  // Hide the floating WhatsApp button while the video modal is open
+  // Sembunyikan tombol WhatsApp melayang selama modal video terbuka
   useEffect(() => {
     document.body.classList.toggle('video-modal-open', activeVideo !== null);
     return () => document.body.classList.remove('video-modal-open');
@@ -238,7 +238,7 @@ export default function Transformation() {
 
   return (
     <section className="relative pt-10 md:pt-20 pb-10 md:pb-16 overflow-hidden">
-      {/* Background Image - only covers top portion */}
+      {/* Gambar latar, hanya menutupi bagian atas */}
       <div className="absolute inset-x-0 top-0 h-[78%] md:h-[70%] z-0">
         <Image
           src="/bg-transformation/Website SDBI (1).webp"
@@ -294,8 +294,8 @@ export default function Transformation() {
               </p>
 
             </div>
-            {/* Coach Yoso Image - stacked below text on mobile; on md+ fills the space below the quote down to the thumbnails */}
-            {/* Coach Yoso Image - responsive, fades at bottom on desktop to blend with thumbnails */}
+            {/* Foto Coach Yoso: di HP di bawah teks; mulai md mengisi ruang di bawah kutipan sampai thumbnail */}
+            {/* Di desktop bagian bawahnya memudar menyatu dengan thumbnail */}
             <div
               className="relative w-[56%] aspect-[1366/1614] mx-auto mt-2 md:mt-0 md:mx-0 md:w-[55%] lg:w-[50%] md:self-start z-[5]"
               style={{
@@ -316,7 +316,7 @@ export default function Transformation() {
 
         {/* Testimonial Thumbnail Carousel */}
         <div className="relative z-20 -mt-2 md:-mt-20 px-0 md:px-14">
-          {/* Left Arrow Button (desktop only) */}
+          {/* Tombol panah kiri (desktop saja) */}
           <button
             onClick={prev}
             disabled={currentPage === 0}
@@ -328,7 +328,7 @@ export default function Transformation() {
             </svg>
           </button>
 
-          {/* Right Arrow Button (desktop only) */}
+          {/* Tombol panah kanan (desktop saja) */}
           <button
             onClick={next}
             disabled={currentPage >= totalPages - 1}
@@ -388,8 +388,8 @@ export default function Transformation() {
         {/* Pagination Dots */}
         <div className="flex justify-center items-center gap-2 mt-8">
           {Array.from({ length: totalPages }).map((_, i) => (
-            // The dot stays 10px, but the button around it is 24px, so the
-            // minimum tap target. Same shape Gallery's dots already use.
+            // Titiknya tetap 10px, tapi tombolnya 24px, ukuran sentuh minimum. Sama dengan
+            // titik di Gallery.
             <button
               key={i}
               onClick={() => setPage(i)}

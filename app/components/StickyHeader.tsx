@@ -5,8 +5,7 @@ import { usePathname } from 'next/navigation';
 import Navbar from './Navbar';
 import MarqueeBar from './MarqueeBar';
 
-// Section ids that anchor links across the site jump to (Navbar, MarqueeBar,
-// Hero, FounderProfile, Portfolio, ...)
+// Id section yang dituju tautan jangkar di seluruh situs (Navbar, MarqueeBar, Hero, ...).
 const ANCHOR_IDS = ['beranda', 'layanan', 'portofolio', 'artikel', 'konsultasi'];
 
 export default function StickyHeader() {
@@ -28,8 +27,8 @@ export default function StickyHeader() {
     setMenuOpen(false);
   }
 
-  // Header is fixed (out of document flow), so reserve its height with a
-  // spacer to keep the page content from rendering underneath it.
+  // Header fixed (di luar alur dokumen), jadi tingginya dicadangkan dengan spacer supaya
+  // konten tidak tertutup.
   useEffect(() => {
     const el = headerRef.current;
     if (!el) return;
@@ -46,22 +45,20 @@ export default function StickyHeader() {
     return () => observer.disconnect();
   }, []);
 
-  // Scroll so the target section's top lands just below the fixed header.
-  // Done in JS (rather than CSS scroll-margin-top) so the offset is always
-  // correct regardless of how the navigation was triggered.
+  // Gulir sampai atas section tepat di bawah header. Lewat JS, bukan scroll-margin-top, supaya
+  // jaraknya benar dari mana pun navigasinya dipicu.
   const scrollToId = useCallback((id: string, behavior: ScrollBehavior = 'smooth') => {
     const target = document.getElementById(id);
     if (!target) return;
     const top = target.getBoundingClientRect().top + window.scrollY - headerHeightRef.current;
-    // An explicit behavior here overrides the CSS reduced-motion reset in
-    // globals.css, so the preference has to be honoured again in JS.
+    // behavior eksplisit menimpa reset reduced-motion di globals.css, jadi preferensinya
+    // dihormati ulang di sini.
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: Math.max(top, 0), behavior: reduceMotion ? 'auto' : behavior });
   }, []);
 
-  // Intercept clicks on any #hash link across the site (including "/#id"
-  // links used to jump home from other pages) so the fixed header is
-  // accounted for, instead of relying on the framework's default scroll.
+  // Klik tautan #hash di seluruh situs (termasuk "/#id" dari halaman lain) ditangani di sini
+  // supaya tinggi header ikut dihitung.
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       const anchor = (e.target as HTMLElement)?.closest?.('a[href*="#"]');
@@ -81,11 +78,9 @@ export default function StickyHeader() {
         return;
       }
 
-      // Target section isn't on this page (e.g. clicking "Beranda" from
-      // /blog). Next's Link mangles the URL into a double hash ("/#beranda#beranda")
-      // when a hash-only href also crosses routes, so force a plain
-      // navigation instead: the destination page's own mount effect
-      // below picks up the clean hash and applies the header offset.
+      // Section-nya tidak ada di halaman ini (mis. "Beranda" dari /blog). Link Next merusak
+      // URL jadi hash ganda ("/#beranda#beranda") kalau berpindah rute, jadi dipakai navigasi
+      // biasa; efek di bawah menangkap hash-nya di halaman tujuan.
       if (window.location.pathname !== '/') {
         // Menu Navbar (data-navbar) menangani sendiri perpindahan ini lewat
         // router, tanpa muat ulang penuh: lebih cepat, marquee tidak mulai
@@ -103,7 +98,7 @@ export default function StickyHeader() {
     return () => document.removeEventListener('click', handleClick, true);
   }, [scrollToId]);
 
-  // Handle a hash already present on initial load (direct link, refresh).
+  // Hash yang sudah ada saat halaman dimuat (tautan langsung, refresh).
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!id || !ANCHOR_IDS.includes(id)) return;
@@ -118,13 +113,10 @@ export default function StickyHeader() {
         <MarqueeBar className="order-1" paused={menuOpen} />
         <Navbar className="order-2" onOpenChange={setMenuOpen} />
       </div>
-      {/* The spacer's height is only known after the effect above measures the
-          header, and starting at 0 pushed the whole page up on first paint and
-          back down on hydration: a 0.12 layout shift, the site's entire CLS.
-          These classes are the header's real height per breakpoint (marquee 46px
-          + navbar 54/74/86px), so the reserved space is right from the server
-          render; the measured value takes over once it exists, in case the
-          marquee wraps or a font lands late. */}
+      {/* Kelas ini tinggi header sebenarnya per breakpoint (marquee 46px + navbar
+          54/74/86px), supaya ruangnya sudah benar sejak render server; mulai dari 0
+          membuat halaman bergeser saat hidrasi (CLS 0.12). Nilai terukur mengambil alih
+          setelah ada, kalau marquee terlipat atau font terlambat. */}
       <div
         className={headerHeight ? undefined : 'h-[100px] md:h-[120px] lg:h-[132px]'}
         style={headerHeight ? { height: headerHeight } : undefined}

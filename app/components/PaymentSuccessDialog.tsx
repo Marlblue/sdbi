@@ -4,13 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { lockPageScroll } from '../lib/scrollLock';
 
 /**
- * Shown when a buyer lands back on the course page after paying.
+ * Tampil saat pembeli kembali ke halaman kelas setelah membayar.
  *
- * The confirmation used to be a line of text in a tinted box, which is easy to
- * scroll past at the exact moment someone wants to be told the money arrived.
- * A dialog with a drawn checkmark stops and answers that. It is dismissible and
- * the same wording stays on the page behind it, so nothing depends on catching
- * it: closing this loses no information.
+ * Dialog, bukan sebaris teks, karena itu persis saat orang ingin dipastikan uangnya sampai.
+ * Bisa ditutup, dan kalimat yang sama tetap ada di halaman di belakangnya, jadi menutupnya
+ * tidak menghilangkan informasi apa pun.
  */
 export default function PaymentSuccessDialog({
   courseTitle,
@@ -33,11 +31,9 @@ export default function PaymentSuccessDialog({
     };
     document.addEventListener('keydown', onKeyDown);
 
-    // The page behind is long; letting it scroll under the dialog makes the
-    // dismissal feel broken on a phone.
+    // Halaman di belakang panjang; ikut tergulir di bawah dialog terasa rusak di HP.
     const unlockScroll = lockPageScroll();
-    // Hides the floating WhatsApp button, which is fixed at z-index 999 and
-    // lands right on top of the primary action at phone widths.
+    // Menyembunyikan tombol WhatsApp melayang, yang di HP menutupi tombol utama dialog.
     document.body.classList.add('modal-open');
 
     return () => {

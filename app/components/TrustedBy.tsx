@@ -3,12 +3,9 @@
 import Image from 'next/image';
 
 export default function TrustedBy() {
-  // The /portofolio entries are borrowed from the profile page's portfolio
-  // (already there with their image variants). With only the original 11 the
-  // rows were narrower than the card, so each row had to be repeated inside
-  // itself and the same logo showed up twice on screen at once. Each row
-  // needs to stay wider than the card (~1120px on desktop, ~200px per logo),
-  // so keep both rows at 6+ logos when editing this list.
+  // Logo /portofolio dipinjam dari portofolio halaman profil (variannya sudah ada). Tiap
+  // baris harus lebih lebar dari kartunya (~1120px di desktop, ~200px per logo), jadi
+  // pertahankan minimal 6 logo per baris; kurang dari itu logo yang sama tampil dua kali.
   const partners = [
     { name: 'BKKBN', logo: '/logos-trustedby/bkkbn-logo.webp' },
     { name: 'Bank Indonesia', logo: '/portofolio/logo-05.webp' },
@@ -31,12 +28,11 @@ export default function TrustedBy() {
   const row1 = partners.slice(0, 8);
   const row2 = partners.slice(8);
 
-  // Duplicate for seamless marquee
+  // Digandakan supaya marquee bersambung tanpa jeda
   const marqueeRow1 = [...row1, ...row1];
   const marqueeRow2 = [...row2, ...row2];
 
-  // Duration scales with logo count so both rows drift at the same speed
-  // regardless of how many logos each holds.
+  // Durasi mengikuti jumlah logo, supaya kedua baris bergerak sama cepat.
   const SECONDS_PER_LOGO = 5;
 
   return (
@@ -69,9 +65,8 @@ export default function TrustedBy() {
         {/* Logo Container - White Card */}
         <div className="bg-white rounded-[32px] shadow-[0_0_40px_rgba(0,0,0,0.06)] py-10 px-4 md:px-12 relative overflow-hidden">
           <div className="flex flex-col gap-6 md:gap-8">
-            {/* Row 1 - Moves Right. Spacing is per-item padding rather than
-                flex gap: with gap the track has one gap fewer than two halves,
-                so -50% lands half a gap off and the loop stutters. */}
+            {/* Baris 1 bergerak ke kanan. Jaraknya padding per item, bukan gap: dengan
+                gap, -50% meleset setengah gap dan putarannya tersendat. */}
             <div
               className="flex w-max animate-marquee-right"
               style={{ animationDuration: `${row1.length * SECONDS_PER_LOGO}s` }}

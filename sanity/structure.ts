@@ -10,11 +10,9 @@ export const structure: StructureResolver = (S) =>
         .child(
           S.documentTypeList('article')
             .title('Artikel')
-            // Studio's default list order is "last edited", which after a bulk
-            // migration reads as arbitrary. Sort by the article's own date instead,
-            // matching how the site itself orders the blog list. `_createdAt`
-            // breaks ties the same way ARTICLE_ORDER does in app/lib/articles.ts,
-            // so this list is not a different order from the one readers see.
+            // Urutan bawaan Studio "terakhir diedit", yang setelah migrasi massal terlihat
+            // acak. Diurutkan dengan tanggal artikel seperti daftar blog di situs;
+            // `_createdAt` memecah seri sama seperti ARTICLE_ORDER di app/lib/articles.ts.
             .defaultOrdering([
               {field: 'date', direction: 'desc'},
               {field: '_createdAt', direction: 'desc'},

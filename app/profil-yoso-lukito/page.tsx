@@ -271,9 +271,8 @@ export default function ProfilYosoLukitoPage() {
             <AnimateOnScroll delay={200}>
             <div className="bg-white rounded-[32px] shadow-[0_0_40px_rgba(0,0,0,0.2)] py-10 px-4 md:px-10 relative overflow-hidden">
               <div className="flex flex-col gap-6 md:gap-8">
-                {/* Spacing is per-item padding rather than flex gap: with gap
-                    the track has one gap fewer than two halves, so -50% lands
-                    half a gap off and the loop stutters. */}
+                {/* Jaraknya padding per item, bukan gap: dengan gap, -50% meleset
+                    setengah gap dan putarannya tersendat. */}
                 <div className="flex w-max profile-marquee-right">
                   {marqueeRow1.map((item, index) => (
                     <div

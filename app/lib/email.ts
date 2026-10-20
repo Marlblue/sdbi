@@ -73,10 +73,9 @@ const LABEL_AKSI = {
 } as const;
 
 /**
- * Best-effort admin alert when a Drive grant/revoke call fails. The
- * authoritative record is always the `failed_grants` table (see
- * app/lib/orders.ts): this email is just a faster heads-up and is silently
- * skipped if ADMIN_NOTIFICATION_EMAIL isn't configured.
+ * Kabar ke admin saat grant/revoke Drive gagal. Catatan resminya tabel `failed_grants`
+ * (lihat app/lib/orders.ts); email ini cuma kabar lebih cepat, dan dilewati kalau
+ * ADMIN_NOTIFICATION_EMAIL belum diisi.
  */
 export async function sendDriveGrantFailureAlert({
   orderId,
@@ -159,11 +158,10 @@ export async function sendLeadFallbackEmail(pesan: string): Promise<void> {
 }
 
 /**
- * Sent once, when Midtrans confirms the buyer picked a channel but hasn't paid
- * yet. This is the durable copy of the resume link: the Snap popup is gone the
- * moment it's closed, and a buyer who checks out from the WhatsApp browser then
- * switches to Chrome has no local state left: the inbox is the only thing that
- * survives that. Skipped silently if Resend isn't configured.
+ * Dikirim sekali, saat Midtrans memastikan pembeli sudah memilih metode bayar tapi belum
+ * membayar. Ini salinan tetap tautan lanjutkan: popup Snap hilang begitu ditutup, dan
+ * pembeli yang checkout dari browser WhatsApp lalu pindah ke Chrome tidak membawa apa pun
+ * selain inbox-nya. Dilewati kalau Resend belum diatur.
  */
 export async function sendPendingPaymentEmail({
   to,

@@ -186,10 +186,8 @@ export default async function ArticlePage({
         {article.seo?.faq && article.seo.faq.length > 0 && (
           <script
             type="application/ld+json"
-            // JSON.stringify does not escape "<", so a literal "</script>" in a
-            // Sanity FAQ answer would close this block and let whatever follows
-            // it run as markup. Only a CMS author can reach this, but the fix is
-            // one replace.
+            // JSON.stringify tidak meng-escape "<", jadi "</script>" di jawaban FAQ Sanity
+            // akan menutup blok ini dan sisanya jalan sebagai markup.
             dangerouslySetInnerHTML={{
               __html: JSON.stringify({
                 "@context": "https://schema.org",

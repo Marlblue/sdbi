@@ -8,10 +8,9 @@ interface ServicesProps {
   showHeading?: boolean;
   showMoreButton?: boolean;
   /**
-   * Preload the first card's image. Set this only on pages where the grid sits
-   * above the fold (e.g. /layanan, whose hero is text-only): there the first
-   * card is the LCP element. On pages where the grid renders below a hero
-   * image, leaving this off keeps the preload budget on that hero instead.
+   * Preload gambar kartu pertama. Pasang hanya di halaman yang grid-nya di atas lipatan
+   * (mis. /layanan, hero-nya teks saja), tempat kartu pertama jadi elemen LCP. Di halaman
+   * dengan gambar hero di atas grid, biarkan mati supaya preload untuk hero itu.
    */
   priorityFirstImage?: boolean;
 }

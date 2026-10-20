@@ -31,20 +31,16 @@ const MIDTRANS_CLIENT_KEY = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? '';
 const PHONE_REGEX = /^(\+62|62|0)8[0-9]{7,11}$/;
 const FETCH_TIMEOUT_MS = 15_000;
 const SNAP_STUCK_TIMEOUT_MS = 20_000;
-// gmail.com/googlemail.com are guaranteed Google accounts; other domains
-// (e.g. Google Workspace on a custom domain) may also be valid Google
-// accounts, so this only triggers a non-blocking warning, not a hard error.
+// gmail.com/googlemail.com pasti akun Google; domain lain (mis. Google Workspace) bisa juga,
+// jadi ini cuma peringatan, bukan penolakan.
 const KNOWN_GOOGLE_DOMAINS = ['gmail.com', 'googlemail.com'];
 
-// Midtrans locks an order to one payment channel the moment its VA is issued,
-// so "change payment method" can only ever mean starting a fresh order, and
-// that used to drop the buyer back onto an empty form. Remembering the details
-// makes that a single click instead of retyping three fields. Read back only on
-// that return trip (see `prefill`), never on an ordinary visit.
+// Midtrans mengunci order ke satu metode bayar begitu VA terbit, jadi "ganti metode
+// pembayaran" berarti order baru. Data pembeli diingat supaya tidak perlu mengetik ulang,
+// dan hanya dibaca di jalur ganti metode itu, bukan kunjungan biasa.
 //
-// Kept on the device on purpose: order ids are only lightly random, so passing
-// the buyer's name and email through the URL would hand them to anyone who
-// guesses one.
+// Disimpan di perangkat, bukan di URL: order id tidak terlalu acak, jadi nama dan email di
+// URL bisa dibaca siapa pun yang menebaknya.
 const BUYER_DETAILS_KEY = 'sdbi:buyer-details';
 
 interface BuyerDetails {
@@ -69,9 +65,8 @@ function readBuyerDetails(): BuyerDetails | null {
     }
     return parsed as BuyerDetails;
   } catch {
-    // Private windows and storage-blocking extensions throw on access, and a
-    // hand-edited entry throws on parse. Prefill is a convenience: losing it
-    // is not worth breaking the page over.
+    // Jendela privat dan ekstensi pemblokir melempar saat diakses, isian yang diedit
+    // tangan melempar saat di-parse. Isian otomatis cuma kemudahan.
     return null;
   }
 }
@@ -80,7 +75,7 @@ function saveBuyerDetails(details: BuyerDetails): void {
   try {
     window.localStorage.setItem(BUYER_DETAILS_KEY, JSON.stringify(details));
   } catch {
-    // Same reasoning: never let a full or blocked store fail the checkout.
+    // Penyimpanan penuh atau diblokir tidak boleh menggagalkan checkout.
   }
 }
 
@@ -94,21 +89,16 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
   const { name, email, phone } = details;
   const update = (patch: Partial<BuyerDetails>) => setDetails((d) => ({ ...d, ...patch }));
 
-  // Only restore on the reorder path. On a plain visit the form must start
-  // empty: a shared or office device would otherwise show the previous buyer's
-  // name and email, and the next person could check out under them and have the
-  // access link sent to someone else's inbox.
+  // Hanya dipulihkan di jalur pesan ulang. Kunjungan biasa mulai kosong: di perangkat
+  // bersama, pembeli berikutnya bisa checkout memakai nama dan email orang sebelumnya,
+  // dan tautan aksesnya terkirim ke inbox orang lain.
   //
-  // The server has no localStorage, so the fields must render empty and be
-  // filled in once the client takes over. A lazy initializer would run during
-  // SSR too and mismatch on hydration, so this is the one correct place.
+  // Diisi setelah hidrasi, bukan lewat initializer: server tidak punya localStorage, dan
+  // initializer ikut jalan saat SSR sehingga hasilnya tidak cocok.
   //
-  // `?isi=ulang` is read from the URL here rather than handed down as a prop:
-  // reading it in the page's server component turned `/e-course/[slug]` into a
-  // dynamic route, which threw away the prerender its `generateStaticParams`
-  // was written for. `window.location` is used rather than `useSearchParams`
-  // so this stays out of a Suspense boundary, which would have kept the buy
-  // button itself out of the static HTML.
+  // `?isi=ulang` dibaca dari window.location, bukan prop atau useSearchParams: membacanya
+  // di server membuat halaman jadi dinamis (prerender hilang), dan useSearchParams butuh
+  // Suspense yang mengeluarkan tombol beli dari HTML statis.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('isi') !== 'ulang') return;
     const saved = readBuyerDetails();
@@ -144,8 +134,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
     setError(null);
     setLoading(true);
 
-    // Store the validated values, not the raw fields, so a returning buyer gets
-    // back exactly what was accepted.
+    // Yang disimpan nilai yang sudah lolos validasi, bukan isian mentahnya.
     saveBuyerDetails({
       name: name.trim(),
       email: email.trim(),
@@ -178,8 +167,8 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
         throw new Error('Layanan pembayaran belum siap, silakan coba lagi sesaat lagi.');
       }
 
-      // Snap's popup can render blank without ever firing a callback (e.g. a broken
-      // Midtrans asset deploy), which would otherwise leave the button stuck forever.
+      // Popup Snap bisa tampil kosong tanpa pernah memanggil callback (mis. aset Midtrans
+      // rusak); tanpa batas waktu ini tombolnya macet selamanya.
       const stuckTimeout = setTimeout(() => {
         setError('Halaman pembayaran tidak merespons. Silakan coba lagi.');
         setLoading(false);
@@ -206,9 +195,8 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = `/e-course/${slug}?status=berhasil`;
         },
-        // Land on the order page, not back on the product page: Snap has no
-        // back button once a VA is issued, and closing the popup used to lose
-        // the VA entirely even though it stays payable for 24 hours.
+        // Ke halaman pesanan, bukan halaman produk: setelah VA terbit, Snap tidak punya
+        // tombol kembali, dan menutup popup menghilangkan VA yang masih bisa dibayar 24 jam.
         onPending: () => {
           clearTimeout(stuckTimeout);
           // Alasan yang sama seperti onSuccess: halaman pesanan harus dirender

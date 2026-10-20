@@ -1,11 +1,9 @@
-// Builds the site, assembles ./deploy (the exact tree the cPanel Node.js app
-// root should contain) and packs it into deploy.zip ready to upload. Run
-// locally (`npm run deploy:build`); the shared host does not have the RAM to
-// run `next build` itself.
+// Build situs, rakit ./deploy (isi persis app root Node.js cPanel), lalu bungkus jadi
+// deploy.zip. Dijalankan di CI (`--no-zip`) atau di laptop (`pnpm deploy:build`); hosting
+// tidak punya RAM untuk `next build` sendiri.
 //
-// Before extracting the zip into the app root, delete the `node_modules`
-// symlink cPanel creates there: it points into the Node virtualenv, so
-// extracting over it writes the bundle into the wrong place.
+// Sebelum mengekstrak zip ke app root, hapus symlink `node_modules` buatan cPanel di sana:
+// ia menunjuk ke virtualenv Node, jadi ekstrak di atasnya menaruh bundel di tempat yang salah.
 //
 // `.htaccess` bukan urusan app root, walau catatan di sini pernah menyuruh
 // membiarkannya. Pada aplikasi Node cPanel berkas itu duduk di DOCUMENT ROOT
@@ -26,9 +24,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = join(root, 'deploy')
 const standaloneRoot = join(root, '.next', 'standalone')
 
-// The standalone tree mirrors the workspace layout, so `server.js` sits at its
-// root for a single-package repo but nests one level deeper in a monorepo.
-// Find it rather than assuming.
+// Pohon standalone mengikuti tata letak workspace: `server.js` di akar untuk repo satu
+// paket, satu tingkat lebih dalam di monorepo. Dicari, bukan diasumsikan.
 function findServerDir(dir, depth = 0) {
   if (existsSync(join(dir, 'server.js'))) return dir
   if (depth >= 3) return null
@@ -47,13 +44,12 @@ function step(label, fn) {
   fn()
 }
 
-// --skip-build reuses the existing .next/standalone output. Handy when only
-// the packaging step is being iterated on; never use it to ship.
+// --skip-build memakai ulang .next/standalone yang ada. Untuk mencoba langkah pembungkusan
+// saja; jangan dipakai untuk rilis.
 if (process.argv.includes('--skip-build')) {
   console.log('-> next build (SKIPPED: reusing existing .next/standalone)')
 } else {
-  // Before the build, not after: the loader imports the manifest this writes,
-  // so a stale manifest would be baked into the bundle.
+  // Sebelum build: loader gambar mengimpor manifest ini, jadi manifest basi ikut terbawa.
   step('generate image variants', () => {
     execSync('node scripts/generate-image-variants.mjs', { cwd: root, stdio: 'inherit' })
   })
@@ -74,33 +70,30 @@ if (serverDir !== standaloneRoot) {
 }
 
 step('reset ./deploy', () => {
-  // On Windows a smoke-test server left running from an earlier run keeps a
-  // handle on these files, so give the delete a few chances before failing.
+  // Di Windows server uji dari run sebelumnya bisa masih memegang berkas ini, jadi
+  // penghapusan dicoba beberapa kali.
   rmSync(outDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
   mkdirSync(outDir, { recursive: true })
 })
 
-// The standalone bundle carries server.js plus the traced node_modules.
+// Bundel standalone berisi server.js plus node_modules hasil tracing.
 //
-// pnpm makes this delicate. Its node_modules is a tree of symlinks into a
-// local .pnpm store, and the tracer copies those links verbatim, pointing at
-// absolute paths on THIS machine. Copied as-is they dangle on the server and
-// the app dies with MODULE_NOT_FOUND. So: dereference every link into a real
-// file, and drop the .pnpm store itself, since the tracer already hoists each
-// runtime package to the top level where Node will find it.
+// pnpm membuatnya rumit: node_modules-nya symlink ke store .pnpm lokal, dan tracer
+// menyalinnya apa adanya (menunjuk path absolut di mesin INI). Di server tautannya putus
+// dan app mati dengan MODULE_NOT_FOUND. Jadi setiap tautan diganti berkas asli, dan store
+// .pnpm dibuang karena tracer sudah mengangkat tiap paket runtime ke tingkat atas.
 const bundleCopyOpts = {
   recursive: true,
   dereference: true,
   filter: (src) => !src.split(/[\\/]/).includes('.pnpm'),
 }
 
-// Copying a single package OUT of the store is the one case where that filter
-// must not apply: the package's own path contains .pnpm, so it would reject
-// every file and silently produce an empty directory.
+// Menyalin satu paket KELUAR dari store tidak boleh memakai filter itu: path paketnya
+// sendiri memuat .pnpm, jadi semua berkas tertolak dan hasilnya folder kosong.
 const packageCopyOpts = { recursive: true, dereference: true }
 
-// Copy a package into the bundle and refuse to believe it worked without
-// checking. An empty copy is worse than a failed one: it looks fixed.
+// Salin paket ke bundel lalu periksa hasilnya. Salinan kosong lebih buruk dari gagal:
+// kelihatannya beres.
 function installPackage(name, real, dest) {
   cpSync(real, dest, packageCopyOpts)
   const n = countPackageFiles(dest)
@@ -112,17 +105,16 @@ function installPackage(name, real, dest) {
 
 step('copy standalone bundle (dereferencing pnpm links)', () => {
   cpSync(serverDir, outDir, bundleCopyOpts)
-  // A monorepo-shaped bundle keeps shared node_modules at the tree root.
+  // Bundel berbentuk monorepo menaruh node_modules bersama di akar pohon.
   const sharedModules = join(standaloneRoot, 'node_modules')
   if (serverDir !== standaloneRoot && existsSync(sharedModules)) {
     cpSync(sharedModules, join(outDir, 'node_modules'), bundleCopyOpts)
   }
 })
 
-// Packages that Next pulls in through its runtime require-hook rather than a
-// static import get traced down to a bare package.json: the code never comes
-// along. Rather than name them one by one, find every package in the bundle
-// that has nothing but a package.json and refill it from the real tree.
+// Paket yang dimuat Next lewat require-hook (bukan impor statis) cuma tersalin
+// package.json-nya. Daripada disebut satu per satu, setiap paket di bundel yang isinya
+// hanya package.json diisi ulang dari pohon aslinya.
 function findRealPackage(name) {
   const direct = join(root, 'node_modules', name)
   if (existsSync(join(direct, 'package.json'))) return direct
@@ -145,8 +137,8 @@ function countPackageFiles(dir) {
   return n
 }
 
-// `next` is excluded on purpose: the tracer trims it deliberately, and it is
-// the one package big enough that shipping it whole would defeat standalone.
+// `next` sengaja dikecualikan: tracer memangkasnya dengan sengaja, dan mengirimnya utuh
+// menggagalkan tujuan standalone.
 function findIncomplete(dir, prefix = '') {
   const found = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -168,13 +160,10 @@ function findIncomplete(dir, prefix = '') {
   return found
 }
 
-// Tracing a package is all-or-nothing in theory and partial in practice. Next
-// resolves some packages lazily through its require-hook, so the tracer sees
-// no static reference and copies a fraction of them, and how much varies by
-// platform, which is how a bundle that booted on Windows died on Linux
-// looking for @swc/helpers/_/. Comparing file counts against the real package
-// catches partial copies, not just the empty ones an earlier version looked
-// for.
+// Tracing bisa menyalin paket sebagian: Next memuat sebagian paket secara malas lewat
+// require-hook, dan berapa yang tersalin beda per platform (bundel yang jalan di Windows
+// mati di Linux mencari @swc/helpers/_/). Jumlah berkas dibandingkan dengan paket aslinya
+// supaya salinan sebagian ikut tertangkap.
 step('complete partially-traced packages', () => {
   const incomplete = findIncomplete(join(outDir, 'node_modules'))
   if (incomplete.length === 0) {
@@ -187,9 +176,8 @@ step('complete partially-traced packages', () => {
   }
 })
 
-// Client JS/CSS and /public are deliberately excluded from the standalone
-// bundle: Next assumes a CDN serves them. Self-hosted, we serve them
-// ourselves, so they have to be copied in alongside.
+// JS/CSS klien dan /public tidak masuk bundel standalone (Next menganggap CDN yang
+// menyajikannya). Di hosting sendiri kita yang menyajikan, jadi disalin ke sini.
 step('copy .next/static', () => {
   cpSync(join(root, '.next', 'static'), join(outDir, '.next', 'static'), { recursive: true })
 })
@@ -215,13 +203,12 @@ function countFiles(dir) {
   return { files, bytes }
 }
 
-// NEXT_PUBLIC_* values are frozen into the output at build time, so a dev
-// value in .env.local ships to production and no amount of fixing it in cPanel
-// afterwards helps. Catch it here instead of in a customer's inbox.
+// NEXT_PUBLIC_* dibekukan saat build, jadi nilai dev di .env.local ikut ke produksi dan
+// tidak bisa dibetulkan dari cPanel sesudahnya. Ditangkap di sini.
 //
-// The sandbox marker matters most: a sandbox build still renders a working Snap
-// popup, so the buyer sees a normal checkout and we see a normal order, but the
-// payment never actually happens. Nothing downstream would flag it.
+// Penanda sandbox paling penting: build sandbox tetap menampilkan Snap yang berfungsi, jadi
+// pembeli melihat checkout normal dan kita melihat order normal, tapi pembayarannya tidak
+// pernah terjadi.
 const FORBIDDEN_MARKERS = [
   {
     marker: 'localhost:3000',
@@ -272,9 +259,8 @@ step('check for dev/sandbox values baked into the bundle', () => {
   console.log('  clean')
 })
 
-// Boot the bundle before it ships. File tracing under pnpm has silently
-// dropped runtime-only packages before (@swc/helpers), and the failure only
-// shows up as a MODULE_NOT_FOUND on the server, after the upload.
+// Bundel dijalankan dulu sebelum dikirim. Tracing di bawah pnpm pernah diam-diam membuang
+// paket runtime (@swc/helpers), dan kegagalannya baru muncul di server setelah diunggah.
 async function bootAndFetch(dir) {
   const port = 3987
   const server = spawn(process.execPath, ['server.js'], {
@@ -303,31 +289,26 @@ async function bootAndFetch(dir) {
     }
     throw new Error(`server did not respond within 60s:\n${log}`)
   } finally {
-    // Wait for the process to actually die: on Windows a lingering handle
-    // makes the next run's rm of ./deploy fail with EPERM.
+    // Tunggu prosesnya benar-benar mati: di Windows pegangan yang tersisa membuat
+    // penghapusan ./deploy berikutnya gagal EPERM.
     const exited = new Promise((r) => server.once('exit', r))
     server.kill()
     await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))])
   }
 }
 
-// Which packages the tracer drops varies by platform: on Windows @swc/helpers
-// arrived as a stub, on Linux it was absent entirely, so a check that only
-// inspects what is already in the bundle cannot see it. Rather than keep
-// guessing which package goes missing next, let the boot failure name it.
-// Node says exactly what it could not resolve, so add that package and retry.
+// Paket yang dibuang tracer beda per platform, jadi pemeriksaan isi bundel tidak cukup.
+// Kegagalan saat dijalankan menyebut persis paket yang tidak ditemukan Node; paket itu
+// ditambahkan lalu dicoba lagi.
 function packageNameFrom(specifier) {
   if (specifier.startsWith('.') || specifier.startsWith('/')) return null
   const parts = specifier.split('/')
   return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
 }
 
-// The test has to run OUTSIDE this project. Node resolves modules by walking
-// up the directory tree, so a ./deploy that sits inside the repo can quietly
-// satisfy its imports from the project's own node_modules: packages missing
-// from the bundle still resolve, the server boots, and the gate passes a
-// bundle that cannot survive on a server. Verified: deleting @next/env from
-// ./deploy changed nothing until the copy was moved out of the tree.
+// Ujinya harus di LUAR proyek ini. Node mencari modul ke atas pohon folder, jadi ./deploy
+// di dalam repo bisa memakai node_modules proyek: paket yang hilang dari bundel tetap
+// ketemu, server jalan, dan bundel yang rusak lolos.
 async function smokeTest() {
   const added = new Set()
   const isolated = mkdtempSync(join(tmpdir(), 'sdbi-smoke-'))
@@ -352,8 +333,8 @@ async function smokeTest() {
           throw new Error(`the bundle needs ${name}, which is not in node_modules.\n\n${err.message}`)
         }
 
-        // Into both copies: the isolated one so the retry sees it, ./deploy so
-        // the fix is in what actually ships.
+        // Ke kedua salinan: yang terisolasi supaya terlihat saat dicoba ulang, ./deploy
+        // supaya ikut terkirim.
         const n = installPackage(name, real, join(isolated, 'node_modules', name))
         installPackage(name, real, join(outDir, 'node_modules', name))
         added.add(name)
@@ -379,22 +360,14 @@ try {
   process.exit(1)
 }
 
-// Zip it here rather than leaving it to the user. Windows' built-in zip (and
-// PowerShell's Compress-Archive on 5.1) writes backslash path separators,
-// which violates the ZIP spec: Linux extractors then produce ~10k files with
-// literal backslashes in their names instead of a directory tree. bsdtar
-// writes conformant forward slashes, so shell out to it explicitly.
-// CI deploys ./deploy over rsync and never needs the archive, so --no-zip
-// skips this. That also keeps CI away from a trap: GNU tar (what Linux
-// runners have) cannot write zips and would silently emit a tar named .zip.
-// node_modules (194 MB) and public (38 MB) dominate the archive, but they only
-// change when a dependency or an image does: for an ordinary code change the
-// server re-reads neither. `--app-only` packs just the build output, which is
-// roughly a fifth of the upload over a cPanel File Manager form.
-//
-// Extracting it over the app root is safe: it overwrites the same paths the
-// full zip would, and Next's chunk filenames are content-hashed, so leftovers
-// from the previous build are inert (the full zip leaves those behind too).
+// Di-zip di sini dengan bsdtar. Zip bawaan Windows (dan Compress-Archive PowerShell 5.1)
+// menulis pemisah path backslash, melanggar spesifikasi ZIP: di Linux hasilnya ~10 ribu
+// berkas bernama dengan backslash, bukan pohon folder.
+// CI mengirim ./deploy lewat rsync, jadi --no-zip melewati ini (GNU tar di runner Linux
+// juga tidak bisa menulis zip dan akan diam-diam membuat tar bernama .zip).
+// node_modules (194 MB) dan public (38 MB) paling besar tapi jarang berubah; `--app-only`
+// hanya membungkus hasil build, kira-kira seperlima ukurannya. Aman diekstrak di atas app
+// root: nama chunk Next memakai hash isi, jadi sisa build lama tidak berpengaruh.
 const appOnly = process.argv.includes('--app-only')
 const APP_ONLY_ENTRIES = ['.next', 'server.js', 'package.json']
 
@@ -405,8 +378,8 @@ if (process.argv.includes('--no-zip')) {
   const zipPath = join(root, zipName)
   step(`zip -> ${zipName}`, () => {
     rmSync(zipPath, { force: true })
-    // On Windows, PATH may resolve `tar` to Git's GNU tar, which has the same
-    // limitation, so name the built-in bsdtar explicitly.
+    // Di Windows `tar` di PATH bisa GNU tar milik Git (keterbatasan yang sama), jadi bsdtar
+    // bawaan disebut langsung.
     const tarBin =
       process.platform === 'win32' ? 'C:\\Windows\\System32\\tar.exe' : 'tar'
     const entries = appOnly

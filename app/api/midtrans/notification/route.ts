@@ -43,8 +43,8 @@ const deps: DepsNotifikasi<Order> = {
   sekarang: () => Date.now(),
 };
 
-// Midtrans server-to-server webhook. No cookies/session involved: trust is
-// established purely via the signature check inside tanganiNotifikasi().
+// Webhook server-ke-server Midtrans. Tanpa cookie/sesi: kepercayaannya hanya dari
+// pemeriksaan tanda tangan di tanganiNotifikasi().
 export async function POST(request: NextRequest) {
   let payload: MidtransNotification;
   try {

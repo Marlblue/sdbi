@@ -1,11 +1,11 @@
 import type { Order } from './orders';
 
 /**
- * The time-based gates on an order, kept in their own module so they carry
- * no Supabase import and can be exercised directly by `npm test`.
+ * Batas-batas waktu sebuah order, di modul sendiri supaya tanpa impor Supabase dan bisa
+ * dites langsung.
  */
 
-/** Whether a buyer's 1-year window to open the purchased material has passed. */
+/** Apakah masa akses setahun pembeli ke materinya sudah lewat. */
 export function isAccessExpired(order: Order): boolean {
   if (!order.accessExpiresAt) return false;
   return new Date(order.accessExpiresAt).getTime() < Date.now();
@@ -45,8 +45,8 @@ export function aksesDiakhiriRefund(
 }
 
 /**
- * Whether the 24h Snap payment window has closed. Once it has, the stored
- * snap_redirect_url is dead and the buyer needs a fresh order.
+ * Apakah jendela bayar Snap 24 jam sudah tutup. Setelah itu snap_redirect_url mati dan
+ * pembeli perlu order baru.
  */
 export function isPaymentExpired(order: Order): boolean {
   if (!order.paymentExpiresAt) return false;
@@ -54,29 +54,26 @@ export function isPaymentExpired(order: Order): boolean {
 }
 
 /**
- * The cutoff for pending orders that carry no `payment_expires_at` at all:
- * rows from before migration 0004, and checkouts whose Snap page was created
- * but whose deadline `attachSnapPaymentDetails` failed to store.
+ * Batas untuk order pending tanpa `payment_expires_at`: baris dari sebelum migrasi 0004,
+ * dan checkout yang tenggatnya gagal disimpan attachSnapPaymentDetails.
  *
- * Deliberately looser than the 24h window sent to Midtrans. This number does
- * not have to match the one in the route, it only must never be shorter: its
- * job is sweeping orders whose deadline was never recorded, not pre-empting a
- * deadline that was.
+ * Sengaja lebih longgar dari jendela 24 jam yang dikirim ke Midtrans. Angkanya tidak harus
+ * sama, asal tidak pernah lebih pendek: tugasnya menyapu order tanpa tenggat tercatat,
+ * bukan mendahului tenggat yang tercatat.
  */
 const STALE_PENDING_HOURS = 25;
 
-/** A pending order created before this instant is never going to be paid. */
+/** Order pending yang dibuat sebelum saat ini tidak akan pernah dibayar. */
 export function stalePendingCutoff(now: Date = new Date()): Date {
   return new Date(now.getTime() - STALE_PENDING_HOURS * 60 * 60 * 1000);
 }
 
 /**
- * The PostgREST `or=` filter for pending orders whose window has closed.
+ * Filter `or=` PostgREST untuk order pending yang jendelanya sudah tutup.
  *
- * A null `payment_expires_at` falls back to `created_at`, since with no stored
- * deadline there is nothing to compare against now. The timestamps are quoted
- * because `.` and `:` are reserved inside an `or` filter; unquoted, PostgREST
- * splits the ISO string apart and rejects the whole query.
+ * `payment_expires_at` kosong jatuh ke `created_at`. Waktunya dikutip karena `.` dan `:`
+ * punya arti di dalam filter `or`; tanpa kutip PostgREST memecah string ISO-nya dan
+ * menolak seluruh query.
  */
 export function filterPendingKedaluwarsa(now: Date = new Date()): string {
   const nowIso = now.toISOString();
@@ -85,14 +82,13 @@ export function filterPendingKedaluwarsa(now: Date = new Date()): string {
 }
 
 /**
- * How long past its deadline a pending order may stay unresolved before the
- * sweep stops waiting on Midtrans to settle it and marks it failed.
+ * Berapa lama order pending boleh menggantung lewat tenggatnya sebelum sapuan berhenti
+ * menunggu Midtrans dan menandainya gagal.
  *
- * Midtrans expires a transaction itself at the deadline we sent, so a
- * `pending` answer long after it means a channel that will never settle (a
- * challenge nobody reviewed, a VA that was never paid). Three days is far
- * beyond any channel's own window, and short enough that the buyer is not
- * left looking at "Selesaikan Pembayaran" for a week.
+ * Midtrans sendiri mengakhiri transaksi di tenggat yang kita kirim, jadi jawaban `pending`
+ * lama sesudahnya berarti tidak akan pernah lunas (challenge yang tidak ditinjau, VA yang
+ * tidak dibayar). Tiga hari jauh melewati jendela metode bayar mana pun, dan cukup pendek
+ * supaya pembeli tidak melihat "Selesaikan Pembayaran" seminggu.
  */
 const BATAS_TUNGGU_PENDING_MS = 3 * 24 * 60 * 60 * 1000;
 

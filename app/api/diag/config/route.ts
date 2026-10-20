@@ -19,15 +19,13 @@ const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
 export const dynamic = 'force-dynamic';
 
-// Preflight check for the server-only config. The deploy pipeline can verify
-// NEXT_PUBLIC_* (those are frozen into the build), but everything below lives
-// in the host's env panel and is invisible to CI, so a typo or a truncated
-// paste only ever surfaced as a generic "Gagal menyimpan data order" at
-// checkout, with no way to tell which variable was at fault.
+// Pemeriksaan env khusus server. NEXT_PUBLIC_* bisa dicek di CI (dibekukan saat build),
+// tapi sisanya hanya ada di panel env hosting, jadi salah ketik atau tempelan terpotong
+// cuma muncul sebagai "Gagal menyimpan data order" saat checkout.
 //
-// Reports the SHAPE of each value (present, length, format markers) and never
-// the value itself, then actually exercises Supabase and Drive so a
-// well-formed but wrong credential is caught too. Guarded by CRON_SECRET.
+// Melaporkan BENTUK tiap nilai (ada, panjang, penanda format), tidak pernah nilainya, lalu
+// benar-benar mencoba Supabase dan Drive supaya kredensial yang bentuknya benar tapi salah
+// ikut tertangkap. Dijaga CRON_SECRET.
 //
 // Ikut melaporkan rantai proxy di depan app. Itu bukan env var, tapi masuk
 // kelas masalah yang sama persis: cuma terlihat dari dalam server, dan
@@ -240,9 +238,8 @@ export async function GET(request: NextRequest) {
     KARIR_SHEET_WEBHOOK_URL: karir,
   };
 
-  // A value can be perfectly shaped and still be the wrong credential, so hit
-  // both services for real. Error text from these SDKs describes the failure,
-  // not the secret.
+  // Nilai yang bentuknya sempurna masih bisa kredensial yang salah, jadi kedua layanan
+  // dicoba sungguhan. Pesan error SDK-nya menjelaskan kegagalan, bukan rahasianya.
   let supabase: unknown;
   try {
     const { error } = await getSupabaseAdmin().from('orders').select('order_id').limit(1);

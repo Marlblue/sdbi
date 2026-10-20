@@ -8,8 +8,8 @@ import { maskEmail, whatsappHref } from '../../lib/support';
 
 export const dynamic = 'force-dynamic';
 
-// An order_id is only lightly random, and this page shows a (masked) buyer
-// email. Keep it out of search indexes the same way /akses is.
+// order_id tidak terlalu acak, dan halaman ini menampilkan email pembeli (disamarkan),
+// jadi dijauhkan dari indeks pencarian seperti /akses.
 export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
@@ -71,8 +71,8 @@ export default async function PesananPage({
     lookupFailed = true;
   }
 
-  // The payment window may have closed while the buyer was away, in which case
-  // the resume link is dead even though the row still says "pending".
+  // Jendela bayar bisa sudah tutup saat pembeli kembali; tautan lanjutkannya mati walau
+  // barisnya masih "pending".
   const expired = order ? isPaymentExpired(order) : false;
   const canResume = Boolean(order?.status === 'pending' && order.snapRedirectUrl && !expired);
   const deadline = formatDeadline(order?.paymentExpiresAt ?? null);
@@ -159,10 +159,8 @@ export default async function PesananPage({
                 )}
               </dl>
 
-              {/* The deadline above is the window on the order. Each channel
-                  carries its own, shorter one: a QRIS code or e-wallet session
-                  dies long before this, and saying otherwise sends buyers back
-                  to a dead payment page believing they still have a day. */}
+              {/* Tenggat di atas milik order. Tiap metode bayar punya yang lebih pendek:
+                  kode QRIS dan sesi e-wallet mati jauh sebelumnya. */}
               {order.status === 'pending' && deadline && (
                 <p className="text-xs text-[#6B7280] mb-6 -mt-2">
                   Ini batas waktu pesanan secara keseluruhan. Kode QRIS dan sesi e-wallet punya
@@ -206,8 +204,8 @@ export default async function PesananPage({
                     Pembayaran untuk pesanan ini dibatalkan atau kedaluwarsa. Anda bisa memesan
                     ulang kapan saja, tidak ada biaya yang tertagih.
                   </p>
-                  {/* isi=ulang tells the checkout form it may restore the
-                      details this buyer already typed for this order. */}
+                  {/* isi=ulang: form checkout boleh memulihkan data yang sudah diketik
+                      pembeli untuk order ini. */}
                   <Link
                     href={`/e-course/${order.slug}?isi=ulang`}
                     className="inline-block bg-[#0A1E3F] text-white font-bold rounded-xl px-6 py-3"
@@ -236,9 +234,8 @@ export default async function PesananPage({
                         Lanjutkan Pembayaran
                       </a>
                     )}
-                    {/* Snap locks an order to the channel once its VA is issued, so
-                        "change method" can only mean a fresh order: the abandoned
-                        one expires on its own and the webhook marks it failed. */}
+                    {/* Snap mengunci order ke satu metode setelah VA terbit, jadi "ganti
+                        metode" berarti order baru; yang ditinggal kedaluwarsa sendiri. */}
                     <Link
                       href={`/e-course/${order.slug}?isi=ulang`}
                       className="flex-1 text-center border-2 border-[#0A1E3F] text-[#0A1E3F] font-bold rounded-xl px-6 py-4"

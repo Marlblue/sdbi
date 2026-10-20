@@ -35,10 +35,9 @@ export async function generateMetadata({
   }
 
   return {
-    // Page two onward is a listing in its own right, so it points at itself
-    // rather than collapsing into page one. ?tag= is deliberately left out:
-    // a tag view is a filtered slice of articles that already have their own
-    // pages, so folding it into /blog keeps a thin duplicate out of the index.
+    // Halaman dua dan seterusnya daftar tersendiri, jadi canonical-nya menunjuk dirinya.
+    // ?tag= sengaja tidak ikut: tampilan tag cuma potongan artikel yang sudah punya
+    // halaman, jadi dilipat ke /blog supaya tidak jadi duplikat tipis di indeks.
     // Kategori ikut masuk canonical karena jumlahnya tetap dan tiap kategori
     // adalah rubrik tersendiri.
     alternates: { canonical: buildBlogHref({ kategori, page }) },

@@ -3,9 +3,8 @@ import { createImageUrlBuilder } from '@sanity/image-url'
 import { localImageVariants, localImageVersions, VARIANT_LADDER } from '@/app/lib/localImageVariants'
 import { dataset, projectId } from '../env'
 
-// Next.js `images.loaderFile`: delegates resizing to Sanity's own CDN
-// instead of optimizing on our own server, so article images cost the
-// origin nothing.
+// `images.loaderFile` Next: gambar Sanity diperkecil oleh CDN Sanity sendiri, bukan oleh
+// server kita, jadi gambar artikel tidak membebani hosting.
 const builder = createImageUrlBuilder({ projectId, dataset })
 
 export default function sanityImageLoader({
@@ -18,31 +17,25 @@ export default function sanityImageLoader({
   quality?: number
 }) {
   if (!src.includes('cdn.sanity.io')) {
-    // A local /public file. `scripts/generate-image-variants.mjs` pre-resizes
-    // these at build time into /_img/w<step>/, so the browser gets a file that
-    // fits the slot instead of the full-size original: sharp runs on our
-    // machine, never on the shared host. `quality` is deliberately ignored:
-    // the variants are baked at one quality (see the script).
+    // Berkas lokal /public. scripts/generate-image-variants.mjs sudah memperkecilnya saat
+    // build ke /_img/w<lebar>/, jadi sharp tidak pernah jalan di hosting. `quality`
+    // diabaikan: variannya dibuat dengan satu kualitas.
     const widest = localImageVariants[src]
-    // Every image is cached `immutable` for a year, so a file replaced under
-    // the same name needs a different URL or returning visitors keep the old
-    // one. The static server ignores the query string; the browser cache does not.
+    // Gambar di-cache `immutable` setahun, jadi berkas yang diganti dengan nama sama butuh
+    // URL berbeda. Server statis mengabaikan query string, cache browser tidak.
     const version = localImageVersions[src] ? `v=${localImageVersions[src]}` : ''
     if (widest) {
       const step = VARIANT_LADDER.find((candidate) => candidate >= width && candidate <= widest)
       if (step) {
-        // encodeURI is required: some filenames contain spaces/parens, and an
-        // un-encoded space in a srcset candidate breaks the srcset parser.
+        // encodeURI wajib: ada nama berkas berspasi/berkurung, dan spasi di srcset merusaknya.
         const url = encodeURI(`/_img/w${step}${src.replace(/\.(webp|png|jpe?g)$/i, '.webp')}`)
         return version ? `${url}?${version}` : url
       }
     }
 
-    // No variant covers this width (the slot is wider than the source, or the
-    // file was too small to be worth resizing), serve the original. The
-    // `/public` static file server ignores query strings, so the `w` param just
-    // makes the URL vary with `width`, which is all Next.js checks for to
-    // confirm a loader "implements width" (avoids its console warning).
+    // Tidak ada varian untuk lebar ini (slotnya lebih lebar dari sumber, atau berkasnya
+    // terlalu kecil untuk diperkecil): sajikan aslinya. `w` cuma membuat URL ikut berubah
+    // dengan `width`, yang diperiksa Next untuk memastikan loader "memakai width".
     return `${encodeURI(src)}?w=${width}${version ? `&${version}` : ''}`
   }
 
