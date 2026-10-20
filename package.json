@@ -16,6 +16,7 @@
     "images:variants": "node scripts/generate-image-variants.mjs",
     "deploy:build": "node scripts/build-deploy.mjs",
     "test": "node --test --experimental-strip-types \"tests/**/*.test.ts\"",
+    "test:e2e": "playwright test",
     "deploy:build:app": "node scripts/build-deploy.mjs --app-only",
     "cek:audit": "node scripts/audit-runtime-deps.mjs",
     "cek:tiket": "node scripts/cek-sheet-tiket.mjs"
@@ -37,6 +38,7 @@
     "styled-components": "^6.6.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24",
     "@types/qrcode": "^1.5.6",
