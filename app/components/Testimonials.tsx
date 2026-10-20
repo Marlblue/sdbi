@@ -202,10 +202,8 @@ export default function Testimonials() {
 
   const activeTestimonials = testimonials[activeTab] || [];
 
-  // Switching tabs rewinds the slider. Done here rather than in an effect on
-  // [activeTab]: the reset is part of the click, not a state React needs to
-  // sync afterwards, and as an effect it cost an extra render on every tab
-  // change (and tripped react-hooks/set-state-in-effect).
+  // Ganti tab memutar slider ke awal. Di sini, bukan di effect [activeTab]: reset-nya bagian
+  // dari klik, dan sebagai effect ia menambah satu render tiap ganti tab.
   const selectTab = (index: number) => {
     setActiveTab(index);
     setActiveSlide(0);
@@ -294,7 +292,7 @@ export default function Testimonials() {
           ))}
         </div>
 
-        {/* Slide dots (mobile only) */}
+        {/* Titik slide (HP saja) */}
         <div className="flex md:hidden justify-center gap-2 mt-5">
           {activeTestimonials.map((_, index) => (
             <button

@@ -71,10 +71,9 @@ export default function Hero() {
         backgroundRepeat: 'no-repeat',
       }}
     >
-      {/* The section's own background image is what Lighthouse measures as the
-          LCP element, and a CSS background is only discovered once the style
-          resolves: that alone was 52% of a 3.8s LCP. React hoists this into
-          <head>, so the browser starts the fetch while it is still parsing. */}
+      {/* Latar section ini elemen LCP, dan latar CSS baru ditemukan browser setelah
+          style terbaca. React mengangkat preload ini ke <head>, jadi gambarnya mulai
+          diunduh selagi HTML masih diurai. */}
       <link
         rel="preload"
         as="image"
@@ -184,12 +183,9 @@ export default function Hero() {
                 href={hrefWhatsappTombol('hero')}
                 target="_blank"
                 rel="noopener noreferrer"
-                // flex-1 + a shared basis makes both buttons the same width:
-                // side by side when the row fits two of them, one per line
-                // (each full width) when it doesn't. The transparent border
-                // matches the outlined button's border-2 below, so the two are
-                // also the same height, because without it this one renders 4px
-                // shorter, which showed up as soon as they wrapped.
+                // flex-1 + basis yang sama: kedua tombol selebar, berdampingan kalau muat,
+                // satu per baris kalau tidak. Border transparan menyamakan tingginya dengan
+                // tombol bergaris di bawah (tanpa itu tombol ini 4px lebih pendek).
                 className="cta-btn flex-1 basis-[180px] bg-[#0A1E3F] border-2 border-transparent text-white px-3 md:px-5 py-3 rounded-lg font-bold text-center hover:bg-[#0A1E3F]/90 shadow-md text-[11px] md:text-[12px]"
               >
                 Konsultasi Gratis Sekarang
@@ -205,11 +201,8 @@ export default function Hero() {
 
           {/* Kolom Kanan - Image & Stats */}
           <div className="md:col-span-7 space-y-10 lg:pl-8">
-            {/* max-w-[95%] + mx-auto used to inset this by ~10px on mobile,
-                where the image sits directly under the text column instead of
-                beside it, so the left edge stepped inward from the headline
-                for no reason. Full width below md; the 90% inset still applies
-                from md up, where the column is its own side of the grid. */}
+            {/* Selebar penuh di HP, tempat gambar ada di bawah teks; batas 90% baru
+                berlaku mulai md, saat kolom ini berdiri sendiri di sisi grid. */}
             <div className="relative max-w-full md:max-w-[90%] mx-auto md:ml-auto md:mr-0">
               <div
                 className="relative rounded-3xl overflow-hidden shadow-2xl reveal-scale"
@@ -227,9 +220,8 @@ export default function Hero() {
                   <p className="text-[6px] md:text-[10px] text-[#6B7280] font-semibold mb-0.5">
                     Business Growth
                   </p>
-                  {/* Not the #25D366 WhatsApp green: as 14px text on white it
-                      contrasts at 1.98:1, well under the 4.5:1 minimum. Same
-                      hue, darkened until it clears the bar (4.8:1). */}
+                  {/* Bukan hijau WhatsApp #25D366: sebagai teks kecil di atas putih
+                      kontrasnya cuma 1.98:1. Warna yang sama digelapkan sampai 4.8:1. */}
                   <div className="text-[#17833F] text-sm md:text-xl font-extrabold flex items-center gap-1 mb-0.5">
                     <Counter end={300} prefix="+" suffix="%" /> <span className="text-xs md:text-sm">↑</span>
                   </div>

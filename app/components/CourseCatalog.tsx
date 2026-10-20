@@ -128,9 +128,8 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                   fill
                   sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                   className="object-contain"
-                  /* The first card is above the fold on every viewport and is
-                     usually the LCP element, so it must not wait for lazy
-                     loading. The rest stay lazy. */
+                  /* Kartu pertama selalu di atas lipatan dan biasanya elemen LCP, jadi
+                     tidak boleh lazy. Sisanya tetap lazy. */
                   priority={i === 0}
                 />
                 {/* Sudut kanan, karena sudut kiri sudah dipakai badge produk.

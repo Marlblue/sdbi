@@ -11,8 +11,8 @@ import { getClientIp, isRateLimited } from "../../lib/rateLimit";
 const RATE_LIMIT = 30;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
-// Sanity webhook -> instant cache invalidation, so publishing an article
-// shows up on the site immediately instead of waiting for the next deploy.
+// Webhook Sanity membuang cache artikel, supaya artikel yang dipublish langsung tampil
+// tanpa menunggu deploy.
 export async function POST(req: NextRequest) {
   if (isRateLimited(`revalidate:${getClientIp(req)}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
     return new NextResponse("Too Many Requests", { status: 429 });

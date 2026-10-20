@@ -22,21 +22,18 @@ export const dynamic = 'force-dynamic';
 const RATE_LIMIT = 10;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
-// Separate from /api/cron/revoke-expired on purpose, even though both sweep
-// expired orders: this one never calls the Drive API for revocation, so it can
-// be scheduled hourly.
+// Terpisah dari /api/cron/revoke-expired walau sama-sama menyapu order kedaluwarsa: yang
+// ini tidak pernah memanggil API Drive, jadi bisa dijadwalkan tiap jam.
 //
-// Scheduled by a cPanel cron job that curls this route with
-// `Authorization: Bearer $CRON_SECRET`, same as the revoke sweep. Isi
-// sapuannya ada di sapuanPending.ts, dan dijaga test di sana.
+// Dipanggil cron cPanel dengan `Authorization: Bearer $CRON_SECRET`. Isi sapuannya ada di
+// sapuanPending.ts, dan dijaga test di sana.
 export async function GET(request: NextRequest) {
   if (isRateLimited(`cron-expire-pending:${getClientIp(request)}`, RATE_LIMIT, RATE_LIMIT_WINDOW_MS)) {
     return NextResponse.json({ error: 'Terlalu banyak permintaan.' }, { status: 429 });
   }
 
   const cronSecret = process.env.CRON_SECRET;
-  // Fail closed, for the same reason as the revoke sweep: an unset secret must
-  // not read as "no auth configured" and leave the endpoint open.
+  // Rahasia yang tidak di-set tidak boleh berarti endpoint terbuka.
   if (!cronSecret) {
     console.error('CRON_SECRET tidak di-set; permintaan cron ditolak.');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

@@ -6,18 +6,13 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        // /akses/<token> is the buyer's private delivery page, /tiket/<kode> is
-        // a bootcamp attendee's e-ticket, and /sertifikat/<kode> is their
-        // certificate. The codes are unguessable, but one shared or leaked link
-        // must not end up in a search index where anyone can reach the paid
-        // material, or read someone's name off their ticket. A certificate is
-        // the one people post publicly themselves, which is exactly why its
-        // neighbours must not be crawlable from it.
-        // /checkin and /admin are staff-only screens with no public content.
-        // /clipper-akademi is an affiliate redirect, not a page: letting Google
-        // crawl it only hands this site's ranking to someone else's domain.
-        // The in-page links to it carry rel="sponsored nofollow" for the same
-        // reason.
+        // /akses (materi pembeli), /tiket, dan /sertifikat memakai kode yang tak bisa
+        // ditebak, tapi satu tautan yang bocor tidak boleh masuk indeks pencarian: siapa pun
+        // bisa membuka materi berbayar atau membaca nama peserta. Sertifikat justru sering
+        // dibagikan pemiliknya, jadi halaman lain tidak boleh bisa dirayapi dari situ.
+        // /checkin dan /admin layar panitia. /clipper-akademi redirect afiliasi; dirayapi
+        // cuma menyerahkan peringkat situs ini ke domain lain (tautannya juga
+        // rel="sponsored nofollow").
         disallow: [
           "/studio",
           "/akses",

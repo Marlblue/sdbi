@@ -24,9 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/layanan`,      changeFrequency: "monthly",
       priority: 0.8,
     },
-    // The pages that actually sell. These were missing entirely, so the two
-    // routes carrying the checkout were never submitted to Google while the
-    // profile page was.
+    // Halaman yang benar-benar menjual (checkout ada di sini).
     {
       url: `${baseUrl}/e-course`,      changeFrequency: "weekly",
       priority: 0.9,
@@ -45,9 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/konsultasi`,      changeFrequency: "monthly",
       priority: 0.8,
     },
-    // The link-in-bio hub. /linktree 301s here, so leaving it out of the
-    // sitemap meant the only page carrying that redirect's ranking was never
-    // submitted.
+    // Hub link-in-bio. /linktree dialihkan ke sini, jadi halaman ini yang membawa peringkatnya.
     {
       url: `${baseUrl}/contact-us`,      changeFrequency: "monthly",
       priority: 0.7,
@@ -77,7 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // One entry per product detail page: the deepest point of the funnel.
+  // Satu entri per halaman produk: titik terdalam funnel.
   const courseRoutes: MetadataRoute.Sitemap = courses.map((course) => ({
     url: `${baseUrl}/e-course/${course.slug}`,    changeFrequency: "weekly",
     priority: 0.9,

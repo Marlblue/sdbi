@@ -76,9 +76,8 @@ export default async function CourseDetailPage({
   const releasedVideos = course.modules.reduce((sum, m) => sum + m.videoCount, 0);
   const bonusCount = course.modules.filter((m) => m.bonus).length;
   const mainCount = course.modules.length - bonusCount;
-  // The product title promises 3 ebooks, so rendering a bare "6 Ebook" reads
-  // like one of the two numbers is wrong. Splitting it turns the extra files
-  // into the bonus they actually are.
+  // Judul produk menjanjikan 3 ebook, jadi "6 Ebook" terbaca seperti salah satu angkanya
+  // keliru. Dipisah supaya berkas tambahannya terbaca sebagai bonus.
   const ebookSummary =
     bonusCount > 0 ? `${mainCount} Ebook + ${bonusCount} Bonus` : `${mainCount} Ebook Eksklusif`;
   // "Anda terima" keliru: pembeli tidak menerima berkas apa pun, yang dibeli
@@ -222,13 +221,9 @@ export default async function CourseDetailPage({
                   </div>
                 </div>
 
-                {/* Above the buy button on purpose: bootcamp participants who
-                    land here to redeem their free gift were never scrolling
-                    past the whole feature list to find it: the banner used
-                    to sit right before the payment note, at the very bottom
-                    of the card. Now it's the first thing in the card besides
-                    the price, so it can't be missed without needing to make
-                    it visually louder than "Beli Sekarang". */}
+                {/* Sengaja di atas tombol beli: peserta bootcamp yang datang untuk
+                    mengklaim hadiah tidak menggulir sampai bawah kartu. Di sini ia
+                    terlihat tanpa harus lebih mencolok dari "Beli Sekarang". */}
                 {hadiahBootcampTersedia(course) && (
                   <div className="mb-6">
                     <ClaimBootcampGift slug={course.slug} />
@@ -237,10 +232,9 @@ export default async function CourseDetailPage({
 
                 {checkoutEnabled ? (
                   <div className="mb-6">
-                    {/* Only the order page's reorder links carry ?isi=ulang, so
-                        an ordinary visitor always gets an empty form. The
-                        component reads it from the URL itself; see the note on
-                        this page's props. */}
+                    {/* Hanya tautan pesan ulang dari halaman pesanan yang membawa
+                        ?isi=ulang, jadi pengunjung biasa selalu mendapat form kosong.
+                        Komponennya membaca URL sendiri. */}
                     <BuyCourseButton
                       slug={course.slug}
                       className="block w-full text-center bg-[#F5821F] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#F5821F]/90 hover:-translate-y-0.5 transition shadow-md"
@@ -354,10 +348,9 @@ export default async function CourseDetailPage({
                   className="group bg-white border border-gray-100 rounded-2xl overflow-hidden"
                   open={i === 0}
                 >
-                  {/* items-start, not items-center: a long PDF title wraps to two
-                      lines on a phone, and centering would drop the number and the
-                      chevron to a different height on every row. shrink-0 keeps the
-                      circle round instead of letting flex squash it. */}
+                  {/* items-start, bukan items-center: judul PDF panjang terlipat dua baris
+                      di HP, dan centering membuat nomor dan panahnya naik-turun tiap baris.
+                      shrink-0 menjaga lingkarannya tetap bulat. */}
                   <summary className="p-4 sm:p-6 flex items-start gap-3 sm:gap-4 cursor-pointer list-none">
                     <span className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-50 flex items-center justify-center font-bold text-sm sm:text-base text-[#0A1E3F]">
                       {String(i + 1).padStart(2, "0")}
@@ -386,8 +379,8 @@ export default async function CourseDetailPage({
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </summary>
-                  {/* Left padding lines the body up with the title, so it has to
-                      track the summary's padding + circle + gap at each breakpoint. */}
+                  {/* Padding kiri menyejajarkan isi dengan judul, jadi harus mengikuti
+                      padding + lingkaran + gap summary di tiap breakpoint. */}
                   <div className="px-4 sm:px-6 pb-4 sm:pb-6 pl-16 sm:pl-20 text-sm text-[#6B7280]">
                     {course.isEbook
                       ? 'Dibaca online di Google Drive memakai akun Google yang Anda daftarkan, dari HP maupun laptop. Filenya tidak bisa diunduh atau dicetak, tapi bisa dibuka kapan saja lewat tautan akses Anda selama masa akses berjalan.'
@@ -483,9 +476,8 @@ export default async function CourseDetailPage({
               <h2 className="text-2xl font-bold text-[#0A1E3F] mb-8">
                 Kelas <span className="text-[#F5821F]">Terkait</span>
               </h2>
-              {/* Only two products exist today, so "related" is usually a single
-                  card: in a 3-column grid it would sit alone against two empty
-                  columns. Same widths the catalog grid uses. */}
+              {/* Produk terkait biasanya cuma satu; di grid 3 kolom ia sendirian di
+                  samping dua kolom kosong. Lebarnya sama dengan grid katalog. */}
               <div
                 className={`grid gap-6 ${
                   related.length === 1
@@ -501,9 +493,8 @@ export default async function CourseDetailPage({
                     href={`/e-course/${relatedCourse.slug}`}
                     className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition duration-300"
                   >
-                    {/* Covers are 16:9, so the box has to be too: a fixed height
-                        left them letterboxed with empty strips down both sides.
-                        Kept identical to the catalog card on /e-course. */}
+                    {/* Cover 16:9, jadi kotaknya juga; tinggi tetap menyisakan pita kosong
+                        di kedua sisi. Sama dengan kartu katalog di /e-course. */}
                     <div className="relative w-full aspect-video flex items-center justify-center overflow-hidden bg-gray-100">
                       <Image
                         src={relatedCourse.image}

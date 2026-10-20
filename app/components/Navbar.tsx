@@ -111,17 +111,13 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
   };
 
   /**
-   * Whether a menu item points at the page currently open, so its underline
-   * can stay lit instead of only appearing on hover.
+   * Apakah item menu menunjuk halaman yang sedang dibuka, supaya garis bawahnya tetap menyala.
    *
-   * Beranda's href carries a #beranda hash, so it matches the root path and
-   * nothing else. The rest match on prefix, which is what keeps "E-Course"
-   * marked while the buyer is on a product page at /e-course/<slug> rather
-   * than only on the listing.
+   * Beranda (#beranda) hanya cocok dengan `/`. Yang lain dicocokkan awalannya, supaya
+   * "E-Course" tetap menyala di /e-course/<slug>.
    *
-   * Articles are the one gap: they live at /<slug>, not /blog/<slug>, so from
-   * here they are indistinguishable from any other root-level page. Marking
-   * "Artikel" on them would need the slug list the Navbar does not have.
+   * Artikel pengecualiannya: alamatnya /<slug>, bukan /blog/<slug>, jadi tidak bisa dibedakan
+   * dari halaman lain tanpa daftar slug.
    */
   const isActive = (href: string): boolean => {
     if (href.startsWith('/#')) return pathname === '/';
@@ -260,10 +256,8 @@ export default function Navbar({ className = '', onOpenChange }: NavbarProps) {
           </button>
         </div>
 
-        {/* Mobile full-screen menu.
-            No `mounted` guard needed: mobileOpen only ever becomes true from a
-            click, so this never runs during SSR or the hydration pass, which
-            is the only thing createPortal needs protecting from. */}
+        {/* Menu layar penuh di HP. Tidak perlu penjaga `mounted`: mobileOpen hanya jadi
+            true lewat klik, jadi createPortal tidak pernah jalan saat SSR atau hidrasi. */}
         {mobileOpen && createPortal(
           <div className="xl:hidden fixed inset-0 z-[9999] bg-white overscroll-contain">
             <button

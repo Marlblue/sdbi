@@ -15,11 +15,10 @@ function getDrive() {
 }
 
 /**
- * Invites `email` as a viewer on the given Drive file or folder. Grant is
- * per-email (not "anyone with the link"), so it only works while the target
- * account is signed in as that exact email. If `fileOrFolderId` is a folder,
- * the viewer gets access to everything currently inside it (and anything
- * added later), so one grant covers a whole multi-module course.
+ * Mengundang `email` sebagai viewer di berkas atau folder Drive. Izinnya per email (bukan
+ * "siapa pun yang punya tautan"), jadi hanya berlaku saat masuk dengan email itu. Untuk
+ * folder, viewer mendapat semua isinya (termasuk yang ditambah nanti), jadi satu izin cukup
+ * untuk seluruh kelas.
  *
  * Mengembalikan id izinnya supaya pencabutan nanti bisa menghapusnya langsung
  * (lihat revokeDriveAccess). Drive mengembalikan izin yang sudah ada kalau
@@ -41,7 +40,7 @@ export async function grantDriveAccess(fileOrFolderId: string, email: string): P
 }
 
 /**
- * Removes `email`'s permission on the given Drive file or folder.
+ * Mencabut izin `email` di berkas atau folder Drive.
  *
  * Kalau id izin dari saat grant tersimpan, izin itu dihapus langsung. Tanpa id
  * (order dari sebelum migration 0009, atau grant yang id-nya gagal dicatat),
@@ -84,12 +83,10 @@ export async function revokeDriveAccess(
 }
 
 /**
- * Sets the "viewers and commenters can't download, print, or copy" toggle
- * (Drive UI: share dialog -> gear icon) via API, equivalent to
- * `copyRequiresWriterPermission: true` on the file/folder resource. Run this
- * once per file/folder after upload; it is not part of the per-permission
- * grant/revoke calls above. See setup notes for why this must be set here
- * and can't be done through drive.permissions.*.
+ * Menyalakan "viewer dan commenter tidak bisa mengunduh, mencetak, atau menyalin" (di UI
+ * Drive: dialog bagikan > ikon roda gigi), sama dengan `copyRequiresWriterPermission: true`.
+ * Dijalankan sekali per berkas/folder setelah diunggah; bukan bagian dari grant/revoke di
+ * atas, dan tidak bisa lewat drive.permissions.*.
  */
 export async function disableViewerDownloads(fileOrFolderId: string): Promise<void> {
   const client = getDrive();

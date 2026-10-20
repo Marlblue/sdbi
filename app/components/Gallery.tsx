@@ -102,7 +102,7 @@ export default function Gallery() {
 
         {/* Carousel */}
         <div className="relative px-0 md:px-14">
-          {/* Navigation Buttons (desktop only) */}
+          {/* Tombol navigasi (desktop saja) */}
           <button
             onClick={prev}
             disabled={currentSlide === 0}

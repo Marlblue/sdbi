@@ -11,24 +11,13 @@ import { midtransAuthHeader, SNAP_API_URL } from '../../../lib/midtransApi';
 const RATE_LIMIT = 5;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 
-// Midtrans defaults to 24h but never tells us the exact deadline, and we show
-// the deadline on /pesanan/[orderId], so set it explicitly and store the same
-// value we sent.
+// Bawaan Midtrans 24 jam tapi tenggat persisnya tidak pernah dikirim balik, padahal
+// /pesanan/[orderId] menampilkannya. Jadi ditetapkan sendiri dan nilai yang sama disimpan.
 //
-// Left generous on purpose, after weighing shortening it to an hour.
-//
-// This is the window on the *order*, not on the channel, and the two costs are
-// nowhere near symmetric. Shortening it buys nothing: an unpaid order is a row
-// that the webhook marks failed on its own, and Midtrans charges for settled
-// transactions, not pending ones. Shortening it *costs* the bank-transfer
-// buyer: picking a VA at midnight and transferring in the morning is an
-// ordinary way to buy a Rp449.000 course here, and an hour turns that into a
-// dead order and a buyer who has to start over.
-//
-// The thing that actually felt wrong was never this number. It was the clock
-// starting before the buyer had anything to pay (fixed: `start_time` below)
-// and the page reciting it to QRIS buyers whose code dies within the hour
-// (fixed: the caveat on /pesanan/[orderId]).
+// Sengaja longgar. Ini jendela ORDER, bukan metode bayar. Memendekkannya tidak
+// menghemat apa pun (order yang tak dibayar ditandai gagal sendiri, dan Midtrans menagih
+// transaksi lunas, bukan pending), tapi merugikan pembeli transfer bank: memilih VA tengah
+// malam lalu transfer pagi itu cara wajar membeli kelas Rp449.000.
 const PAYMENT_EXPIRY_HOURS = 24;
 
 const SNAP_TIMEOUT_MS = 15 * 1000;
@@ -80,11 +69,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Nomor WhatsApp tidak valid.' }, { status: 400 });
   }
 
-  // Price/name are looked up server-side from the slug so the client can't tamper with the amount charged.
+  // Harga dan nama diambil di server dari slug, supaya klien tidak bisa mengubah nominalnya.
   const orderId = buildOrderId(course.slug);
 
-  // Fixed before the Snap call so the deadline we store is the one Midtrans
-  // measures from, not one re-derived after the round-trip.
+  // Ditetapkan sebelum memanggil Snap, supaya tenggat yang disimpan sama dengan yang
+  // dihitung Midtrans.
   const paymentWindow = buildPaymentWindow(PAYMENT_EXPIRY_HOURS);
 
   try {
@@ -160,9 +149,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: message }, { status: 502 });
     }
 
-    // Best-effort: the checkout already succeeded, so a storage failure here
-    // must not turn into an error for the buyer: it only costs them the
-    // resume link on /pesanan/[orderId].
+    // Tidak wajib berhasil: checkout-nya sudah sukses, dan gagal simpan di sini cuma
+    // menghilangkan tautan lanjutkan di /pesanan/[orderId].
     await attachSnapPaymentDetails(orderId, {
       redirectUrl: typeof data.redirect_url === 'string' ? data.redirect_url : null,
       expiresAt: paymentWindow.expiresAt,

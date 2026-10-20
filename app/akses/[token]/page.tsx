@@ -11,10 +11,9 @@ import { maskEmail, whatsappHref } from '../../lib/support';
 
 export const dynamic = 'force-dynamic';
 
-// robots.txt already disallows /akses, but that is only advisory and does not
-// cover a URL a crawler reaches from a shared link. This header/meta is the
-// part search engines actually honour, so the buyer's delivery page stays out
-// of the index even if their token URL escapes.
+// robots.txt sudah melarang /akses, tapi itu cuma saran dan tidak menjangkau URL yang
+// ditemukan crawler dari tautan yang dibagikan. Meta noindex inilah yang dipatuhi mesin
+// pencari, jadi halaman materi pembeli tetap di luar indeks walau tautannya bocor.
 export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };

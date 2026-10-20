@@ -1,8 +1,8 @@
 /**
- * Convert all PNG/JPG/JPEG images in public/ to WebP format
- * and update all source code references accordingly.
+ * Mengubah semua gambar PNG/JPG/JPEG di public/ jadi WebP, lalu memperbarui rujukannya di
+ * kode sumber.
  *
- * Usage: node scripts/convert-to-webp.mjs
+ * Pemakaian: node scripts/convert-to-webp.mjs
  */
 
 import sharp from 'sharp';
@@ -62,12 +62,12 @@ async function convertToWebp(inputPath) {
   // Quality settings
   const options = {};
   if (ext === '.png') {
-    // For PNG (often logos with transparency), use lossless or near-lossless
+    // PNG (sering logo transparan): lossless atau hampir lossless
     options.lossless = false;
     options.quality = 80;
     options.effort = 4;
   } else {
-    // For JPG/JPEG, use lossy with good quality
+    // JPG/JPEG: lossy dengan kualitas baik
     options.quality = 80;
   }
 
@@ -177,13 +177,13 @@ async function main() {
   const convertedMap = new Map();
   for (const result of results) {
     if (!result.success) continue;
-    // Get the public-relative path (e.g., /logos-trustedby/file.png)
+    // Path relatif terhadap public (mis. /logos-trustedby/file.png)
     const oldPublicPath = '/' + path.relative(PUBLIC_DIR, result.input).replace(/\\/g, '/');
     const newPublicPath = oldPublicPath.replace(/\.(png|jpe?g)$/i, '.webp');
     convertedMap.set(oldPublicPath, newPublicPath);
   }
 
-  // 4. Find all source files and update references
+  // 4. Cari semua berkas sumber dan perbarui rujukannya
   console.log('\nUpdating source code references...\n');
   const allSourceFiles = [];
   for (const dir of SOURCE_DIRS) {
@@ -198,7 +198,7 @@ async function main() {
       await fs.access(fullPath);
       allSourceFiles.push(fullPath);
     } catch {
-      // file doesn't exist
+      // berkasnya tidak ada
     }
   }
 

@@ -45,7 +45,7 @@ const defaultItems: MarqueeItem[] = [
 ];
 
 export default function MarqueeBar({ items = defaultItems, speed = 28, className = '', paused = false }: MarqueeBarProps) {
-  // duplicate items so the loop is seamless
+  // Item digandakan supaya putarannya bersambung
   const loopItems = [...items, ...items];
 
   return (

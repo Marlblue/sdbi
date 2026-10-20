@@ -36,7 +36,7 @@ export function folderDriveKelas(slug: string): string | undefined {
   return Object.hasOwn(FOLDER_DRIVE_KELAS, slug) ? FOLDER_DRIVE_KELAS[slug] : undefined;
 }
 
-/** Builds the Drive folder URL a buyer opens after being granted per-email access. */
+/** URL folder Drive yang dibuka pembeli setelah emailnya diberi akses. */
 export function getCourseDriveUrl(driveFileId: string): string {
   return `https://drive.google.com/drive/folders/${driveFileId}`;
 }

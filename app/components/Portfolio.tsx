@@ -91,9 +91,8 @@ export default function Portfolio() {
 
             {/* Case Study Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {/* h-full on the AnimateOnScroll wrapper as well as the card: the
-                  wrapper is the grid item, and the card only fills the row
-                  height if both are told to. */}
+              {/* h-full di pembungkus AnimateOnScroll dan di kartunya: pembungkus itulah
+                  item grid, dan kartu baru setinggi barisnya kalau keduanya diberi. */}
               {caseStudies.map((study, index) => (
                 <AnimateOnScroll
                   key={index}
@@ -116,16 +115,15 @@ export default function Portfolio() {
                         className="h-20 w-auto object-contain"
                       />
                     </div>
-                    {/* Reserves two lines whatever the headline is. "Training
-                        1.000+ peserta" wraps to one, and without this its card
-                        pulled the grey box a line higher than its neighbours. */}
+                    {/* Selalu memesan dua baris, supaya kotak abu-abu sejajar walau
+                        judulnya cuma satu baris. */}
                     <p
                       className={`text-center font-bold text-base ${study.resultColor} mb-2 leading-snug min-h-[2.75rem] flex items-center justify-center`}
                     >
                       {study.result}
                     </p>
-                    {/* mt-auto pins the box to the bottom edge, so the three
-                        stay level even if a headline ever runs to three lines. */}
+                    {/* mt-auto menempelkan kotak ke bawah, supaya ketiganya sejajar walau
+                        ada judul tiga baris. */}
                     <div className="bg-gray-50 rounded-lg p-2 mt-auto border border-gray-100">
                       <p className="text-xs text-[#6B7280] text-center">
                         {study.detail}

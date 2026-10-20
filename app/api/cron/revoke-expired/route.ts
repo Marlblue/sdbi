@@ -19,9 +19,8 @@ import { penerimaHadiahDariSheet, putuskanPencabutan } from '../../../lib/pencab
 
 export const dynamic = 'force-dynamic';
 
-// Scheduled daily by a cPanel cron job that curls this route with
-// `Authorization: Bearer $CRON_SECRET`. The check below is what keeps the
-// endpoint from being triggered by anyone who guesses the URL.
+// Dipanggil cron cPanel tiap hari dengan `Authorization: Bearer $CRON_SECRET`. Pemeriksaan
+// di bawah yang mencegah siapa pun yang menebak URL-nya memicu endpoint ini.
 export async function GET(request: NextRequest) {
   // Dihitung sebelum CRON_SECRET diperiksa, mengikuti /api/diag/config.
   // Pemanggil sahnya satu cron per hari, jadi angka ini cuma menahan penebak.
@@ -30,9 +29,8 @@ export async function GET(request: NextRequest) {
   }
 
   const cronSecret = process.env.CRON_SECRET;
-  // Fail closed. On Vercel the secret was injected automatically, so treating a
-  // missing one as "no auth configured" was safe. Self-hosted there is no such
-  // guarantee: an unset variable would silently expose the endpoint.
+  // Ditolak kalau rahasianya tidak di-set: di hosting sendiri, variabel yang kosong tidak
+  // boleh berarti endpoint terbuka.
   if (!cronSecret) {
     console.error('CRON_SECRET tidak di-set; permintaan cron ditolak.');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
