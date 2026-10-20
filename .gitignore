@@ -61,3 +61,7 @@ yarn.lock
 # Hasil scripts/backup-supabase.mjs: berisi data pribadi pembeli
 /backup-supabase
 /backup-sanity
+
+# Hasil tes browser (Playwright)
+/test-results/
+/playwright-report/

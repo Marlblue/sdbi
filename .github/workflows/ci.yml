@@ -80,3 +80,22 @@ jobs:
           NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: ${{ vars.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || secrets.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY }}
           NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION: ${{ vars.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION || secrets.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION }}
         run: pnpm build
+
+      # Tes browser terhadap build di atas (e2e/). Menangkap halaman yang rusak di browser
+      # walau lint, typecheck, dan build lolos.
+      - name: Pasang browser untuk tes
+        if: steps.config.outputs.available == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Tes browser
+        if: steps.config.outputs.available == 'true'
+        run: pnpm test:e2e
+
+      - name: Simpan jejak tes yang gagal
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jejak-tes-browser
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
