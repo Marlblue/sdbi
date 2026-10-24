@@ -371,7 +371,7 @@ jobs:
       - name: Kabari grup tim
         if: always()
         continue-on-error: true
-        uses: Marlblue/website-ops/actions/kabari@1fe4f15aecd6927e73dfa79444cd5e7b756a2806 # main
+        uses: Marlblue/website-ops/actions/kabari@8f016c53f902557e42072b93b2a7dfe99fcc4703 # main
         with:
           pesan: ${{ steps.kabar.outputs.teks }}
           label: sekolahdigitalbisnis.com

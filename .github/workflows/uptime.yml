@@ -16,6 +16,8 @@ on:
 
 permissions:
   contents: read
+  # cek-situs membaca hasil run sebelumnya sebelum mengabari situs tak terjangkau.
+  actions: read
 
 jobs:
   situs:
@@ -23,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: Marlblue/website-ops/actions/cek-situs@1fe4f15aecd6927e73dfa79444cd5e7b756a2806 # main
+      - uses: Marlblue/website-ops/actions/cek-situs@8f016c53f902557e42072b93b2a7dfe99fcc4703 # main
         with:
           url: https://sekolahdigitalbisnis.com/
           penanda: Sekolah Digital Bisnis
@@ -51,14 +53,29 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://sekolahdigitalbisnis.com/api/cron/kesehatan" || true)
 
-          if [ "$code" = "200" ] && [ "$(jq -r '.ok' /tmp/kesehatan.json)" = "true" ]; then
+          # Balasan 200 yang bukan JSON biasanya halaman tantangan anti-bot hosting (Imunify360)
+          # untuk IP runner ini; jq akan gagal membacanya dan, karena bash -e, mematikan step
+          # sebelum MASALAH terisi, jadi grup menerima "CRON BERMASALAH:" tanpa isi.
+          json=false
+          [ -f /tmp/kesehatan.json ] && jq -e . /tmp/kesehatan.json >/dev/null 2>&1 && json=true
+
+          if [ "$code" = "200" ] && [ "$json" = true ] && [ "$(jq -r '.ok' /tmp/kesehatan.json)" = "true" ]; then
             echo "OK: semua cron tercatat jalan."
             jq -c '.detak' /tmp/kesehatan.json
             exit 0
           fi
 
-          if [ "$code" = "200" ]; then
-            MASALAH=$(jq -r '.masalah | join(" ")' /tmp/kesehatan.json)
+          judul=$(grep -oiE '<title[^>]*>[^<]*' /tmp/kesehatan.json 2>/dev/null | head -1 | sed 's/<[^>]*>//' || true)
+          if [ "$code" = "200" ] && [ "$json" = false ] && echo "$judul" | grep -qi '^One moment, please'; then
+            echo "::warning::Pemeriksaan cron tertahan halaman anti-bot hosting (\"$judul\"). Grup tidak dikabari; jadwal berikutnya memeriksa lagi."
+            exit 0
+          fi
+
+          if [ "$code" = "200" ] && [ "$json" = true ]; then
+            MASALAH=$(jq -r '.masalah // [] | join(" ")' /tmp/kesehatan.json)
+            [ -n "$MASALAH" ] || MASALAH="Endpoint pemeriksaan cron membalas ok=false tanpa keterangan."
+          elif [ "$code" = "200" ]; then
+            MASALAH="Endpoint pemeriksaan cron membalas HTTP 200 tapi bukan JSON (judul: \"${judul:-kosong}\")."
           elif [ "$code" = "401" ]; then
             MASALAH="Pemeriksaan cron ditolak (401): secret CRON_SECRET di GitHub tidak sama dengan yang di panel env cPanel."
           else
@@ -70,7 +87,7 @@ jobs:
 
       - name: Kabari grup kalau gagal
         if: failure()
-        uses: Marlblue/website-ops/actions/kabari@1fe4f15aecd6927e73dfa79444cd5e7b756a2806 # main
+        uses: Marlblue/website-ops/actions/kabari@8f016c53f902557e42072b93b2a7dfe99fcc4703 # main
         with:
           pesan: "CRON BERMASALAH: ${{ steps.cron.outputs.masalah }} Detail: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           label: sekolahdigitalbisnis.com
