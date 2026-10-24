@@ -30,8 +30,11 @@ overrides:
   # @vercel/frameworks menyemat versi persis, jadi cuma override yang bisa menggesernya.
   smol-toml: ^1.9.0
   # Jalur pengunjung: get-it, client HTTP @sanity/client yang dipanggil saat render.
-  undici@7: ^7.29.1
+  undici@7: ^7.30.1
   # Jalur pengunjung: postcss yang disemat persis oleh Next.
   source-map-js: ^1.2.2
   # Sanity Studio (jalur editor), GHSA-6688-9rhm-gjv2 dan GHSA-p98j-92pf-mc4p.
   dompurify@3: ^3.4.16
+  # Sanity Studio dan build (jalur editor/dev): advisory vite 8.3.0-8.3.2 dan zod <4.6.6.
+  vite@8: ^8.3.3
+  zod@4: ^4.6.6
