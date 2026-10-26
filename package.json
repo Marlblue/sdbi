@@ -24,8 +24,8 @@
   "dependencies": {
     "@portabletext/react": "^8.0.1",
     "@sanity/image-url": "^2.1.1",
-    "@sanity/ui": "4.4.8",
-    "@sanity/vision": "^6.19.0",
+    "@sanity/ui": "4.4.10",
+    "@sanity/vision": "^6.20.0",
     "@supabase/supabase-js": "^2.118.0",
     "googleapis": "^186.0.0",
     "next": "16.4.2",
@@ -34,7 +34,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "resend": "^6.33.0",
-    "sanity": "^6.19.0",
+    "sanity": "^6.20.0",
     "styled-components": "^6.6.0"
   },
   "devDependencies": {
