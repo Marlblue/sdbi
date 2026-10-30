@@ -100,6 +100,9 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
         {filtered.length} {filtered.length > 0 && filtered.every((c) => c.isEbook) ? 'ebook' : 'kelas'} ditemukan
       </p>
 
+      {/* Judul kartu kelas h3; h2 ini menjembatani dari h1 halaman untuk pembaca layar. */}
+      <h2 className="sr-only">Daftar kelas</h2>
+
       {/* Grid */}
       {filtered.length === 0 ? (
         <div className="text-center py-20 text-[#6B7280]">
