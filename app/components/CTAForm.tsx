@@ -188,6 +188,11 @@ export default function CTAForm() {
                     <input
                       ref={namaRef}
                       type="text"
+                      // Placeholder hilang begitu diketik dan tidak dibacakan sebagai nama kolom,
+                      // jadi namanya diberikan lewat aria-label, sama seperti dua <select> di bawah.
+                      aria-label="Nama lengkap"
+                      autoComplete="name"
+                      aria-invalid={errors.nama ? true : undefined}
                       placeholder="Nama Lengkap"
                       value={formData.nama}
                       onChange={(e) => {
@@ -207,6 +212,9 @@ export default function CTAForm() {
                     <input
                       ref={emailRef}
                       type="email"
+                      aria-label="Email"
+                      autoComplete="email"
+                      aria-invalid={errors.email ? true : undefined}
                       placeholder="Masukkan Email"
                       value={formData.email}
                       onChange={(e) => {
@@ -232,6 +240,10 @@ export default function CTAForm() {
                       ref={phoneRef}
                       type="tel"
                       inputMode="numeric"
+                      aria-label="Nomor WhatsApp, tanpa kode negara"
+                      // Kode negara dipilih terpisah; lihat catatan autoComplete di KonsultasiForm.
+                      autoComplete="tel-national"
+                      aria-invalid={errors.phone ? true : undefined}
                       placeholder="8123456789"
                       value={formData.phone}
                       onChange={(e) => {
