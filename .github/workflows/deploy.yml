@@ -275,6 +275,47 @@ jobs:
             ./deploy/ \
             "${SSH_USER}@${SSH_HOST}:${APP_ROOT}/"
 
+      - name: Salin file statis ke docroot
+        # LiteSpeed menyajikan berkas yang ada di docroot domain sendiri dan hanya meneruskan
+        # sisanya ke Passenger. Tanpa salinan ini tiap JS/CSS/gambar (±60 per halaman) dilayani
+        # Node, dan batas proses akun cPanel membalas sebagian dengan 508 saat cache dingin
+        # (di nawwaf_friends: 0 dari 763 permintaan setelah perubahan yang sama). Sebelum
+        # restart, supaya HTML baru tidak merujuk chunk yang belum ada. Tanpa --delete, dengan
+        # alasan yang sama dengan filter P di atas; chunk lebih dari 30 hari dibuang.
+        # Salinan di APP_ROOT tetap ada: berkas yang tidak ada di docroot jatuh ke Next.
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
+          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
+        run: |
+          SSH="ssh -p ${SSH_PORT} -o StrictHostKeyChecking=yes"
+          HOST="${SSH_USER}@${SSH_HOST}"
+          # Docroot dicari dari .htaccess yang menunjuk ke app ini, bukan ditebak.
+          DOCROOT=$($SSH "$HOST" "APP_ROOT='${APP_ROOT}' bash -s" <<'EOS'
+          for f in ~/public_html/.htaccess ~/*/.htaccess; do
+            if grep -q "PassengerAppRoot \"$APP_ROOT" "$f" 2>/dev/null; then dirname "$f"; break; fi
+          done
+          EOS
+          )
+          if [ -z "$DOCROOT" ]; then
+            echo "::warning::Docroot untuk ${APP_ROOT} tidak ditemukan; file statis tetap dilayani Node."
+            exit 0
+          fi
+          echo "Docroot: $DOCROOT"
+          cat > /tmp/static.htaccess <<'EOF'
+          # Dipasang deploy.yml sdbi. Nama berkas ber-hash / URL membawa ?v=, aman di-cache setahun.
+          <IfModule mod_headers.c>
+          Header set Cache-Control "public, max-age=31536000, immutable"
+          Header set X-Content-Type-Options "nosniff"
+          </IfModule>
+          EOF
+          $SSH "$HOST" "mkdir -p '$DOCROOT/_next/static' '$DOCROOT/_img'"
+          rsync -az -e "$SSH" ./deploy/.next/static/ "$HOST:$DOCROOT/_next/static/"
+          rsync -az -e "$SSH" ./deploy/public/ "$HOST:$DOCROOT/"
+          rsync -az -e "$SSH" /tmp/static.htaccess "$HOST:$DOCROOT/_next/.htaccess"
+          rsync -az -e "$SSH" /tmp/static.htaccess "$HOST:$DOCROOT/_img/.htaccess"
+          $SSH "$HOST" "find '$DOCROOT/_next/static' -type f -mtime +30 -delete; find '$DOCROOT/_next/static' -type d -empty -delete"
+
       - name: Clear the server-side route cache
         # rsync replaces .next, but Next keeps its own cache of rendered pages
         # and that survived a deploy: after the navbar change shipped, / and
