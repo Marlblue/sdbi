@@ -66,6 +66,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
             // dengan tombol hapus milik kita sendiri di sebelah kanan.
             className="w-full pl-11 pr-11 py-2.5 rounded-xl bg-gray-100 border border-gray-300 text-[#0A1E3F] placeholder:text-[#6B7280] focus:bg-white focus:ring-2 focus:ring-[#0A1E3F] focus:border-[#0A1E3F] outline-none transition text-sm [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-cancel-button]:hidden"
             placeholder="Cari materi belajar..."
+            aria-label="Cari materi belajar"
             type="search"
           />
           <svg
