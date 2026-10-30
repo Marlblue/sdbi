@@ -1,13 +1,22 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import localFont from "next/font/local";
 import Gtm from "./components/Gtm";
 import HeaderSitus from "./components/HeaderSitus";
 import "./globals.css";
 
-const poppins = Poppins({
-  weight: ["400", "500", "600", "700", "800", "900"],
-  subsets: ["latin"],
+// Poppins disimpan di repo (subset latin dari Google Fonts, lisensi OFL), bukan next/font/google:
+// varian google mengunduh font saat `next build`, dan deploy kalih-signature 30 Oktober 2026 gagal
+// karena runner tidak bisa menjangkau Google Fonts. Karakter di luar latin jatuh ke font cadangan.
+const poppins = localFont({
   variable: "--font-poppins",
+  src: [
+    { path: "./fonts/poppins-400-latin.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/poppins-500-latin.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/poppins-600-latin.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/poppins-700-latin.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/poppins-800-latin.woff2", weight: "800", style: "normal" },
+    { path: "./fonts/poppins-900-latin.woff2", weight: "900", style: "normal" },
+  ],
 });
 
 /**
