@@ -112,11 +112,11 @@ export default function HeroImageSlider() {
         />
       ))}
 
-      {/* Slide indicators. Padding tombol menggantikan gap-1.5 yang dulu
-          (3px kiri + 3px kanan = jarak 6px yang sama) dan bottom-1.5 + py-1.5
-          menaruh titiknya di bottom-3 seperti sebelumnya: tampilannya tidak
-          bergeser, tapi bidang ketuknya lebih besar dari titiknya. */}
-      <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex z-10">
+      {/* Slide indicators. Padding 9px di sekeliling titik 6px membuat tiap tombol
+          24×24px (batas minimum WCAG 2.2 target size); jarak antartitik datang dari
+          padding itu, jadi wadahnya tanpa gap. bottom-[3px] + 9px menaruh titiknya di
+          bottom-3 seperti sebelumnya. */}
+      <div className="absolute bottom-[3px] left-1/2 -translate-x-1/2 flex z-10">
         {SLIDES.map((slide, index) => (
           <button
             key={slide.src}
@@ -124,7 +124,7 @@ export default function HeroImageSlider() {
             onClick={() => pilih(index)}
             aria-label={`Tampilkan foto ${index + 1} dari ${SLIDES.length}`}
             aria-current={index === active}
-            className="px-[3px] py-1.5 rounded-full focus-visible:outline-2 focus-visible:outline-white"
+            className="p-[9px] rounded-full focus-visible:outline-2 focus-visible:outline-white"
           >
             <span
               className={`block h-1.5 rounded-full transition-[width,background-color] duration-300 ${
