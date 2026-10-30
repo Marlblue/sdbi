@@ -317,7 +317,10 @@ export default function KonsultasiForm() {
               id="konsultasi-whatsapp"
               type="tel"
               inputMode="numeric"
-              autoComplete="tel"
+              // tel-national, bukan tel: kode negara dipilih terpisah. Isian otomatis "+62 812..."
+              // akan jadi digit "62812..." dan kode negaranya tertulis dua kali; "0812..." aman
+              // karena nol di depan dibuang saat validasi.
+              autoComplete="tel-national"
               placeholder="8123456789"
               value={isian.whatsapp}
               onChange={(e) => ubah('whatsapp', e.target.value.replace(/[^\d]/g, ''))}

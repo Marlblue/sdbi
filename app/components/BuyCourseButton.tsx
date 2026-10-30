@@ -237,6 +237,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
       <input
         id={`name-${slug}`}
         type="text"
+        autoComplete="name"
         value={name}
         onChange={(e) => update({ name: e.target.value })}
         placeholder="Nama Anda"
@@ -249,6 +250,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
       <input
         id={`email-${slug}`}
         type="email"
+        autoComplete="email"
         value={email}
         onChange={(e) => update({ email: e.target.value })}
         placeholder="nama@email.com"
@@ -268,6 +270,7 @@ export default function BuyCourseButton({ slug, className }: BuyCourseButtonProp
       <input
         id={`phone-${slug}`}
         type="tel"
+        autoComplete="tel"
         value={phone}
         onChange={(e) => update({ phone: e.target.value })}
         placeholder="081234567890"
