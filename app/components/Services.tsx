@@ -91,12 +91,16 @@ export default function Services({
     <section className="bg-gray-50 py-16 md:py-24" id="layanan">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Heading */}
-        {showHeading && (
+        {showHeading ? (
           <AnimateOnScroll className="text-center mb-12">
             <h2 className="text-2xl md:text-4xl font-bold text-[#0A1E3F]">
               Layanan <span className="highlight-yellow">Sekolah Digital Bisnis Indonesia</span>
             </h2>
           </AnimateOnScroll>
+        ) : (
+          // Tanpa judul terlihat (di /layanan judulnya sudah h1 halaman), judul kartu h3 tetap
+          // butuh h2 di atasnya supaya kerangka judul tidak melompat dari h1 ke h3.
+          <h2 className="sr-only">Daftar layanan</h2>
         )}
 
         {/* Service Cards Grid */}

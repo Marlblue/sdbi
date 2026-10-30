@@ -79,7 +79,7 @@ export default function Footer() {
 
           {/* Column 2 - Layanan */}
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider mb-6">LAYANAN</h3>
+            <h2 className="text-sm font-bold uppercase tracking-wider mb-6">LAYANAN</h2>
             <ul className="space-y-3">
               {layanan.map((item, index) => (
                 <li key={index}>
@@ -93,7 +93,7 @@ export default function Footer() {
 
           {/* Column 3 - Hubungi Kami */}
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider mb-6">HUBUNGI KAMI</h3>
+            <h2 className="text-sm font-bold uppercase tracking-wider mb-6">HUBUNGI KAMI</h2>
             <div className="space-y-5">
               <div>
                 <p className="font-semibold text-sm mb-1">WhatsApp</p>
@@ -117,7 +117,7 @@ export default function Footer() {
 
           {/* Column 4 - Map */}
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider mb-6">LOKASI KAMI</h3>
+            <h2 className="text-sm font-bold uppercase tracking-wider mb-6">LOKASI KAMI</h2>
             <div className="rounded-xl overflow-hidden border border-white/10 h-48 shadow-lg">
               <iframe
                 src="https://maps.google.com/maps?q=Sekolah+Digital+Bisnis+Indonesia+(SDBI+Digital+Marketing+Agency),+Graha+Multipiranti,+Jl.+Radin+Inten+II+No.2-8,+Duren+Sawit,+Jakarta+Timur+13440&output=embed"
