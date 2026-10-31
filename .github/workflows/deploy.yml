@@ -344,6 +344,38 @@ jobs:
             "${SSH_USER}@${SSH_HOST}" \
             "mkdir -p ${APP_ROOT}/tmp && touch ${APP_ROOT}/tmp/restart.txt"
 
+      - name: Tulis ulang halaman prerender
+        # Hasil render ulang ISR untuk halaman App Router ditulis Next ke
+        # .next/server/app (lihat getFilePath() di file-system-cache.js), bukan
+        # ke .next/cache, jadi langkah pembersih cache di atas tidak menyentuhnya.
+        # Antara "Upload bundle" dan restart, proses LAMA masih melayani. Kalau
+        # ia me-render ulang halaman yang basi di jeda itu, HTML versi lama
+        # menimpa index.html yang baru diunggah, dan proses baru menyajikannya
+        # sampai jendela revalidate berikutnya. Itu yang terjadi pada schema
+        # Organization di beranda (31 Okt 2026): kodenya live di artikel, tapi
+        # beranda tetap 317.174 byte seperti sebelum deploy.
+        #
+        # Urutannya: satu permintaan supaya Passenger mengganti proses lama, jeda
+        # sampai proses lama selesai, unggah ulang .next/server/app, lalu restart
+        # sekali lagi untuk membuang salinan di memori yang mungkin sempat dimuat
+        # proses baru dari berkas yang tertimpa. --delete ikut membuang hasil ISR
+        # runtime (artikel yang tidak di-prerender saat build); Next membuatnya
+        # lagi saat diminta.
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
+          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
+        run: |
+          curl -s -o /dev/null --max-time 60 "https://sekolahdigitalbisnis.com/" || true
+          sleep 15
+          rsync -az --delete \
+            -e "ssh -p ${SSH_PORT} -o StrictHostKeyChecking=yes" \
+            ./deploy/.next/server/app/ \
+            "${SSH_USER}@${SSH_HOST}:${APP_ROOT}/.next/server/app/"
+          ssh -p "${SSH_PORT}" \
+            "${SSH_USER}@${SSH_HOST}" \
+            "touch ${APP_ROOT}/tmp/restart.txt"
+
       - name: Verify the live site
         # Passenger boots lazily, and not once for the whole app: the first
         # request to a route that fetches Sanity or Supabase can still time out
