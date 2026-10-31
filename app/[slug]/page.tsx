@@ -9,6 +9,7 @@ import TanggalArtikel from "../components/TanggalArtikel";
 import { whatsappHref } from "../lib/support";
 import { adalahTautanWhatsapp, pesanArtikel, pesanIsiArtikel, tambahPesanKeTautanWhatsapp } from "../lib/pesanWhatsapp";
 import { rapikanTautanInternal } from "../lib/tautanInternal";
+import { siteBaseAtauBawaan } from "../lib/siteUrl";
 
 export const revalidate = 3600;
 
@@ -116,6 +117,30 @@ export default async function ArticlePage({
   // getRelatedArticles().
   const fallbackRelated = await getRelatedArticles(article.slug, article.category, 3);
 
+  // Tanpa ini Google cuma punya tebakannya sendiri soal judul, tanggal, dan
+  // gambar artikel, dan halaman ini tidak bisa tampil sebagai hasil kaya.
+  // `date` adalah tanggal yang diisi editor, sedangkan `publishedAt` sebenarnya
+  // _updatedAt (lihat LIST_FIELDS), jadi itulah yang cocok untuk dateModified.
+  // Penulisnya organisasi, bukan Coach Yoso: artikel ditulis tim, dan menyebut
+  // satu orang sebagai penulis berarti mengarang fakta.
+  const base = siteBaseAtauBawaan();
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: article.title,
+    description: article.seo?.metaDescription || article.excerpt,
+    ...(article.image && { image: article.image }),
+    datePublished: article.date,
+    dateModified: article.publishedAt ?? article.date,
+    mainEntityOfPage: `${base}/${article.slug}`,
+    author: { "@type": "Organization", name: "Sekolah Digital Bisnis Indonesia", url: base },
+    publisher: {
+      "@type": "Organization",
+      name: "Sekolah Digital Bisnis Indonesia",
+      logo: { "@type": "ImageObject", url: `${base}/logos-navbar/logo-sdbi-new.webp` },
+    },
+  };
+
   return (
     <>
       <main className="bg-white">
@@ -182,6 +207,12 @@ export default async function ArticlePage({
             </div>
           )}
         </article>
+
+        <script
+          type="application/ld+json"
+          // Escape "<" sama seperti blok FAQ di bawah: judul dan ringkasan datang dari Sanity.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, "\\u003c") }}
+        />
 
         {article.seo?.faq && article.seo.faq.length > 0 && (
           <script
