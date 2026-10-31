@@ -8,6 +8,6 @@
  */
 export const GAMBAR_BAGIKAN = {
   url: '/hero-images/hero-slide-1.webp',
-  width: 1200,
-  height: 630,
+  width: 1672,
+  height: 941,
 };
