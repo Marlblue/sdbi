@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { GAMBAR_BAGIKAN } from "../lib/gambarBagikan";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import CourseCatalog from "../components/CourseCatalog";
@@ -16,11 +17,13 @@ export const metadata: Metadata = {
     description:
       "Materi digital praktis untuk UMKM dan pemula: membangun bisnis online dan meningkatkan penjualan.",
     url: "/e-course",
+    images: [GAMBAR_BAGIKAN],
     type: "website",
     locale: "id_ID",
   },
   twitter: {
     card: "summary_large_image",
+    images: [GAMBAR_BAGIKAN.url],
     title: "Katalog E-Course | Sekolah Digital Bisnis Indonesia (SDBI)",
     description:
       "Materi digital praktis untuk UMKM dan pemula: membangun bisnis online dan meningkatkan penjualan.",

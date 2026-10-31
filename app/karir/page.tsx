@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { GAMBAR_BAGIKAN } from "../lib/gambarBagikan";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
 import LatarHero from "./LatarHero";
@@ -19,10 +20,11 @@ export const metadata: Metadata = {
     title: JUDUL,
     description: DESKRIPSI,
     url: "/karir",
+    images: [GAMBAR_BAGIKAN],
     type: "website",
     locale: "id_ID",
   },
-  twitter: { card: "summary_large_image", title: JUDUL, description: DESKRIPSI },
+  twitter: { card: "summary_large_image", title: JUDUL, description: DESKRIPSI, images: [GAMBAR_BAGIKAN.url] },
 };
 
 export default function KarirPage() {

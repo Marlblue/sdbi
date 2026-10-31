@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
-import { Montserrat } from 'next/font/google';
+import { montserrat } from '../../fonts/montserrat';
 import QRCode from 'qrcode';
 import BootcampCertificate from '../../components/BootcampCertificate';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
 import FontIkon from '../../components/FontIkon';
 import { certificateUrl, formatCertificateNumber } from '../../lib/bootcampCertificate';
 
-const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: 'Pratinjau Sertifikat - SDBI',

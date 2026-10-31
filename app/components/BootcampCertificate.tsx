@@ -1,6 +1,12 @@
-import { Barlow } from 'next/font/google';
+import localFont from 'next/font/local';
 
-const barlow = Barlow({ weight: ['600', '700'], subsets: ['latin'] });
+// Disimpan di repo, bukan next/font/google: lihat app/fonts/montserrat.ts.
+const barlow = localFont({
+  src: [
+    { path: '../fonts/barlow-600-latin.woff2', weight: '600', style: 'normal' },
+    { path: '../fonts/barlow-700-latin.woff2', weight: '700', style: 'normal' },
+  ],
+});
 
 /**
  * Lembar sertifikat peserta bootcamp.

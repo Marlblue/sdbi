@@ -40,11 +40,13 @@ export async function generateMetadata({
       title: course.title,
       description: course.description,
       url: `/e-course/${course.slug}`,
+      images: [{ url: course.image, alt: course.title }],
       type: "website",
       locale: "id_ID",
     },
     twitter: {
       card: "summary_large_image",
+      images: [course.image],
       title: course.title,
       description: course.description,
     },

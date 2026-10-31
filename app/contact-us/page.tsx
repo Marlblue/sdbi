@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { GAMBAR_BAGIKAN } from '../lib/gambarBagikan';
 import Footer from '../components/Footer';
 import HubungiServiceScroller from '../components/HubungiServiceScroller';
 import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
     description:
       'Semua tautan penting SDBI dalam satu halaman: konsultasi WhatsApp, layanan, e-course & e-book, profil Coach Yoso, komunitas, dan sosial media.',
     url: '/contact-us',
+    images: [GAMBAR_BAGIKAN],
     type: 'website',
     locale: 'id_ID',
   },

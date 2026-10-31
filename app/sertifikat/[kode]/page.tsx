@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Montserrat } from 'next/font/google';
+import { montserrat } from '../../fonts/montserrat';
 import QRCode from 'qrcode';
 import Footer from '../../components/Footer';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
@@ -11,7 +11,6 @@ import { getRegistrantByCertificateCode, type Registrant } from '../../lib/bootc
 import { hadiahBootcampAktif } from '../../lib/courses';
 import FontIkon from '../../components/FontIkon';
 
-const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
 
 // Halaman ini menyebut nama seseorang. Header robots inilah yang benar-benar
 // dipatuhi mesin pencari kalau tautannya dibagikan ke media sosial: robots.txt

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { GAMBAR_BAGIKAN } from "../../lib/gambarBagikan";
 import Footer from "../../components/Footer";
 import FormLamaran from "../../components/FormLamaran";
 import LatarHero from "../LatarHero";
@@ -36,10 +37,11 @@ export async function generateMetadata({
       title: judul,
       description: item.ringkasan,
       url: `/karir/${item.slug}`,
+      images: [GAMBAR_BAGIKAN],
       type: "website",
       locale: "id_ID",
     },
-    twitter: { card: "summary_large_image", title: judul, description: item.ringkasan },
+    twitter: { card: "summary_large_image", title: judul, description: item.ringkasan, images: [GAMBAR_BAGIKAN.url] },
   };
 }
 

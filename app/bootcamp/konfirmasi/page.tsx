@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { Montserrat } from 'next/font/google';
+import { montserrat } from '../../fonts/montserrat';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Footer from '../../components/Footer';
@@ -8,11 +8,6 @@ import PrintInvoiceButton from '../../components/PrintInvoiceButton';
 import BootcampInvoice from '../../components/BootcampInvoice';
 import { BOOTCAMP_EVENT, BOOTCAMP_REGISTERED_COOKIE } from '../../lib/bootcampEvent';
 import FontIkon from '../../components/FontIkon';
-
-const montserrat = Montserrat({
-  weight: ['400', '600', '700', '900'],
-  subsets: ['latin'],
-});
 
 export const metadata: Metadata = {
   title: 'Registration Confirmation & Payment - Sekolah Digital Bisnis Indonesia',

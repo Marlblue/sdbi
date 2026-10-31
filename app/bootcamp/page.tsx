@@ -1,16 +1,12 @@
 import Image from 'next/image';
 import type { Metadata } from 'next';
-import { Montserrat } from 'next/font/google';
+import { GAMBAR_BAGIKAN } from '../lib/gambarBagikan';
+import { montserrat } from '../fonts/montserrat';
 import Footer from '../components/Footer';
 import BootcampForm from '../components/BootcampForm';
 import BootcampClosedNotice from '../components/BootcampClosedNotice';
 import { BOOTCAMP_EVENT } from '../lib/bootcampEvent';
 import FontIkon from '../components/FontIkon';
-
-const montserrat = Montserrat({
-  weight: ['400', '600', '700'],
-  subsets: ['latin'],
-});
 
 export const metadata: Metadata = {
   alternates: { canonical: '/bootcamp' },
@@ -20,6 +16,7 @@ export const metadata: Metadata = {
     title: BOOTCAMP_EVENT.title,
     description: BOOTCAMP_EVENT.tagline,
     url: '/bootcamp',
+    images: [GAMBAR_BAGIKAN],
     type: 'website',
     locale: 'id_ID',
   },
