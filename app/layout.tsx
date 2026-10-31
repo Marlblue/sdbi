@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Gtm from "./components/Gtm";
 import HeaderSitus from "./components/HeaderSitus";
+import { GAMBAR_BAGIKAN } from "./lib/gambarBagikan";
 import "./globals.css";
 
 // Poppins disimpan di repo (subset latin dari Google Fonts, lisensi OFL), bukan next/font/google:
@@ -51,7 +52,7 @@ export const metadata: Metadata = {
       "Your Strategic Growth & Digital Transformation Partner untuk Perusahaan, Institusi, dan Organisasi di Indonesia.",
     url: "https://sekolahdigitalbisnis.com",
     siteName: "SDBI",
-    images: [{ url: "/hero-images/hero-slide-1.webp", width: 1200, height: 630 }],
+    images: [GAMBAR_BAGIKAN],
     locale: "id_ID",
     type: "website",
   },
@@ -60,7 +61,7 @@ export const metadata: Metadata = {
     title: "SDBI - Sekolah Digital Bisnis Indonesia",
     description:
       "Your Strategic Growth & Digital Transformation Partner untuk Perusahaan, Institusi, dan Organisasi di Indonesia.",
-    images: ["/hero-images/hero-slide-1.webp"],
+    images: [GAMBAR_BAGIKAN.url],
   },
   // Bukti kepemilikan domain untuk Meta Business (Pixel/CAPI dan pratinjau
   // link). Meta hanya memeriksa beranda, tapi dipasang di layout supaya tidak

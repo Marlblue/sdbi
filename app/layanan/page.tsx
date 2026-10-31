@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { GAMBAR_BAGIKAN } from "../lib/gambarBagikan";
 import Services from "../components/Services";
 import CTAForm from "../components/CTAForm";
 import Footer from "../components/Footer";
@@ -15,11 +16,13 @@ export const metadata: Metadata = {
     description:
       "Layanan Digital Marketing Management, SEO & AI Search Optimization, Digital Ads, Corporate Training, Business Consulting, Website Development, Speaker, dan Program MPP dari SDBI.",
     url: "/layanan",
+    images: [GAMBAR_BAGIKAN],
     type: "website",
     locale: "id_ID",
   },
   twitter: {
     card: "summary_large_image",
+    images: [GAMBAR_BAGIKAN.url],
     title: "Layanan | Sekolah Digital Bisnis Indonesia (SDBI)",
     description:
       "Layanan Digital Marketing Management, SEO & AI Search Optimization, Digital Ads, Corporate Training, Business Consulting, Website Development, Speaker, dan Program MPP dari SDBI.",

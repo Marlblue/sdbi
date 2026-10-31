@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Montserrat } from 'next/font/google';
+import { montserrat } from '../../fonts/montserrat';
 import QRCode from 'qrcode';
 import Footer from '../../components/Footer';
 import PrintInvoiceButton from '../../components/PrintInvoiceButton';
@@ -10,7 +10,6 @@ import { normalizeTicketCode, ticketUrl } from '../../lib/bootcampTicket';
 import { getRegistrantByTicketCode, type Registrant } from '../../lib/bootcampSheet';
 import FontIkon from '../../components/FontIkon';
 
-const montserrat = Montserrat({ weight: ['400', '600', '700', '900'], subsets: ['latin'] });
 
 // Halaman ini adalah tiket masuk seseorang, lengkap dengan namanya. Header
 // robots inilah yang benar-benar dipatuhi mesin pencari kalau tautannya bocor

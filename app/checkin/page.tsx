@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
-import { Montserrat } from 'next/font/google';
+import { montserrat } from '../fonts/montserrat';
 import CheckinScanner from '../components/CheckinScanner';
 import { BOOTCAMP_EVENT } from '../lib/bootcampEvent';
 import FontIkon from '../components/FontIkon';
 
-const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: 'Check-in Panitia - Bootcamp SDBI',

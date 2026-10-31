@@ -309,7 +309,7 @@ jobs:
           Header set X-Content-Type-Options "nosniff"
           </IfModule>
           EOF
-          $SSH "$HOST" "mkdir -p '$DOCROOT/_next/static' '$DOCROOT/_img'"
+          $SSH "$HOST" "mkdir -p '$DOCROOT/_next/static' '$DOCROOT/_img' && rm -f '$DOCROOT/default.html'"
           rsync -az -e "$SSH" ./deploy/.next/static/ "$HOST:$DOCROOT/_next/static/"
           rsync -az -e "$SSH" ./deploy/public/ "$HOST:$DOCROOT/"
           rsync -az -e "$SSH" /tmp/static.htaccess "$HOST:$DOCROOT/_next/.htaccess"

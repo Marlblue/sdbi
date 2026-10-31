@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { GAMBAR_BAGIKAN } from "../lib/gambarBagikan";
 import CTAForm from "../components/CTAForm";
 import Footer from "../components/Footer";
 import AnimateOnScroll from "../components/AnimateOnScroll";
@@ -17,11 +18,13 @@ export const metadata: Metadata = {
     description:
       "Hubungi Sekolah Digital Bisnis Indonesia (SDBI) melalui WhatsApp, email, atau kunjungi kantor kami di Jakarta Timur untuk konsultasi bisnis dan digital marketing.",
     url: "/hubungi",
+    images: [GAMBAR_BAGIKAN],
     type: "website",
     locale: "id_ID",
   },
   twitter: {
     card: "summary_large_image",
+    images: [GAMBAR_BAGIKAN.url],
     title: "Hubungi Kami | Sekolah Digital Bisnis Indonesia (SDBI)",
     description:
       "Hubungi Sekolah Digital Bisnis Indonesia (SDBI) melalui WhatsApp, email, atau kunjungi kantor kami di Jakarta Timur untuk konsultasi bisnis dan digital marketing.",

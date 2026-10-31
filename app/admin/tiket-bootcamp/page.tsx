@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { Montserrat } from 'next/font/google';
+import { montserrat } from '../../fonts/montserrat';
 import BootcampTicketAdmin from '../../components/BootcampTicketAdmin';
 import { BOOTCAMP_EVENT } from '../../lib/bootcampEvent';
 
-const montserrat = Montserrat({ weight: ['400', '600', '700'], subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: 'Panel E-Tiket Bootcamp - SDBI',

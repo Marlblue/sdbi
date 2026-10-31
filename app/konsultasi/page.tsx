@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { GAMBAR_BAGIKAN } from '../lib/gambarBagikan';
 import Footer from '../components/Footer';
 import KonsultasiForm from '../components/KonsultasiForm';
 
@@ -16,10 +17,11 @@ export const metadata: Metadata = {
     title: judul,
     description: deskripsi,
     url: '/konsultasi',
+    images: [GAMBAR_BAGIKAN],
     type: 'website',
     locale: 'id_ID',
   },
-  twitter: { card: 'summary_large_image', title: judul, description: deskripsi },
+  twitter: { card: 'summary_large_image', title: judul, description: deskripsi, images: [GAMBAR_BAGIKAN.url] },
 };
 
 export default function KonsultasiPage() {
