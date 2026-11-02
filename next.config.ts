@@ -70,12 +70,19 @@ const CSP_ENFORCED = [
   "base-uri 'self'",
   "object-src 'none'",
   `form-action 'self' ${MIDTRANS}`,
+  // Sama dengan X-Frame-Options SAMEORIGIN di bawah, jadi tidak mengubah perilaku. Ditulis
+  // juga di sini karena browser mendahulukan frame-ancestors dan X-Frame-Options sudah usang;
+  // ini tidak menyentuh frame Midtrans (itu frame-src, yang sengaja tidak ditegakkan).
+  "frame-ancestors 'self'",
 ].join("; ");
 
 const nextConfig: NextConfig = {
   // cPanel (Passenger): bundel standalone cuma membawa node_modules yang dipakai saat
   // runtime, jadi unggahan dan pemakaian inode akun tetap kecil.
   output: "standalone",
+  // Tidak memberi tahu orang luar framework apa yang dipakai. Sama dengan kalih-signature
+  // dan nawwaf_friends.
+  poweredByHeader: false,
   images: {
     qualities: [75, 90],
     remotePatterns: [
@@ -91,13 +98,14 @@ const nextConfig: NextConfig = {
         // keluar dari /akses/<token> menyerahkan URL lengkap berikut token-nya.
         //
         // HSTS tanpa includeSubDomains: cPanel menerbitkan webmail/cpanel/mail di subdomain
-        // yang belum tentu HTTPS sah, dan browser mengingat HSTS setahun penuh.
+        // yang belum tentu HTTPS sah, dan browser mengingat HSTS dua tahun penuh (sama dengan
+        // kalih-signature dan nawwaf_friends).
         source: "/:path*",
         headers: [
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
           // Kamera untuk pemindai check-in bootcamp, di halaman situs ini sendiri.
           { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), browsing-topics=()" },
           { key: "Content-Security-Policy", value: CSP_ENFORCED },
