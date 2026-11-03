@@ -10,6 +10,7 @@ import { whatsappHref } from "../lib/support";
 import { adalahTautanWhatsapp, pesanArtikel, pesanIsiArtikel, tambahPesanKeTautanWhatsapp } from "../lib/pesanWhatsapp";
 import { rapikanTautanInternal } from "../lib/tautanInternal";
 import { siteBaseAtauBawaan } from "../lib/siteUrl";
+import { serializeJsonLd } from "../lib/jsonLd";
 
 export const revalidate = 3600;
 
@@ -210,17 +211,16 @@ export default async function ArticlePage({
 
         <script
           type="application/ld+json"
-          // Escape "<" sama seperti blok FAQ di bawah: judul dan ringkasan datang dari Sanity.
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, "\\u003c") }}
+          // Judul dan ringkasan datang dari Sanity: serializeJsonLd meng-escape "<".
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
         />
 
         {article.seo?.faq && article.seo.faq.length > 0 && (
           <script
             type="application/ld+json"
-            // JSON.stringify tidak meng-escape "<", jadi "</script>" di jawaban FAQ Sanity
-            // akan menutup blok ini dan sisanya jalan sebagai markup.
+            // Jawaban FAQ datang dari Sanity: serializeJsonLd meng-escape "<".
             dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
+              __html: serializeJsonLd({
                 "@context": "https://schema.org",
                 "@type": "FAQPage",
                 mainEntity: article.seo.faq.map((item: ArticleFaq) => ({
@@ -231,7 +231,7 @@ export default async function ArticlePage({
                     text: item.answer,
                   },
                 })),
-              }).replace(/</g, "\\u003c"),
+              }),
             }}
           />
         )}

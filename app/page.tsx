@@ -15,6 +15,7 @@ import FAQ from './components/FAQ';
 import Articles from './components/Articles';
 import Footer from './components/Footer';
 import { siteBaseAtauBawaan } from './lib/siteUrl';
+import { serializeJsonLd } from './lib/jsonLd';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -45,7 +46,7 @@ export default function Home() {
     <div className="min-h-screen bg-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(ORGANIZATION_JSON_LD) }}
       />
       <main>
         <Hero />
