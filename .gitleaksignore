@@ -1,0 +1,6 @@
+# Temuan gitleaks yang sudah diperiksa dan bukan kunci sungguhan. Satu baris satu
+# sidik jari (dicetak gitleaks di log CI job "rahasia"), dengan alasan di atasnya.
+# Kunci asli yang bocor jangan didaftarkan di sini: cabut dulu di layanannya.
+
+# Nilai palsu khusus test, bukan CRON_SECRET produksi (komentar di berkasnya bilang begitu).
+72f53f6ee10715a20cb1a0349db9e0bb63be8f33:tests/cronAuth.test.ts:generic-api-key:7
