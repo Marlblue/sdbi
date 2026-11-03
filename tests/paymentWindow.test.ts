@@ -48,13 +48,16 @@ describe('buildPaymentWindow', () => {
   });
 
   it('defaults to the current time when none is given', () => {
+    // Satu jam dikurangi 60 detik margin, dihitung dari saat pemanggilan. Saat itu ada di
+    // antara `before` dan `after`; versi lama hanya membatasi dari `before`, jadi gagal
+    // setiap kali jam berganti satu milidetik di tengah pemanggilan (CI sdbi #83).
     const before = Date.now();
     const { expiresAt } = buildPaymentWindow(1);
-    // One hour minus the 60s skew margin, less however long the call took.
-    const remaining = expiresAt.getTime() - before;
+    const after = Date.now();
+    const t = expiresAt.getTime();
     assert.ok(
-      remaining <= 3540_000 && remaining > 3540_000 - 5_000,
-      `unexpected window: ${remaining}ms`
+      t >= before + 3540_000 && t <= after + 3540_000,
+      `unexpected window: ${t - before}ms after before, ${t - after}ms after after`
     );
   });
 });
