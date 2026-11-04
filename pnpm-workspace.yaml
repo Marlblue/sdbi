@@ -38,3 +38,8 @@ overrides:
   # Sanity Studio dan build (jalur editor/dev): advisory vite 8.3.0-8.3.2 dan zod <4.6.6.
   vite@8: ^8.3.3
   zod@4: ^4.6.6
+  # CLI Sanity (@oclif/core, butuh ^10), GHSA-g3hv-75wg-m249: ditambal baru di 11.0.1.
+  # API yang dipakai oclif (named export `minimatch`) sama di 11. minimatch@3 milik
+  # ESLint (dev saja) sengaja tidak disentuh: ESLint 9 butuh API v3 dan tidak ada v3 yang
+  # ditambal, jadi advisory itu tetap muncul di `pnpm audit` penuh.
+  minimatch@10: ^11.0.1
