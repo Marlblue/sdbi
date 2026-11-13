@@ -17,7 +17,15 @@ import Footer from './components/Footer';
 import { siteBaseAtauBawaan } from './lib/siteUrl';
 import { serializeJsonLd } from './lib/jsonLd';
 
+// Search Console: beranda tampil di posisi 4-6 untuk "kursus/pelatihan/training
+// digital marketing" dengan CTR nyaris 0, karena judul bawaan layout ("Digital
+// Marketing Agency") tidak menjawab yang dicari. Sengaja hanya title & description
+// di sini: layout (dan kartu share OpenGraph-nya) tidak diubah. Nama lengkap tetap
+// di depan karena "sekolah digital bisnis" adalah query brand terbesar.
 export const metadata: Metadata = {
+  title: 'Sekolah Digital Bisnis Indonesia: Pelatihan Digital Marketing',
+  description:
+    'Kursus, bootcamp, dan pelatihan digital marketing untuk UMKM, perusahaan, dan institusi, dibimbing praktisi bersama Coach Yoso Lukito. Lihat e-course dan jadwal bootcamp.',
   alternates: { canonical: '/' },
 };
 
