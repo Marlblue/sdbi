@@ -18,6 +18,8 @@ import {
 } from "../../lib/courses";
 import { whatsappHref } from "../../lib/support";
 import { pesanKelasBawah, pesanKelasHarga } from "../../lib/pesanWhatsapp";
+import { serializeJsonLd } from "../../lib/jsonLd";
+import { siteBaseAtauBawaan } from "../../lib/siteUrl";
 
 export async function generateStaticParams() {
   return getAllCourses().map((course) => ({ slug: course.slug }));
@@ -101,8 +103,54 @@ export default async function CourseDetailPage({
   const hrefWhatsapp = whatsappHref(pesanKelasHarga(course.title));
   const hrefWhatsappBawah = whatsappHref(pesanKelasBawah(course.title));
 
+  const base = siteBaseAtauBawaan();
+  const url = `${base}/e-course/${course.slug}`;
+  const offer = {
+    "@type": "Offer",
+    category: "Paid",
+    price: course.price,
+    priceCurrency: "IDR",
+    availability: "https://schema.org/InStock",
+    url,
+  };
+  // Ebook bukan kursus di mata Google (rich result Course mensyaratkan
+  // hasCourseInstance), jadi ditandai Product. Kelas video memakai Course.
+  // courseWorkload hanya diisi kalau durasinya sudah dihitung (lihat
+  // durationHours = 0 di courses.ts); angka karangan lebih buruk daripada kosong.
+  const productJsonLd = course.isEbook
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: course.title,
+        description: course.description,
+        image: `${base}${course.image}`,
+        brand: { "@type": "Brand", name: "Sekolah Digital Bisnis Indonesia" },
+        offers: offer,
+      }
+    : {
+        "@context": "https://schema.org",
+        "@type": "Course",
+        name: course.title,
+        description: course.description,
+        image: `${base}${course.image}`,
+        inLanguage: "id",
+        educationalLevel: course.level,
+        provider: { "@type": "Organization", name: "Sekolah Digital Bisnis Indonesia", sameAs: base },
+        offers: offer,
+        hasCourseInstance: {
+          "@type": "CourseInstance",
+          courseMode: "Online",
+          instructor: { "@type": "Person", name: course.mentor },
+          ...(course.durationHours > 0 ? { courseWorkload: `PT${course.durationHours}H` } : {}),
+        },
+      };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd) }}
+      />
       <main className="bg-white">
         {/* Breadcrumb */}
         <div className="bg-[#0A1E3F] pt-10 pb-8 md:pt-12 md:pb-10">
