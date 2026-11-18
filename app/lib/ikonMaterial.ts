@@ -55,5 +55,5 @@ export const IKON_MATERIAL = [
  */
 export const URL_FONT_IKON =
   'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0..1' +
-  `&icon_names=${[...IKON_MATERIAL].sort().join(',')}` +
+  `&icon_names=${IKON_MATERIAL.toSorted().join(',')}` +
   '&display=block';

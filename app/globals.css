@@ -191,15 +191,21 @@ html {
   }
 }
 
-/* FAQ accordion */
+/* FAQ accordion: animasi ke tinggi konten asli lewat interpolate-size.
+   Browser tanpa dukungan (Firefox/Safari saat ini) langsung buka-tutup tanpa
+   animasi. visibility ikut ditransisikan supaya jawaban yang tertutup tidak
+   terbaca screen reader dan tidak bisa difokus keyboard. */
 .faq-answer {
-  max-height: 0;
+  interpolate-size: allow-keywords;
+  block-size: 0;
   overflow: hidden;
-  transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+  visibility: hidden;
+  transition: block-size 0.3s ease-in-out, visibility 0.3s;
 }
 
 .faq-answer.open {
-  max-height: 500px;
+  block-size: auto;
+  visibility: visible;
 }
 
 /* Hide scrollbar but keep horizontal swipe */
