@@ -82,8 +82,7 @@ export async function POST(request: NextRequest) {
         lunas: lunas.length,
         hadir: hadir.length,
         terbaru: hadir
-          .slice()
-          .sort((x, y) => urutanCheckin(y.waktuCheckin).localeCompare(urutanCheckin(x.waktuCheckin)))
+          .toSorted((x, y) => urutanCheckin(y.waktuCheckin).localeCompare(urutanCheckin(x.waktuCheckin)))
           .slice(0, 8)
           .map((entry) => ({ nama: entry.nama, waktu: entry.waktuCheckin })),
       });

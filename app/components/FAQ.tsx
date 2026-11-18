@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 export default function FAQ() {
+  const idPrefix = useId();
   const faqs = [
     {
       question: 'Berapa rate card Coach Yoso sebagai pembicara?',
@@ -60,6 +61,9 @@ export default function FAQ() {
           {faqs.map((faq, index) => (
             <div key={index} className="border-b border-[#D4A843]/30">
               <button
+                type="button"
+                aria-expanded={openIndex === index}
+                aria-controls={`${idPrefix}-jawaban-${index}`}
                 onClick={() => setOpenIndex(openIndex === index ? null : index)}
                 className="w-full flex items-center justify-between py-5 text-left group"
               >
@@ -71,11 +75,10 @@ export default function FAQ() {
                 </span>
               </button>
               <div
-                className={`overflow-hidden transition-[max-height,padding] duration-300 ease-in-out ${
-                  openIndex === index ? 'max-h-96 pb-5' : 'max-h-0'
-                }`}
+                id={`${idPrefix}-jawaban-${index}`}
+                className={`faq-answer ${openIndex === index ? 'open' : ''}`}
               >
-                <p className="text-sm text-[#6B7280] leading-relaxed pr-8">
+                <p className="text-sm text-[#6B7280] leading-relaxed pr-8 pb-5">
                   {faq.answer}
                 </p>
               </div>
