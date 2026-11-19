@@ -30,7 +30,15 @@ export default function Transformation() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const testimonials = [
+  // instagramId opsional: hanya testimoni yang videonya berupa Reel yang mengisinya.
+  const testimonials: {
+    name: string;
+    role: string;
+    org: string;
+    thumbnail: string;
+    youtubeId: string;
+    instagramId?: string;
+  }[] = [
     {
       name: 'Alifa',
       role: 'Tim Creative GITS.ID Ai Agency Indonesia',
@@ -107,7 +115,10 @@ export default function Transformation() {
       role: 'Kepala Pengembang',
       org: 'Labschool Cibubur',
       thumbnail: '/thumbnails-transformation/10.webp',
-      youtubeId: 'VpRBG1k9-IA',
+      youtubeId: '',
+      // Versi Reel ini yang dipakai, bukan video YouTube lamanya. Modal memilih
+      // pemutar Instagram kalau instagramId terisi.
+      instagramId: 'DeDcUGtT76A',
     },
     {
       name: 'Gilang Gustiardi',
@@ -192,12 +203,14 @@ export default function Transformation() {
   // Halaman terakhir dijepit ke maxSlide supaya tidak ada slot kosong di ujung.
   const currentSlide = Math.min(currentPage * itemsPerView, maxSlide);
 
+  const punyaVideo = (t: (typeof testimonials)[number]) => Boolean(t.youtubeId || t.instagramId);
+
   // Video berikutnya/sebelumnya yang punya youtubeId, melingkar. Testimoni yang videonya
   // belum diunggah dilewati supaya tombol dan panah modal tidak membuka player kosong.
   const findVideo = (from: number, step: 1 | -1) => {
     for (let i = 1; i <= testimonials.length; i++) {
       const idx = (from + step * i + testimonials.length) % testimonials.length;
-      if (testimonials[idx].youtubeId) return idx;
+      if (punyaVideo(testimonials[idx])) return idx;
     }
     return null;
   };
@@ -356,7 +369,7 @@ export default function Transformation() {
                   key={index}
                   className={`${cardWidthClass} flex-shrink-0 group cursor-pointer`}
                   // Kartu tanpa youtubeId (video belum diunggah) tidak membuka modal, supaya tidak muncul player YouTube kosong
-                  onClick={() => person.youtubeId && setActiveVideo(index)}
+                  onClick={() => punyaVideo(person) && setActiveVideo(index)}
                 >
                   {/* Thumbnail - fixed aspect ratio for uniform grid alignment */}
                   <div className="relative rounded-2xl overflow-hidden aspect-[3/4] mb-4 shadow-lg">
@@ -428,7 +441,13 @@ export default function Transformation() {
               </svg>
             </button>
             <iframe
-              src={`https://www.youtube.com/embed/${testimonials[activeVideo].youtubeId}?autoplay=1&rel=0`}
+              // Embed Instagram tidak menerima autoplay, jadi penonton masih perlu satu
+              // ketukan lagi di dalam pemutarnya.
+              src={
+                testimonials[activeVideo].instagramId
+                  ? `https://www.instagram.com/reel/${testimonials[activeVideo].instagramId}/embed/`
+                  : `https://www.youtube.com/embed/${testimonials[activeVideo].youtubeId}?autoplay=1&rel=0`
+              }
               title={`Video testimoni ${testimonials[activeVideo].name}`}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
