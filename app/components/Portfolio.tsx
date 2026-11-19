@@ -1,7 +1,7 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import Counter from './Counter';
 import AnimateOnScroll from './AnimateOnScroll';
+import KartuStudiKasus, { type StudiKasus } from './KartuStudiKasus';
 import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
 
 export default function Portfolio() {
@@ -11,27 +11,30 @@ export default function Portfolio() {
     { end: 40, prefix: '', suffix: '%', label: 'Efisiensi Biaya', color: 'text-[#D4A843]' },
   ];
 
-  const caseStudies = [
+  const caseStudies: StudiKasus[] = [
     {
       logo: '/logos-portofolio/sma-lab-jkt.webp',
       result: 'Peningkatan Pendaftaran Siswa 200%',
       detail: 'Leads meningkat 250% dalam 6 bulan',
       resultColor: 'text-[#F5821F]',
-      bgColor: 'bg-white',
+      cuplikan: '/videos-portofolio/sma-lab.mp4',
+      reel: 'https://www.instagram.com/reel/DeDcUGtT76A/',
     },
     {
       logo: '/logos-portofolio/logopln-portofolio.webp',
       result: 'Training 1.000+ peserta',
       detail: 'Peningkatan kompetensi dan adopsi digital signifikan',
       resultColor: 'text-[#0A1E3F]',
-      bgColor: 'bg-white',
+      cuplikan: '/videos-portofolio/pln.mp4',
+      reel: 'https://www.instagram.com/reel/DMc0QVQywZz/',
     },
     {
       logo: '/logos-portofolio/rs-permata-gp.webp',
       result: '300% Peningkatan Pasien datang',
       detail: 'Leads meningkat 400% dalam 6 bulan',
       resultColor: 'text-[#F5821F]',
-      bgColor: 'bg-white',
+      cuplikan: '/videos-portofolio/rspermata.mp4',
+      reel: 'https://www.instagram.com/reel/DXIu-xJHyMN/',
     },
   ];
 
@@ -99,37 +102,7 @@ export default function Portfolio() {
                   delay={index * 120}
                   className="h-full"
                 >
-                  <div
-                    className={`${study.bgColor} rounded-2xl p-6 hover:shadow-lg transition duration-300 h-full flex flex-col`}
-                  >
-                    <div className="flex items-center justify-center mb-4 h-24">
-                      <Image
-                        src={study.logo}
-                        alt={study.result}
-                        // Ukuran slot terbesar (h-20, w-auto), bukan ukuran logo
-                        // rata-rata: srcset dibuat dari angka ini. Dengan 160 logo
-                        // RS Permata yang 4:1 tampil 310px dari file 384px, buram
-                        // di layar retina.
-                        width={320}
-                        height={80}
-                        className="h-20 w-auto object-contain"
-                      />
-                    </div>
-                    {/* Selalu memesan dua baris, supaya kotak abu-abu sejajar walau
-                        judulnya cuma satu baris. */}
-                    <p
-                      className={`text-center font-bold text-base ${study.resultColor} mb-2 leading-snug min-h-[2.75rem] flex items-center justify-center`}
-                    >
-                      {study.result}
-                    </p>
-                    {/* mt-auto menempelkan kotak ke bawah, supaya ketiganya sejajar walau
-                        ada judul tiga baris. */}
-                    <div className="bg-gray-50 rounded-lg p-2 mt-auto border border-gray-100">
-                      <p className="text-xs text-[#6B7280] text-center">
-                        {study.detail}
-                      </p>
-                    </div>
-                  </div>
+                  <KartuStudiKasus study={study} />
                 </AnimateOnScroll>
               ))}
             </div>

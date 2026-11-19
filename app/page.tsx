@@ -54,15 +54,17 @@ export default function Home() {
         <WhyChooseUs />
         <Services />
         <PartnerBadges />
-        <Portfolio />
-        <FounderProfile />
-        <Gallery />
+        {/* Urutan dari Transformation sampai Articles ditetapkan sengaja. Jangan
+            dirapikan balik ke urutan lama. */}
         <Transformation />
+        <MediaCoverage />
+        <FounderProfile />
+        <Portfolio />
+        <Articles />
+        <Gallery />
         <Testimonials />
         <CTAForm />
-        <MediaCoverage />
         <FAQ />
-        <Articles />
       </main>
       <Footer />
     </div>

@@ -51,8 +51,9 @@ const CSP_REPORT_ONLY = [
   `connect-src 'self' https://*.sanity.io wss://*.api.sanity.io https://*.midtrans.com ${GTM} ${GOOGLE_TAGS} ${META_PIXEL} https://*.a.run.app`,
   // Peta di Footer, /hubungi, dan /contact-us memuat maps.google.com, yang lalu
   // dialihkan ke www.google.com/maps, jadi keduanya disebut. YouTube untuk video
-  // testimoni di Transformation, yang baru dimuat setelah tombol play diklik.
-  `frame-src 'self' ${MIDTRANS} ${GTM} https://*.doubleclick.net https://www.facebook.com https://maps.google.com https://www.google.com https://www.youtube.com`,
+  // testimoni di Transformation, yang baru dimuat setelah tombol play diklik. Instagram
+  // juga untuk modal yang sama, karena sebagian testimoni hanya ada sebagai Reel.
+  `frame-src 'self' ${MIDTRANS} ${GTM} https://*.doubleclick.net https://www.facebook.com https://maps.google.com https://www.google.com https://www.youtube.com https://www.instagram.com`,
   `form-action 'self' ${MIDTRANS}`,
 ].join("; ");
 

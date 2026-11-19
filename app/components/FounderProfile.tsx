@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import Counter from './Counter';
 import AnimateOnScroll from './AnimateOnScroll';
+import { SOSMED_YOSO, IkonSosmed } from './SosmedYoso';
 
 export default function FounderProfile() {
   const credentials = [
@@ -67,12 +68,39 @@ export default function FounderProfile() {
               Telah berbicara & melatih di 200+ event bersama perusahaan dan institusi besar
             </p>
 
-            <Link
-              href="/profil-yoso-lukito"
-              className="inline-block bg-[#0A1E3F] text-white px-8 py-3.5 rounded-xl font-medium hover:bg-[#0A1E3F]/90 transition-colors text-sm"
-            >
-              Cek Profile Lengkap & Portofolio
-            </Link>
+            {/* Container query, bukan breakpoint layar: yang menentukan muat atau tidak
+                adalah lebar kolom ini, dan kolomnya justru lebih sempit di tablet daripada
+                di HP (di HP ia selebar layar). Tombol + sosmed butuh sekitar 450px, jadi
+                ambangnya 29rem. Di bawah itu keduanya ditumpuk dengan sengaja (tombol
+                penuh, sosmed di tengah), bukan dibiarkan flex-wrap jatuh ke kiri. */}
+            <div className="@container">
+              <div className="flex flex-col items-stretch gap-4 @[29rem]:flex-row @[29rem]:items-center">
+                <Link
+                  href="/profil-yoso-lukito"
+                  className="block text-center shrink-0 bg-[#0A1E3F] text-white px-6 py-3.5 rounded-xl font-medium hover:bg-[#0A1E3F]/90 transition-colors text-sm whitespace-nowrap"
+                >
+                  Cek Profile Lengkap & Portofolio
+                </Link>
+
+                <div className="flex items-center justify-center gap-2 shrink-0">
+                  <span className="text-xs font-semibold text-[#6B7280] uppercase tracking-wider whitespace-nowrap mr-1">
+                    Follow Us
+                  </span>
+                  {SOSMED_YOSO.map((akun) => (
+                    <a
+                      key={akun.nama}
+                      href={akun.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${akun.nama} Coach Yoso`}
+                      className="w-9 h-9 rounded-full bg-[#0A1E3F]/5 text-[#0A1E3F] hover:bg-[#F5821F] hover:text-white flex items-center justify-center transition-colors"
+                    >
+                      <IkonSosmed path={akun.path} className="w-5 h-5" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
           </AnimateOnScroll>
 
           {/* Right - Stats (vertical stack) */}
