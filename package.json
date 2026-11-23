@@ -2,7 +2,7 @@
   "name": "sdbi",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@11.20.0",
+  "packageManager": "pnpm@11.28.13",
   "engines": {
     "node": ">=24"
   },
@@ -23,22 +23,22 @@
   },
   "dependencies": {
     "@portabletext/react": "^8.0.1",
-    "@sanity/image-url": "^2.1.1",
+    "@sanity/image-url": "^2.2.0",
     "@sanity/ui": "4.4.12",
-    "@sanity/vision": "^6.23.0",
-    "@supabase/supabase-js": "^2.119.0",
+    "@sanity/vision": "^6.24.0",
+    "@supabase/supabase-js": "^2.119.2",
     "googleapis": "^190.0.0",
     "next": "16.4.6",
-    "next-sanity": "^13.4.0",
+    "next-sanity": "^13.5.1",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "resend": "^6.38.0",
-    "sanity": "^6.23.0",
+    "resend": "^6.39.0",
+    "sanity": "^6.24.0",
     "styled-components": "^6.6.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.0",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24",
     "@types/qrcode": "^1.5.6",
