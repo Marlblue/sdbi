@@ -17,6 +17,14 @@ export default function MediaCoverage() {
      Kalau ada media baru ditambahkan, ambil warnanya dengan cara yang sama. */
   const newsArticles = [
     {
+      source: 'wartaekonomi.co.id',
+      brandColor: '#CB0000',
+      title: 'Yoso Lukito Sekolah Digital Bisnis Indonesia (SDBI) Sukses Dongkrak Pendaftaran Siswa Baru Labschool Cibubur',
+      quote: '"Branding digital jangan dilakukan dengan sistem pemadam kebakaran." Strategi digital marketing SDBI mendongkrak pendaftaran siswa baru Labschool Cibubur hingga 130% pada tahun ajaran 2023/2024.',
+      image: '/images-mediacoverage/serba-serbi_183848_big.webp',
+      link: 'https://wartaekonomi.co.id/read553733/yoso-lukito-sekolah-digital-bisnis-indonesia-sdbi-sukses-dongkrak-pendaftaran-siswa-baru-labschool-cibubur',
+    },
+    {
       source: 'tvonenews.com',
       brandColor: '#CB0000',
       title: 'Bank Indonesia Kolaborasi dengan BKKBN Beri Edukasi Keuangan Inklusif ke Masyarakat',
@@ -90,7 +98,9 @@ export default function MediaCoverage() {
             kartunya terbaca sebagai kutipan dari media itu, bukan sebagai kartu
             SDBI sendiri. Yang lama memakai gradasi karangan; ini warna yang
             benar-benar dipakai situsnya. */}
-        <div className="flex md:grid md:grid-cols-3 gap-6 md:gap-8 overflow-x-auto overflow-y-hidden md:overflow-visible snap-x snap-mandatory md:snap-none scroll-smooth -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        {/* Empat kolom di desktop, dua di tablet: dengan empat berita, tiga
+            kolom menyisakan satu kartu sendirian di baris kedua. */}
+        <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 overflow-x-auto overflow-y-hidden md:overflow-visible snap-x snap-mandatory md:snap-none scroll-smooth -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {newsArticles.map((article, index) => (
             <AnimateOnScroll key={index} delay={index * 120} className="shrink-0 w-[80%] sm:w-[45%] snap-center md:shrink md:w-auto">
               <Link
@@ -132,7 +142,7 @@ export default function MediaCoverage() {
                       src={article.image}
                       alt={article.title}
                       fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
+                      sizes="(max-width: 768px) 80vw, (max-width: 1024px) 50vw, 25vw"
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                   </div>
