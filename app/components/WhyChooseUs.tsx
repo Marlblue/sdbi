@@ -47,8 +47,8 @@ export default function WhyChooseUs() {
         {/* Description */}
         <AnimateOnScroll delay={100}>
           <p className="text-center text-[#6B7280] text-sm md:text-base max-w-6xl mx-auto mb-12">
-            Sekolah Digital Bisnis Indonesia (SDBI) adalah Digital Marketing Agency yang membantu perusahaan meningkatkan leads, penjualan, <br className="hidden lg:block" />
-            dan pertumbuhan bisnis melalui layanan Digital Marketing, Corporate Training, dan Business Consulting.
+            Sekolah Digital Bisnis Indonesia (SDBI) adalah mitra strategis untuk transformasi digital, pertumbuhan bisnis, <br className="hidden lg:block" />
+            dan pengembangan ekosistem brand melalui layanan Digital Marketing, Corporate Training, dan Business Consulting.
           </p>
         </AnimateOnScroll>
 
