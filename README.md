@@ -262,18 +262,26 @@ Kosong berarti fitur ini mati dan yang tersisa jalur lama (WhatsApp, email, log)
 
 ## Backup Supabase
 
-Plan Free Supabase tidak punya backup. `.github/workflows/supabase-backup.yml` menyalin
-tabel `orders`, `failed_grants`, `afiliasi_klik`, dan `cron_detak` ke JSON setiap hari
-jam 03.00 WIB, lalu menyimpannya sebagai artifact selama 90 hari. Kalau gagal, grup
-Telegram dikabari. Isinya data pribadi pembeli, jadi jangan diunduh ke tempat umum.
+Plan Free Supabase tidak punya backup. Workflow `Backup Supabase SDBI` di repo
+**Marlblue/automation** (private) menjalankan `scripts/backup-supabase.mjs` dari repo ini
+setiap hari jam 03.00 WIB. Skrip itu menyalin tabel `orders`, `failed_grants`,
+`afiliasi_klik`, dan `cron_detak` ke JSON, lalu workflow menyimpannya sebagai artifact
+selama 90 hari. Kalau gagal, grup Telegram dikabari.
 
-Yang dicadangkan cuma data. Skemanya ada di `supabase/schema.sql`. Secret yang dipakai:
-`SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY`.
+Backup-nya sengaja tidak disimpan di repo ini. Isinya data pribadi pembeli (nama, email,
+nomor HP), dan repo ini publik: artifact repo publik bisa diunduh siapa pun yang login
+GitHub. Sampai 30 November 2026 workflow-nya masih di sini, dan 49 backup sempat terbuka
+sebelum dihapus. Jangan kembalikan backup apa pun yang memuat data pembeli ke repo ini.
+
+Yang dicadangkan cuma data. Skemanya ada di `supabase/schema.sql`. Secret yang dipakai
+(di repo automation): `SDBI_SUPABASE_URL` dan `SDBI_SUPABASE_SERVICE_ROLE_KEY`, nilainya
+sama dengan `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di sini. Mengganti service role
+key berarti memperbarui keduanya.
 
 Memulihkan:
 
-1. Actions > Supabase backup > run terakhir sebelum kejadian > unduh artifact-nya.
-   `ringkasan.json` menyebut jumlah baris per tabel.
+1. Repo automation > Actions > Backup Supabase SDBI > run terakhir sebelum kejadian >
+   unduh artifact-nya. `ringkasan.json` menyebut jumlah baris per tabel.
 2. Kalau tabelnya ikut hilang, jalankan `supabase/schema.sql` di SQL Editor dulu.
 3. Per tabel, di SQL Editor (tempel isi berkas JSON-nya di antara kedua `$json$`):
 
