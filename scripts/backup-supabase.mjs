@@ -5,8 +5,13 @@
  *
  * Ada karena plan Free Supabase tidak punya backup sama sekali: baris `orders`
  * yang terhapus atau tertimpa tidak bisa dikembalikan dari dashboard. Dijalankan
- * harian oleh .github/workflows/supabase-backup.yml, dan bisa juga dari laptop
- * (membaca .env.local kalau env-nya tidak di-set).
+ * harian oleh workflow `Backup Supabase SDBI` di repo Marlblue/automation (private,
+ * karena hasilnya data pribadi pembeli dan repo ini publik), dan bisa juga dari
+ * laptop (membaca .env.local kalau env-nya tidak di-set).
+ *
+ * Workflow itu mengambil HANYA berkas ini dari main (sparse checkout, tanpa install).
+ * Jadi berkas ini tidak boleh dipindah atau diganti nama, dan tidak boleh mengimpor
+ * berkas lain di repo atau paket npm: backup-nya akan gagal di sana, bukan di CI sini.
  *
  * Hanya membaca. Lewat PostgREST, bukan pg_dump: cukup dengan URL dan service
  * role key yang memang sudah dipakai aplikasinya, tanpa password database.
