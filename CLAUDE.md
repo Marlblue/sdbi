@@ -56,6 +56,15 @@ sebagian besar rute di-prerender saat build, dan kesalahan query baru muncul di 
 
 ## Jebakan
 
+- **Repo ini publik (sejak Juli 2026).** Semua yang di-commit terbaca siapa pun, termasuk
+  setelah dihapus, begitu juga log Actions dan artifact (artifact repo publik bisa diunduh
+  siapa pun yang login GitHub). Data pembeli (nama, email, nomor HP), isi form, alamat
+  email pribadi, dan nilai rahasia tidak boleh masuk ke berkas, tes, komentar, log, maupun
+  artifact. Ini pernah kejadian: backup Supabase berisi data pembeli tersimpan sebagai
+  artifact di sini, 49 di antaranya sempat terbuka sampai 30 November 2026. Backup itu
+  sekarang dijalankan dari repo `Marlblue/automation` yang private (lihat README, bagian
+  Backup Supabase); jangan kembalikan ke sini. Secret GitHub tetap rahasia, dan pull
+  request dari fork tidak mendapat secret.
 - **Menambah gambar ke `public/` wajib diikuti `pnpm images:variants`** dan hasilnya
   di-commit. Lupa = gambar dikirim ukuran penuh, tanpa error apa pun.
 - **Logika yang memutuskan uang diterima atau tidak** ada di
