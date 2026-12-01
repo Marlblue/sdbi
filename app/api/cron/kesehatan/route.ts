@@ -7,7 +7,7 @@ import { getClientIp, isRateLimited } from '../../../lib/rateLimit';
 export const dynamic = 'force-dynamic';
 
 /**
- * Apakah cron cPanel masih jalan. Dipanggil workflow .github/workflows/uptime.yml
+ * Apakah cron cPanel masih jalan. Dipanggil workflow .github/workflows/cek-cron.yml
  * dua kali sehari; workflow itulah yang mengabari grup tim, karena yang sedang
  * diperiksa bisa saja keadaan di mana app ini sendiri tidak sehat.
  *

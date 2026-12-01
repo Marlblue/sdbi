@@ -87,7 +87,7 @@ Ada tiga alur yang berdiri sendiri-sendiri.
     sebagai hadiah bootcamp.
 
   Keduanya mencatat detak ke tabel `cron_detak` setiap kali selesai jalan.
-  `/api/cron/kesehatan` membaca catatan itu, dan workflow `uptime.yml` mengabari
+  `/api/cron/kesehatan` membaca catatan itu, dan workflow `cek-cron.yml` mengabari
   grup tim kalau salah satunya diam terlalu lama (cron cPanel yang berhenti
   dipanggil tidak meninggalkan jejak lain).
 - Webhook Midtrans membalas 503 untuk kegagalan sementara sebelum keputusannya
@@ -234,8 +234,8 @@ atau Supabase. Alamat email yang terbawa pesan galat SDK disamarkan otomatis.
 | Cron expire-pending / revoke-expired gagal | `app/api/cron/*` | sekali per jam per cron |
 | Lead chat, pendaftaran bootcamp, atau permintaan konsultasi tidak tersimpan di mana pun | `app/api/chat-lead`, `app/api/bootcamp-registration`, `app/api/konsultasi` | sekali per jam per form |
 | Deploy berhasil, gagal, atau dibatalkan | `.github/workflows/deploy.yml` | tiap deploy |
-| Situs tidak membalas HTTP 200 | `.github/workflows/uptime.yml` | dicek tiap jam |
-| Cron cPanel berhenti jalan (dari tabel `cron_detak`) | `.github/workflows/uptime.yml` | dicek 08.10 dan 16.10 WIB |
+| Situs tidak membalas HTTP 200 atau berubah jadi halaman parkir, link atau gambar rusak, domain hampir habis | `Marlblue/website-ops`, `.github/workflows/` | situs tiap 15 menit, sisanya Senin |
+| Cron cPanel berhenti jalan (dari tabel `cron_detak`) | `.github/workflows/cek-cron.yml` | dicek 08.10 dan 16.10 WIB |
 
 Memasangnya:
 
@@ -254,8 +254,10 @@ Memasangnya:
    ganti di tiga tempat: panel cPanel, script cron di home directory, dan secret
    GitHub. Yang terlewat akan dikabarkan sebagai cron bermasalah.
 
-Pemeriksaan situs tiap jam memakai kuota menit GitHub Actions repo privat (sekitar
-720 menit sebulan). Kalau kuotanya mepet, longgarkan jadwal di `uptime.yml`.
+Cek situs, link, dan domain dulu jalan di repo ini dan dipindah ke website-ops pada
+1 Desember 2026, supaya semua situs klien dipantau dari satu tempat. Pemantau utama situs
+mati adalah UptimeRobot (tiap 5 menit, kabar lewat email); workflow GitHub yang mengabari
+grup. Yang tetap di sini cuma `cek-cron.yml`, karena butuh secret `CRON_SECRET`.
 
 `next dev` sengaja tidak mengirim apa pun, walaupun nilainya terisi di `.env.local`.
 Kosong berarti fitur ini mati dan yang tersisa jalur lama (WhatsApp, email, log).
