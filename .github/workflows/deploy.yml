@@ -1,4 +1,4 @@
-name: Deploy to cPanel
+name: Deploy ke DomaiNesia
 
 # Restores the push-to-deploy loop that came free with Vercel. Building here
 # rather than on a laptop also fixes a real problem: the shared host runs
