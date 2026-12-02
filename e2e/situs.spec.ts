@@ -24,6 +24,14 @@ test("blog: cari, lalu buka artikelnya", async ({ page }) => {
 async function isiPembeli(page: Page) {
   await page.goto(`/e-course/${KELAS}`);
   await page.waitForLoadState("networkidle");
+  // Form pembeli hanya ada kalau build memakai NEXT_PUBLIC_CHECKOUT_ENABLED=true; tanpa itu
+  // "Beli Sekarang" jadi tautan WhatsApp. CI dan production menyalakannya lewat variabel
+  // GitHub, .env.local di laptop biasanya tidak, jadi di laptop tes ini dilewati. Di CI
+  // tidak pernah dilewati: form yang hilang di sana berarti checkout production ikut hilang.
+  test.skip(
+    !process.env.CI && (await page.locator(`#name-${KELAS}`).count()) === 0,
+    "Checkout mati di build ini (NEXT_PUBLIC_CHECKOUT_ENABLED bukan true).",
+  );
   await page.locator(`#name-${KELAS}`).filter({ visible: true }).fill("Tes Otomatis");
   await page.locator(`#email-${KELAS}`).filter({ visible: true }).fill("tes.otomatis@gmail.com");
   await page.locator(`#phone-${KELAS}`).filter({ visible: true }).fill("081234567890");
