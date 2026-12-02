@@ -6,6 +6,9 @@ ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
 
+minimumReleaseAgeExclude:
+  - tar@8.0.5
+
 # Paket transitif yang versinya dipaksa naik ke versi yang sudah ditambal, karena paket
 # induknya belum ikut naik. Rentang `^` (lantai, bukan versi mati) supaya perbaikan
 # berikutnya tetap masuk. Masing-masing cukup dihapus begitu induknya menarik versi aman
@@ -43,3 +46,8 @@ overrides:
   # ESLint (dev saja) sengaja tidak disentuh: ESLint 9 butuh API v3 dan tidak ada v3 yang
   # ditambal, jadi advisory itu tetap muncul di `pnpm audit` penuh.
   minimatch@10: ^11.0.1
+  # CLI Sanity (backup, deploy, init, impor media): advisory tar <8.0.0, terakhir <8.0.2.
+  # CLI cuma memakai `c` dan `x`, keduanya tetap ada di 8. Node >=22, kita 24.
+  tar@7: ^8.0.5
+  # GHSA-37g9-w4hg-h9qr, ditambal di 8.23.0.
+  ws@8: ^8.23.1
