@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Assembled deploy bundle: hundreds of MB of built output and
     // node_modules. Linting it exhausts V8's heap.
     "deploy/**",
+    // Alat lokal yang di-ignore git; bukan bagian situs, jadi temuannya tidak relevan di sini.
+    ".web-uplift/**",
   ]),
 ]);
 

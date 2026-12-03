@@ -1,5 +1,5 @@
-# Update dependensi otomatis. File ini sama persis di nawwaf_friends, kalih-signature,
-# dan sdbi; ubah ketiganya bersamaan.
+# Update dependensi otomatis. File ini sama persis di sdbi, kalih-signature,
+# nawwaf_friends, dan arasi; ubah keempatnya bersamaan.
 #
 # Dikelompokkan supaya yang datang paling banyak beberapa PR seminggu, bukan satu PR
 # per paket. Setiap PR melewati CI (lint, typecheck, test, audit, build) dulu, dan
