@@ -6,6 +6,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Tidak ada langkah yang menulis ke repo lewat GITHUB_TOKEN, dan repo ini publik:
+# token dibatasi baca saja supaya action pihak ketiga tidak mewarisi izin tulis.
+permissions:
+  contents: read
+
 jobs:
   check:
     # ubuntu-latest dengan sengaja (deploy.yml dipaku 24.04): image baru datang duluan di sini,
