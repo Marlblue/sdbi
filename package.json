@@ -28,7 +28,7 @@
     "@sanity/vision": "^6.25.0",
     "@supabase/supabase-js": "^2.119.2",
     "googleapis": "^190.0.0",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "next-sanity": "^13.5.1",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
@@ -45,7 +45,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.0",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^6"
