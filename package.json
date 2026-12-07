@@ -26,7 +26,7 @@
     "@sanity/image-url": "^2.2.0",
     "@sanity/ui": "4.4.14",
     "@sanity/vision": "^6.27.0",
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.120.0",
     "googleapis": "^190.0.0",
     "next": "16.5.0",
     "next-sanity": "^13.5.2",
@@ -38,7 +38,7 @@
     "styled-components": "^6.7.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24",
     "@types/qrcode": "^1.5.6",
