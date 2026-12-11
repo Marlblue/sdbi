@@ -132,7 +132,9 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # Pengganti secret scanning GitHub, yang untuk repo private butuh paket berbayar.
+  # Lapisan kedua di samping secret scanning GitHub, yang sudah aktif di repo publik ini.
+  # Secret scanning hanya mengenali pola kunci dari penyedia yang bermitra dengan GitHub;
+  # gitleaks juga menangkap kunci generik, dan sebagai job wajib ia menahan PR-nya.
   # Memindai seluruh riwayat, bukan hanya commit PR ini: kunci yang pernah ter-commit
   # tetap bisa dibaca dari riwayat walau sudah dihapus di commit berikutnya.
   # Kalau yang ditemukan ternyata bukan kunci, daftarkan sidik jarinya di
