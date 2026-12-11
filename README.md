@@ -43,7 +43,7 @@ Untuk sekadar menjalankan halaman statis, cukup isi `NEXT_PUBLIC_SANITY_*` dan
 | `pnpm dev` | Server pengembangan |
 | `pnpm test` | Uji logika pembayaran, tiket, sertifikat, tanggal (Node test runner) |
 | `pnpm lint` | ESLint |
-| `pnpm typecheck` | `tsc --noEmit`. Bersama `test` dan `lint`, wajib lulus sebelum PR |
+| `pnpm typecheck` | `next typegen` (tipe route) lalu `tsc --noEmit`. Bersama `test` dan `lint`, wajib lulus sebelum PR |
 | `pnpm images:webp` | Ubah PNG/JPG di `public/` jadi WebP dan perbarui rujukannya di kode. Lihat bagian Gambar |
 | `pnpm images:variants` | **Wajib** setelah menambah/mengganti gambar di `public/`. Lihat bagian Gambar |
 | `pnpm deploy:build` | Rakit bundel cPanel jadi `deploy.zip` (untuk unggah manual) |
