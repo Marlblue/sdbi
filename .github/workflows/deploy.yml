@@ -255,7 +255,8 @@ jobs:
         #
         # `cp -al` menyalin app root sebagai hard link (instan, nyaris tanpa ruang disk), jadi
         # yang hanya ada di server ikut terbawa dan rsync tetap hanya mengirim yang berubah:
-        #   .env          - GOOGLE_SERVICE_ACCOUNT_KEY dan kawan-kawan, tidak pernah di repo
+        #   .env          - kalau ada (per Desember 2026 tidak ada: env diisi lewat Setup
+        #                   Node.js App di cPanel, yang menyimpannya di luar app root)
         #   tmp/          - direktori restart Passenger
         #   .next/static  - chunk build lama (lihat filter P di bawah)
         # rsync menulis berkas yang berubah ke berkas baru lalu mengganti namanya, jadi salinan
@@ -311,8 +312,9 @@ jobs:
             ./deploy/ \
             "$HOST:${APP_ROOT}.incoming/"
           # Upload yang tidak lengkap berhenti di sini; versi lama masih utuh dan tetap melayani.
-          # .env ikut diperiksa kalau versi yang jalan memilikinya: app tanpa .env tetap naik dan
-          # lolos cek beranda, tapi pembayaran dan Drive-nya mati.
+          # .env hanya diperiksa kalau versi yang jalan memilikinya. Per Desember 2026 env diisi
+          # lewat cPanel dan berkas ini tidak ada, tapi kalau suatu saat dipakai lagi, app tanpa
+          # .env tetap naik dan lolos cek beranda sementara pembayaran dan Drive-nya mati.
           $SSH "$HOST" "test -f '${APP_ROOT}.incoming/server.js' && test -d '${APP_ROOT}.incoming/.next/static' && { [ ! -f '${APP_ROOT}/.env' ] || test -f '${APP_ROOT}.incoming/.env'; }"
 
       - name: Salin file statis ke docroot

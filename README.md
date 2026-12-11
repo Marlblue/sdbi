@@ -222,7 +222,7 @@ bekerja, bukan rusak. Periksa dulu apakah servernya memang pindah.
 ### Versi lama dan rollback
 
 Versi baru dirakit di `~/sekolahdigitalbisnis.incoming` (salinan hard link dari app root,
-jadi `.env` dan chunk lama ikut), lalu ditukar dengan `~/sekolahdigitalbisnis` lewat dua
+jadi `tmp/` dan chunk lama ikut), lalu ditukar dengan `~/sekolahdigitalbisnis` lewat dua
 `mv`. Versi yang digantikan disimpan sebagai `~/sekolahdigitalbisnis.previous` sampai deploy
 berikutnya.
 
@@ -243,9 +243,8 @@ rm -rf sekolahdigitalbisnis/.next/cache
 touch sekolahdigitalbisnis/tmp/restart.txt
 ```
 
-Mengubah `.env` di server: edit di `~/sekolahdigitalbisnis/.env` seperti biasa. Kalau
-`.env` diubah sesudah deploy terakhir lalu terjadi rollback, periksa isinya: tergantung
-cara editornya menyimpan, `.previous` bisa masih memegang nilai lama.
+Env var produksi diisi di cPanel > Setup Node.js App, bukan di berkas `.env` di app root,
+jadi tidak ikut tertukar saat rollback. Rollback mengembalikan kode, bukan konfigurasi.
 
 ## Grup tim (bot Telegram)
 
