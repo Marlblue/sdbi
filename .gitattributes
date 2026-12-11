@@ -1,0 +1,14 @@
+# Semua berkas teks disimpan dan di-checkout dengan LF, termasuk di Windows, sama seperti
+# arasi dan kalih-signature. Tanpa ini core.autocrlf=true membuat working copy CRLF, jadi
+# skrip yang dibaca apa adanya (tes, .gs, workflow) bisa berbeda dari yang dilihat CI.
+* text=auto eol=lf
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.mp4 binary
+*.woff2 binary
+*.pdf binary
