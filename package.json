@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "images:webp": "node scripts/convert-to-webp.mjs",
     "images:variants": "node scripts/generate-image-variants.mjs",
     "deploy:build": "node scripts/build-deploy.mjs",
