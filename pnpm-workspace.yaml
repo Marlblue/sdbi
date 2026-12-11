@@ -52,3 +52,9 @@ overrides:
   tar@7: ^8.0.5
   # GHSA-37g9-w4hg-h9qr, ditambal di 8.23.0.
   ws@8: ^8.23.1
+  # CLI Sanity (@sanity/cli-build > node-html-parser > css-select@5), tiga advisory Desember
+  # 2026 (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff), ditambal baru di
+  # 8.1.0. Versi terbaru node-html-parser dan cli-build masih menarik css-select@5 yang
+  # meminta ^6. css-what 8 ESM-only sedangkan css-select 5 CommonJS; Node 24 memuatnya lewat
+  # require(esm), dan export yang dipakai css-select sama. Hapus begitu css-select@5 hilang.
+  css-what@6: ^8.1.0
