@@ -169,8 +169,8 @@ lewat skrip ini. Kedua, file aslinya tidak dihapus, jadi hapus sendiri sebelum c
 ## Deploy
 
 Push ke `main` menjalankan [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
-`pnpm test` -> `pnpm lint` -> cek konfigurasi build -> build -> rsync ke app root cPanel ->
-restart Passenger. Test dan lint adalah gerbang: kalau gagal, deploy berhenti sebelum
+`pnpm test` -> `pnpm lint` -> cek konfigurasi build -> build -> rsync ke folder `.incoming` ->
+tukar dengan app root -> restart Passenger -> cek situs (rollback otomatis kalau gagal). Test dan lint adalah gerbang: kalau gagal, deploy berhenti sebelum
 menyentuh server.
 
 Build dilakukan di CI, bukan di laptop. Shared host berjalan di Linux, jadi bundel yang
@@ -218,6 +218,34 @@ RSA      SHA256:Z8ZKxo1wPzdrmTA6MjTKtR1ya5oHNbxPuVjh+lDr9pM
 
 Deploy yang tiba-tiba gagal dengan `Host key verification failed` berarti alarm ini
 bekerja, bukan rusak. Periksa dulu apakah servernya memang pindah.
+
+### Versi lama dan rollback
+
+Versi baru dirakit di `~/sekolahdigitalbisnis.incoming` (salinan hard link dari app root,
+jadi `.env` dan chunk lama ikut), lalu ditukar dengan `~/sekolahdigitalbisnis` lewat dua
+`mv`. Versi yang digantikan disimpan sebagai `~/sekolahdigitalbisnis.previous` sampai deploy
+berikutnya.
+
+Kalau langkah sesudah penukaran gagal (biasanya "Verify the live site"), langkah
+"Kembalikan versi sebelumnya" menukarnya balik dan me-restart app. Build yang gagal
+disimpan sebagai `~/sekolahdigitalbisnis.gagal` untuk diperiksa, dan kabar Telegram
+menyebut apakah rollback-nya berhasil. Deploy-nya tetap merah.
+
+Rollback manual, misalnya bug yang baru ketahuan setelah deploy hijau (lewat Terminal
+cPanel):
+
+```bash
+cd ~
+rm -rf sekolahdigitalbisnis.gagal
+mv sekolahdigitalbisnis sekolahdigitalbisnis.gagal
+mv sekolahdigitalbisnis.previous sekolahdigitalbisnis
+rm -rf sekolahdigitalbisnis/.next/cache
+touch sekolahdigitalbisnis/tmp/restart.txt
+```
+
+Mengubah `.env` di server: edit di `~/sekolahdigitalbisnis/.env` seperti biasa. Kalau
+`.env` diubah sesudah deploy terakhir lalu terjadi rollback, periksa isinya: tergantung
+cara editornya menyimpan, `.previous` bisa masih memegang nilai lama.
 
 ## Grup tim (bot Telegram)
 

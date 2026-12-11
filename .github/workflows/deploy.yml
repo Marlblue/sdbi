@@ -10,7 +10,8 @@ on:
   workflow_dispatch:
 
 # Never let two deploys rsync into the same directory at once, and never
-# cancel one midway: a half-synced app root is a broken site.
+# cancel one midway: a deploy cancelled between the two `mv` in "Tukar versi
+# dan restart" leaves no app root at all.
 concurrency:
   group: deploy-cpanel
   cancel-in-progress: false
@@ -26,8 +27,9 @@ permissions:
 jobs:
   deploy:
     # Dipaku, bukan ubuntu-latest. Mulai 19 Oktober 2026 label itu menunjuk
-    # Ubuntu 26, dan job ini yang rsync ke app root produksi. Gagal di tengah,
-    # sesudah "Upload bundle", berarti situs setengah jadi.
+    # Ubuntu 26, dan job ini yang rsync ke server produksi. Gagal di tengah
+    # memang sudah tidak merusak situs (versi baru dirakit di folder terpisah),
+    # tapi deploy yang macet tetap menahan semua perbaikan berikutnya.
     #
     # Alasannya lebih kuat di sini daripada di repo lain yang memakai action
     # SSH berbayang klien sendiri: job ini memanggil ssh-keyscan, ssh, dan
@@ -246,11 +248,25 @@ jobs:
           fi
 
       - name: Upload bundle
-        # --delete keeps the app root an exact mirror, so files removed from a
-        # build do not linger. The excludes are the things that live only on
-        # the server and must survive a deploy:
-        #   .env  - GOOGLE_SERVICE_ACCOUNT_KEY, never in the repo
-        #   tmp/  - Passenger's restart directory
+        # Versi baru dirakit di ${APP_ROOT}.incoming, bukan langsung di app root yang sedang
+        # melayani. Dulu rsync menimpa app root yang hidup: selama upload app-nya campuran dua
+        # build, dan kalau situsnya tidak naik tidak ada versi lama untuk dikembalikan. Untuk
+        # situs yang menerima pembayaran, itu jendela yang tidak perlu ada.
+        #
+        # `cp -al` menyalin app root sebagai hard link (instan, nyaris tanpa ruang disk), jadi
+        # yang hanya ada di server ikut terbawa dan rsync tetap hanya mengirim yang berubah:
+        #   .env          - GOOGLE_SERVICE_ACCOUNT_KEY dan kawan-kawan, tidak pernah di repo
+        #   tmp/          - direktori restart Passenger
+        #   .next/static  - chunk build lama (lihat filter P di bawah)
+        # rsync menulis berkas yang berubah ke berkas baru lalu mengganti namanya, jadi salinan
+        # di versi lama tidak ikut berubah.
+        #
+        # .next/server/app disalin sungguhan, bukan hard link: Next menulis hasil ISR ke sana
+        # dengan menimpa isi berkas di tempat. Lewat hard link, halaman yang dirender proses
+        # baru akan ikut mengubah isi versi lama yang disimpan untuk rollback.
+        # .next/cache dibuang: dulu cache halaman bertahan melewati deploy, sehingga / dan
+        # /layanan tetap menyajikan HTML build sebelumnya (x-nextjs-cache: HIT). Next
+        # membangunnya lagi saat diminta.
         #
         # `P` (protect) pada .next/static adalah satu-satunya jalan keluar dari
         # halaman rusak yang sempat dilihat pengunjung setelah deploy. nginx
@@ -272,13 +288,32 @@ jobs:
           SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
           SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
         run: |
+          SSH="ssh -p ${SSH_PORT} -o StrictHostKeyChecking=yes"
+          HOST="${SSH_USER}@${SSH_HOST}"
+          $SSH "$HOST" "APP_ROOT='${APP_ROOT}' bash -s" <<'EOS'
+          set -e
+          rm -rf "$APP_ROOT.incoming" "$APP_ROOT.gagal"
+          if [ -d "$APP_ROOT" ]; then
+            cp -al "$APP_ROOT" "$APP_ROOT.incoming"
+            rm -rf "$APP_ROOT.incoming/.next/server/app" "$APP_ROOT.incoming/.next/cache"
+            if [ -d "$APP_ROOT/.next/server/app" ]; then
+              cp -a "$APP_ROOT/.next/server/app" "$APP_ROOT.incoming/.next/server/app"
+            fi
+          else
+            mkdir -p "$APP_ROOT.incoming"
+          fi
+          EOS
           rsync -az --delete \
             --filter='P .next/static/**' \
             --exclude='.env' \
             --exclude='tmp/' \
-            -e "ssh -p ${SSH_PORT} -o StrictHostKeyChecking=yes" \
+            -e "$SSH" \
             ./deploy/ \
-            "${SSH_USER}@${SSH_HOST}:${APP_ROOT}/"
+            "$HOST:${APP_ROOT}.incoming/"
+          # Upload yang tidak lengkap berhenti di sini; versi lama masih utuh dan tetap melayani.
+          # .env ikut diperiksa kalau versi yang jalan memilikinya: app tanpa .env tetap naik dan
+          # lolos cek beranda, tapi pembayaran dan Drive-nya mati.
+          $SSH "$HOST" "test -f '${APP_ROOT}.incoming/server.js' && test -d '${APP_ROOT}.incoming/.next/static' && { [ ! -f '${APP_ROOT}/.env' ] || test -f '${APP_ROOT}.incoming/.env'; }"
 
       - name: Salin file statis ke docroot
         # LiteSpeed menyajikan berkas yang ada di docroot domain sendiri dan hanya meneruskan
@@ -321,33 +356,20 @@ jobs:
           rsync -az -e "$SSH" /tmp/static.htaccess "$HOST:$DOCROOT/_img/.htaccess"
           $SSH "$HOST" "find '$DOCROOT/_next/static' -type f -mtime +30 -delete; find '$DOCROOT/_next/static' -type d -empty -delete"
 
-      - name: Clear the server-side route cache
-        # rsync replaces .next, but Next keeps its own cache of rendered pages
-        # and that survived a deploy: after the navbar change shipped, / and
-        # /layanan kept serving the previous build's HTML (x-nextjs-cache: HIT)
-        # while every other route updated. Adding any query string returned the
-        # new markup, which is what proved it was the cache and not the upload.
-        #
-        # Runs before the restart so the app comes back with nothing stale to
-        # serve. Safe to delete outright: Next rebuilds it on first request.
+      # Jendela tanpa app root tinggal di antara dua `mv`. Proses yang sedang jalan tidak
+      # terganggu sampai Passenger me-restart-nya karena tmp/restart.txt disentuh. Versi lama
+      # disimpan sebagai ${APP_ROOT}.previous sampai deploy berikutnya, sebagai jalan kembali.
+      # Cache halaman sudah dibuang di langkah Upload bundle, jadi app baru tidak membawa
+      # HTML basi.
+      - name: Tukar versi dan restart
+        id: tukar
         env:
           SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
           SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
           SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
         run: |
-          ssh -p "${SSH_PORT}" \
-            "${SSH_USER}@${SSH_HOST}" \
-            "rm -rf ${APP_ROOT}/.next/cache"
-
-      - name: Restart app
-        env:
-          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
-          SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
-          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
-        run: |
-          ssh -p "${SSH_PORT}" \
-            "${SSH_USER}@${SSH_HOST}" \
-            "mkdir -p ${APP_ROOT}/tmp && touch ${APP_ROOT}/tmp/restart.txt"
+          ssh -p "${SSH_PORT}" -o StrictHostKeyChecking=yes "${SSH_USER}@${SSH_HOST}" \
+            "set -e; rm -rf '${APP_ROOT}.previous'; if [ -d '${APP_ROOT}' ]; then mv '${APP_ROOT}' '${APP_ROOT}.previous'; fi; mv '${APP_ROOT}.incoming' '${APP_ROOT}'; mkdir -p '${APP_ROOT}/tmp'; touch '${APP_ROOT}/tmp/restart.txt'"
 
       - name: Tulis ulang halaman prerender
         # Hasil render ulang ISR untuk halaman App Router ditulis Next ke
@@ -420,6 +442,33 @@ jobs:
           done
           exit "$failed"
 
+      # Hanya kalau versi baru sudah ditukar lalu ada langkah yang gagal sesudahnya. Build yang
+      # gagal disimpan sebagai ${APP_ROOT}.gagal untuk diperiksa (log-nya ikut), dan dibuang
+      # deploy berikutnya. Job-nya tetap merah: rollback memulihkan situs, bukan membenarkan
+      # build-nya. File statis di docroot tidak perlu dikembalikan: tidak pernah dihapus, jadi
+      # chunk milik versi lama masih ada di sana.
+      - name: Kembalikan versi sebelumnya
+        id: rollback
+        if: failure() && steps.tukar.outcome == 'success'
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
+          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
+        run: |
+          ssh -p "${SSH_PORT}" -o StrictHostKeyChecking=yes "${SSH_USER}@${SSH_HOST}" \
+            "set -e; test -d '${APP_ROOT}.previous'; rm -rf '${APP_ROOT}.gagal'; mv '${APP_ROOT}' '${APP_ROOT}.gagal'; mv '${APP_ROOT}.previous' '${APP_ROOT}'; rm -rf '${APP_ROOT}/.next/cache'; mkdir -p '${APP_ROOT}/tmp'; touch '${APP_ROOT}/tmp/restart.txt'"
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://sekolahdigitalbisnis.com/" || true)
+            if [ "$code" = "200" ]; then
+              echo "OK: versi sebelumnya melayani lagi (percobaan ${i})."
+              exit 0
+            fi
+            echo "/ -> ${code}, ulangi (${i}/12)"
+            sleep 10
+          done
+          echo "::error::Versi sebelumnya juga tidak membalas 200. Masalahnya kemungkinan di server, bukan di build."
+          exit 1
+
       # Kabar hasil deploy ke grup. `always()` supaya tetap jalan saat langkah di atas gagal;
       # tanpa kabar ini deploy yang merah cuma terlihat oleh yang kebetulan membuka Actions.
       # Pesan commit dibaca lewat env, bukan interpolasi, supaya tidak bisa menyisipkan perintah.
@@ -428,6 +477,7 @@ jobs:
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
+          ROLLBACK: ${{ steps.rollback.outcome }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           COMMIT_SHA: ${{ github.sha }}
           ACTOR: ${{ github.actor }}
@@ -439,8 +489,13 @@ jobs:
           case "$JOB_STATUS" in
             success) TEXT="Deploy BERHASIL: $SUBJECT ($SHORT_SHA). Build baru sudah dilayani situs." ;;
             cancelled) TEXT="Deploy DIBATALKAN: $SUBJECT ($SHORT_SHA). Periksa apakah situs masih utuh: $RUN_URL" ;;
-            *) TEXT="Deploy GAGAL: $SUBJECT ($SHORT_SHA). Kalau yang gagal sesudah 'Upload bundle', situs bisa sedang setengah jadi: $RUN_URL" ;;
+            *) TEXT="Deploy GAGAL: $SUBJECT ($SHORT_SHA). Cek log: $RUN_URL" ;;
           esac
+          if [ "$ROLLBACK" = "success" ]; then
+            TEXT="$TEXT Situs sudah dikembalikan ke versi sebelumnya."
+          elif [ "$ROLLBACK" = "failure" ]; then
+            TEXT="$TEXT Rollback otomatis juga GAGAL, situs perlu dicek sekarang."
+          fi
           echo "teks=$TEXT" >> "$GITHUB_OUTPUT"
 
       # continue-on-error: status deploy harus jujur soal deploy, jadi kabar yang memantul
