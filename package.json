@@ -33,12 +33,12 @@
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "resend": "^6.41.0",
+    "resend": "^6.43.2",
     "sanity": "^6.27.0",
     "styled-components": "^6.7.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24",
     "@types/qrcode": "^1.5.6",
