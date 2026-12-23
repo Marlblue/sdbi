@@ -5,6 +5,8 @@ import Footer from '../components/Footer';
 import HubungiServiceScroller from '../components/HubungiServiceScroller';
 import { hrefWhatsappTombol } from '../lib/pesanWhatsapp';
 import FontIkon from '../components/FontIkon';
+import SambutanLebaran from '../components/SambutanLebaran';
+import { masaLebaran } from '../lib/lebaran';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/contact-us' },
@@ -71,8 +73,11 @@ const socialLinks = [
 ];
 
 export default function HubungiPage() {
+  const lebaran = masaLebaran();
+
   return (
     <>
+      {lebaran && <SambutanLebaran masa={lebaran} ringkas />}
       <div className="bg-[#f6faff] text-[#141d23] min-h-screen flex flex-col items-center">
         <FontIkon />
         <style>{`

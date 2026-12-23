@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import Gtm from "./components/Gtm";
 import HeaderSitus from "./components/HeaderSitus";
 import { GAMBAR_BAGIKAN } from "./lib/gambarBagikan";
+import { masaLebaran } from "./lib/lebaran";
 import "./globals.css";
 
 // Poppins disimpan di repo (subset latin dari Google Fonts, lisensi OFL), bukan next/font/google:
@@ -97,7 +98,7 @@ export default function RootLayout({
         <Gtm />
         {/* Header bertahan antar-navigasi, jadi marquee tidak mulai ulang di
             setiap halaman. Lihat HeaderSitus.tsx. */}
-        <HeaderSitus />
+        <HeaderSitus lebaran={masaLebaran()} />
         {children}
       </body>
     </html>

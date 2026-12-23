@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Hero from './components/Hero';
+import SambutanLebaran from './components/SambutanLebaran';
 import TrustedBy from './components/TrustedBy';
 import WhyChooseUs from './components/WhyChooseUs';
 import Services from './components/Services';
@@ -16,6 +17,7 @@ import Articles from './components/Articles';
 import Footer from './components/Footer';
 import { siteBaseAtauBawaan } from './lib/siteUrl';
 import { serializeJsonLd } from './lib/jsonLd';
+import { masaLebaran } from './lib/lebaran';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -42,6 +44,11 @@ const ORGANIZATION_JSON_LD = {
 };
 
 export default function Home() {
+  // Dihitung di server, bukan di browser, supaya halaman tidak bergeser setelah tampil.
+  // Pergantian tanggalnya ikut `revalidate` di layout, jadi bisa terlambat sampai
+  // sekitar satu jam (ditambah cache nginx).
+  const lebaran = masaLebaran();
+
   return (
     <div className="min-h-screen bg-white">
       <script
@@ -49,7 +56,12 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(ORGANIZATION_JSON_LD) }}
       />
       <main>
-        <Hero />
+        {/* Jangkarnya di pembungkus, bukan di Hero, supaya menu Beranda tetap
+            mendarat di paling atas saat ucapan Lebaran ada di atas Hero. */}
+        <div id="beranda">
+          {lebaran && <SambutanLebaran masa={lebaran} />}
+          <Hero dibawahUcapan={lebaran !== null} />
+        </div>
         <TrustedBy />
         <WhyChooseUs />
         <Services />
