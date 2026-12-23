@@ -182,6 +182,12 @@ Push ke `main` menjalankan [`.github/workflows/deploy.yml`](.github/workflows/de
 tukar dengan app root -> restart Passenger -> cek situs (rollback otomatis kalau gagal). Test dan lint adalah gerbang: kalau gagal, deploy berhenti sebelum
 menyentuh server.
 
+Kalau server tidak terjangkau dari runner GitHub, atau upload-nya gagal sebelum versi
+ditukar, [`ulang-deploy.yml`](.github/workflows/ulang-deploy.yml) mengulang deploy sekali di
+runner baru. Kegagalan lain (test, lint, build, cek situs) tidak diulang. Kalau yang kedua
+juga gagal, jalankan ulang manual lewat **Re-run failed jobs**, asal belum ada deploy yang lebih baru:
+mengulang run lama memasang commit lama.
+
 Build dilakukan di CI, bukan di laptop. Shared host berjalan di Linux, jadi bundel yang
 dibangun di Windows membawa binary native yang salah.
 
@@ -269,7 +275,8 @@ atau Supabase. Alamat email yang terbawa pesan galat SDK disamarkan otomatis.
 | Webhook Midtrans dibalas 503 | `app/api/midtrans/notification` | sekali per jam |
 | Cron expire-pending / revoke-expired gagal | `app/api/cron/*` | sekali per jam per cron |
 | Lead chat, pendaftaran bootcamp, atau permintaan konsultasi tidak tersimpan di mana pun | `app/api/chat-lead`, `app/api/bootcamp-registration`, `app/api/konsultasi` | sekali per jam per form |
-| Deploy berhasil, gagal, atau dibatalkan | `.github/workflows/deploy.yml` | tiap deploy |
+| Deploy berhasil, gagal, tertunda, atau dibatalkan | `.github/workflows/deploy.yml` | tiap deploy |
+| Deploy yang tertunda tidak berhasil diulang otomatis | `.github/workflows/ulang-deploy.yml` | tiap kejadian |
 | Situs tidak membalas HTTP 200 atau berubah jadi halaman parkir, link atau gambar rusak, domain hampir habis | `Marlblue/website-ops`, `.github/workflows/` | situs tiap 15 menit, sisanya Senin |
 | Cron cPanel berhenti jalan (dari tabel `cron_detak`) | `.github/workflows/cek-cron.yml` | dicek 08.10 dan 16.10 WIB |
 

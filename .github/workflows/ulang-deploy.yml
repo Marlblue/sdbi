@@ -1,0 +1,75 @@
+# Mengulang deploy sekali kalau gagalnya cuma karena runner tidak bisa mengirim ke server.
+#
+# Pengulangannya di runner BARU, bukan loop `ssh` di deploy.yml. Pada dua kegagalan 23 Desember
+# 2026, ssh sudah mencoba lebih dari dua menit dari runner yang sama tanpa hasil, sementara
+# runner lain langsung tersambung. Yang perlu diganti runner-nya.
+#
+# Berkas terpisah supaya izin `actions: write` tidak ikut dipegang job deploy, yang
+# menjalankan ratusan paket npm.
+name: Ulang deploy
+
+on:
+  workflow_run:
+    workflows: ["Deploy ke DomaiNesia"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  ulang:
+    # Hanya percobaan pertama: kalau runner kedua juga gagal, masalahnya kemungkinan di server
+    # dan perlu dilihat orang. Hanya main: run manual dari branch lain diulang orangnya sendiri.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ulang kalau gagalnya sebelum versi ditukar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # Penugasan sendiri, bukan di dalam `if` atau pipa, supaya API yang gagal memerahkan
+          # langkah ini dan grup dikabari, bukan terbaca sebagai "tidak perlu diulang".
+          langkah=$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/attempts/1/jobs" \
+            --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name] | first // ""')
+
+          # Nama langkah di deploy.yml. Ketiganya berjalan sebelum "Tukar versi dan restart",
+          # jadi versi yang melayani belum tersentuh dan mengulangnya aman. Test, lint, atau
+          # build yang merah akan merah lagi, jadi tidak diulang.
+          case "$langkah" in
+            "Cek sambungan ke server" | "Upload bundle" | "Salin file statis ke docroot") ;;
+            *)
+              echo "LEWAT: gagal di \"${langkah}\", bukan kegagalan yang sembuh dengan diulang."
+              exit 0
+              ;;
+          esac
+
+          # Run yang diulang memakai commit aslinya. Kalau main sudah maju, mengulangnya bisa
+          # memasang versi lama di atas versi baru; deploy commit terbaru sudah membawa
+          # perubahan ini juga.
+          terbaru=$(gh api "repos/${REPO}/commits/main" --jq .sha)
+          if [ "$terbaru" != "$HEAD_SHA" ]; then
+            echo "LEWAT: main sudah maju ke ${terbaru}, deploy commit itu yang dipakai."
+            exit 0
+          fi
+
+          gh run rerun "$RUN_ID" --repo "$REPO" --failed
+          echo "OK: gagal di \"${langkah}\", deploy diulang di runner baru."
+
+      # Kabar dari deploy.yml sudah menjanjikan pengulangan. Kalau pengulangannya sendiri
+      # gagal, tanpa ini grup mengira deploy-nya masih akan jalan.
+      - name: Kabari grup tim
+        if: failure()
+        uses: Marlblue/website-ops/actions/kabari@8f016c53f902557e42072b93b2a7dfe99fcc4703 # main
+        with:
+          pesan: "Deploy GAGAL dan tidak bisa diulang otomatis. Jalankan ulang manual: ${{ github.event.workflow_run.html_url }}"
+          label: sekolahdigitalbisnis.com
+          webhook: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
+          wajib: true
