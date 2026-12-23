@@ -52,6 +52,30 @@ jobs:
     timeout-minutes: 25
 
     steps:
+      # Sebagian runner GitHub tidak bisa menjangkau server sama sekali (23 Desember 2026: dua
+      # dari enam percobaan deploy, runner lain di jam yang sama lancar). Dulu itu baru ketahuan
+      # di Upload bundle, sesudah build selesai. Diperiksa paling awal supaya runner yang salah
+      # gugur dalam semenit, lalu ulang-deploy.yml mengulangnya di runner baru.
+      #
+      # Cuma membuka koneksi TCP, tanpa SSH key: key sengaja baru ditulis sesudah build, supaya
+      # skrip paket npm yang jalan saat install dan build tidak bisa membacanya.
+      - name: Cek sambungan ke server
+        id: sambungan
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_PORT: ${{ secrets.CPANEL_SSH_PORT }}
+        run: |
+          for i in 1 2 3; do
+            if timeout 20 bash -c 'exec 3<>"/dev/tcp/${SSH_HOST}/${SSH_PORT}"'; then
+              echo "OK: port SSH server terjangkau (percobaan ${i})."
+              exit 0
+            fi
+            echo "Port SSH tidak terjangkau (percobaan ${i}/3)."
+            [ "$i" -eq 3 ] || sleep 10
+          done
+          echo "::error::Runner ini tidak bisa menjangkau port SSH server. Situs tidak tersentuh."
+          exit 1
+
       # Dipin ke SHA commit, bukan tag. Tag bisa digeser pemilik repo action (atau
       # siapa pun yang membobol akunnya) ke kode lain, dan langkah-langkah ini
       # berjalan dengan SSH key deploy di environment yang sama. Komentar di ujung
@@ -248,6 +272,7 @@ jobs:
           fi
 
       - name: Upload bundle
+        id: upload
         # Versi baru dirakit di ${APP_ROOT}.incoming, bukan langsung di app root yang sedang
         # melayani. Dulu rsync menimpa app root yang hidup: selama upload app-nya campuran dua
         # build, dan kalau situsnya tidak naik tidak ada versi lama untuk dikembalikan. Untuk
@@ -318,6 +343,7 @@ jobs:
           $SSH "$HOST" "test -f '${APP_ROOT}.incoming/server.js' && test -d '${APP_ROOT}.incoming/.next/static' && { [ ! -f '${APP_ROOT}/.env' ] || test -f '${APP_ROOT}.incoming/.env'; }"
 
       - name: Salin file statis ke docroot
+        id: salin
         # LiteSpeed menyajikan berkas yang ada di docroot domain sendiri dan hanya meneruskan
         # sisanya ke Passenger. Tanpa salinan ini tiap JS/CSS/gambar (±60 per halaman) dilayani
         # Node, dan batas proses akun cPanel membalas sebagian dengan 508 saat cache dingin
@@ -480,6 +506,9 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
           ROLLBACK: ${{ steps.rollback.outcome }}
+          # Syaratnya harus sama dengan yang di ulang-deploy.yml: percobaan pertama, dan gagal
+          # di langkah yang belum menukar versi.
+          DIULANG: ${{ github.run_attempt == 1 && github.ref == 'refs/heads/main' && (steps.sambungan.outcome == 'failure' || steps.upload.outcome == 'failure' || steps.salin.outcome == 'failure') }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           COMMIT_SHA: ${{ github.sha }}
           ACTOR: ${{ github.actor }}
@@ -493,6 +522,9 @@ jobs:
             cancelled) TEXT="Deploy DIBATALKAN: $SUBJECT ($SHORT_SHA). Periksa apakah situs masih utuh: $RUN_URL" ;;
             *) TEXT="Deploy GAGAL: $SUBJECT ($SHORT_SHA). Cek log: $RUN_URL" ;;
           esac
+          if [ "$JOB_STATUS" = "failure" ] && [ "$DIULANG" = "true" ]; then
+            TEXT="Deploy TERTUNDA: $SUBJECT ($SHORT_SHA). Gagal mengirim ke server, situs tetap di versi lama. Diulang otomatis sekali, kecuali sudah ada commit yang lebih baru: $RUN_URL"
+          fi
           if [ "$ROLLBACK" = "success" ]; then
             TEXT="$TEXT Situs sudah dikembalikan ke versi sebelumnya."
           elif [ "$ROLLBACK" = "failure" ]; then
