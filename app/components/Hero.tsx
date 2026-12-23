@@ -12,7 +12,17 @@ import { localImageVersions } from '../lib/localImageVariants';
 // penanda versi pengunjung lama tidak pernah melihat latar yang diganti.
 const LATAR_HERO = `/bg-hero/background-hero.webp?v=${localImageVersions['/bg-hero/background-hero.webp'] ?? ''}`;
 
-export default function Hero() {
+interface HeroProps {
+  /**
+   * Ada SambutanLebaran di atasnya. Gambar Hero tidak lagi di layar pertama, jadi tidak
+   * boleh berebut bandwidth dengan gambar ucapan; dan di tablet kolom kirinya (yang
+   * ditarik ke atas oleh margin negatif) butuh ruang supaya labelnya tidak tertutup
+   * tepi janur.
+   */
+  dibawahUcapan?: boolean;
+}
+
+export default function Hero({ dibawahUcapan = false }: HeroProps) {
   const [sparkInView, setSparkInView] = useState(false);
   const [lineLength, setLineLength] = useState<number | null>(null);
   const sparkRef = useRef<SVGSVGElement>(null);
@@ -62,8 +72,7 @@ export default function Hero() {
 
   return (
     <section
-      id="beranda"
-      className="relative pt-[30px] md:pt-[50px] pb-12 md:pb-20 overflow-hidden"
+      className={`relative pt-[30px] ${dibawahUcapan ? 'md:pt-[120px] xl:pt-[50px]' : 'md:pt-[50px]'} pb-12 md:pb-20 overflow-hidden`}
       style={{
         backgroundImage: `url('${LATAR_HERO}')`,
         backgroundSize: 'cover',
@@ -74,12 +83,14 @@ export default function Hero() {
       {/* Latar section ini elemen LCP, dan latar CSS baru ditemukan browser setelah
           style terbaca. React mengangkat preload ini ke <head>, jadi gambarnya mulai
           diunduh selagi HTML masih diurai. */}
-      <link
-        rel="preload"
-        as="image"
-        href={LATAR_HERO}
-        fetchPriority="high"
-      />
+      {!dibawahUcapan && (
+        <link
+          rel="preload"
+          as="image"
+          href={LATAR_HERO}
+          fetchPriority="high"
+        />
+      )}
 
       {/* White overlay */}
       <div className="absolute inset-0 bg-white/40 z-0" />
@@ -208,7 +219,7 @@ export default function Hero() {
                 className="relative rounded-3xl overflow-hidden shadow-2xl reveal-scale"
                 style={{ animationDelay: '0.2s' }}
               >
-                <HeroImageSlider />
+                <HeroImageSlider priority={!dibawahUcapan} />
               </div>
 
               {/* Floating Card */}

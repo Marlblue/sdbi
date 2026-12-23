@@ -168,6 +168,21 @@ html {
   animation-play-state: paused;
 }
 
+/* Ketupat di KetupatGantung (tampilan Lebaran). Sekali berayun lalu diam, sama
+   alasannya dengan ctaPulse di atas. */
+@keyframes ayunKetupat {
+  0% { transform: rotate(7deg); }
+  20% { transform: rotate(-4.6deg); }
+  40% { transform: rotate(2.9deg); }
+  60% { transform: rotate(-1.7deg); }
+  80% { transform: rotate(0.7deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.ketupat-ayun {
+  animation: ayunKetupat 7s ease-in-out both;
+}
+
 /* Visitors who turned animations off at the OS level get a still page:
    marquees stand still, the hero appears without its entrance, pulses and
    hover easing are instant. Spinners are exempt because they are the only

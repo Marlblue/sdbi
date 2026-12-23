@@ -24,7 +24,7 @@ const SLIDES = [
 
 const INTERVAL_MS = 4000;
 
-export default function HeroImageSlider() {
+export default function HeroImageSlider({ priority = true }: { priority?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   // Slide 2-4 ada di viewport sejak awal (bertumpuk dengan opacity 0), jadi `loading="lazy"`
@@ -108,7 +108,7 @@ export default function HeroImageSlider() {
           className={`object-cover transition-opacity duration-1000 ease-in-out ${
             index === active ? 'opacity-100' : 'opacity-0'
           }`}
-          priority={index === 0}
+          priority={priority && index === 0}
         />
       ))}
 

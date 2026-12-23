@@ -144,6 +144,15 @@ scripts/        build deploy, varian gambar, utilitas sheet
 tests/          uji unit untuk app/lib
 ```
 
+### Tampilan Lebaran
+
+Layar ucapan di atas hero beranda, versi ringkasnya di `/contact-us`, ketupat kecil di
+halaman menu, dan ucapan di marquee tampil sendiri selama tanggal
+yang tercatat di [`app/lib/lebaran.ts`](app/lib/lebaran.ts), lalu hilang lagi. Setiap
+tahun tambahkan satu baris di sana. Gambarnya render 3D dari
+[`scripts/lebaran-render.py`](scripts/lebaran-render.py) (Blender). Untuk melihatnya di luar tanggalnya, isi
+`TEMA_LEBARAN=nyala` di `.env.local`; `mati` memadamkannya tanpa deploy.
+
 ## Gambar
 
 Loader gambar (`sanity/lib/sanityImageLoader.ts`) tidak melewatkan file `public/` ke

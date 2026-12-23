@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { whatsappHref } from '../lib/support';
 import { pesanMarquee } from '../lib/pesanWhatsapp';
+import type { MasaLebaran } from '../lib/lebaran';
 
 interface MarqueeItem {
   text: string;
@@ -15,6 +16,8 @@ interface MarqueeBarProps {
   className?: string;
   /** Berhenti dan tak terlihat, misalnya selama menu HP terbuka. */
   paused?: boolean;
+  /** Selama masa Lebaran, ucapannya jadi item pertama. */
+  lebaran?: MasaLebaran | null;
 }
 
 const defaultItems: MarqueeItem[] = [
@@ -44,9 +47,14 @@ const defaultItems: MarqueeItem[] = [
   },
 ];
 
-export default function MarqueeBar({ items = defaultItems, speed = 28, className = '', paused = false }: MarqueeBarProps) {
+export default function MarqueeBar({ items = defaultItems, speed = 28, className = '', paused = false, lebaran = null }: MarqueeBarProps) {
+  const semuaItem: MarqueeItem[] = lebaran
+    ? [{ text: `Selamat Hari Raya Idulfitri ${lebaran.hijriah} H. Mohon maaf lahir dan batin.` }, ...items]
+    : items;
+  // Durasinya ikut bertambah, supaya item tambahan tidak mempercepat gulirannya.
+  const durasi = (speed * semuaItem.length) / items.length;
   // Item digandakan supaya putarannya bersambung
-  const loopItems = [...items, ...items];
+  const loopItems = [...semuaItem, ...semuaItem];
 
   return (
     <div className={`relative z-[60] bg-[#0A1E3F] text-white overflow-hidden ${className}`}>
@@ -58,7 +66,7 @@ export default function MarqueeBar({ items = defaultItems, speed = 28, className
         .marquee-track {
           display: flex;
           width: max-content;
-          animation: marqueeScroll ${speed}s linear infinite;
+          animation: marqueeScroll ${durasi}s linear infinite;
         }
         /* focus-within: pengguna keyboard yang men-Tab ke salah satu tautan
            harus bisa membacanya sebelum tautan itu bergeser keluar layar. */
@@ -80,7 +88,7 @@ export default function MarqueeBar({ items = defaultItems, speed = 28, className
             // Salinan kedua hanya ada supaya putarannya tersambung mulus. Bagi
             // pembaca layar dan tombol Tab ia duplikat: tanpa ini keenam item
             // dibacakan dua kali dan ada dua belas tautan untuk dilewati.
-            const salinan = index >= items.length;
+            const salinan = index >= semuaItem.length;
             return (
               <div
                 key={index}
