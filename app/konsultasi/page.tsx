@@ -5,7 +5,7 @@ import KonsultasiForm from '../components/KonsultasiForm';
 
 // Judul tab sengaja lebih pendek daripada h1 di halaman: yang ini bersaing di
 // hasil pencarian, dan Google memotongnya sekitar 60 karakter.
-const judul = 'Konsultasi Strategi Marketing | Sekolah Digital Bisnis Indonesia (SDBI)';
+const judul = 'Konsultasi Strategi Marketing | SDBI';
 const deskripsi =
   'Diskusikan strategi digital marketing sesuai kebutuhan Anda bersama tim SDBI. Untuk personal brand, UMKM, perusahaan, sekolah, dan institusi.';
 

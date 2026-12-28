@@ -43,7 +43,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/konsultasi`,      changeFrequency: "monthly",
       priority: 0.8,
     },
-    // Hub link-in-bio. /linktree dialihkan ke sini, jadi halaman ini yang membawa peringkatnya.
+    // Hub link-in-bio, padanan /hubungi di kalih-signature, nawwaf_friends, dan arasi.
+    // /linktree dialihkan ke sini, jadi halaman ini yang membawa peringkatnya.
     {
       url: `${baseUrl}/contact-us`,      changeFrequency: "monthly",
       priority: 0.7,

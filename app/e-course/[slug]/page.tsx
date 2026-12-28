@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Footer from "../../components/Footer";
+import { deskripsiMeta } from "../../lib/deskripsiMeta";
 import AnimateOnScroll from "../../components/AnimateOnScroll";
 import BuyCourseButton from "../../components/BuyCourseButton";
 import CourseStatusNotice from "../../components/CourseStatusNotice";
@@ -33,14 +34,15 @@ export async function generateMetadata({
   const { slug } = await params;
   const course = getCourseBySlug(slug);
   if (!course) return {};
+  const description = deskripsiMeta(course.description);
 
   return {
     title: `${course.title} | E-Course SDBI`,
-    description: course.description,
+    description,
     alternates: { canonical: `/e-course/${course.slug}` },
     openGraph: {
       title: course.title,
-      description: course.description,
+      description,
       url: `/e-course/${course.slug}`,
       images: [{ url: course.image, alt: course.title }],
       type: "website",
@@ -50,7 +52,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       images: [course.image],
       title: course.title,
-      description: course.description,
+      description,
     },
   };
 }
