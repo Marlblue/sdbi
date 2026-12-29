@@ -95,7 +95,9 @@ export default function HeroImageSlider({ priority = true }: { priority?: boolea
   };
 
   return (
-    <div ref={ref} className="relative w-full aspect-[4/3]">
+    // 16:9 hanya di sm: gambarnya selebar layar di sana, dan dengan 4:3 tingginya
+    // mendorong angka statistik keluar dari layar pertama.
+    <div ref={ref} className="relative w-full aspect-[4/3] sm:aspect-video md:aspect-[4/3]">
       {SLIDES.slice(0, restMounted ? SLIDES.length : 1).map((slide, index) => (
         <Image
           key={slide.src}
@@ -115,8 +117,9 @@ export default function HeroImageSlider({ priority = true }: { priority?: boolea
       {/* Slide indicators. Padding 9px di sekeliling titik 6px membuat tiap tombol
           24×24px (batas minimum WCAG 2.2 target size); jarak antartitik datang dari
           padding itu, jadi wadahnya tanpa gap. bottom-[3px] + 9px menaruh titiknya di
-          bottom-3 seperti sebelumnya. */}
-      <div className="absolute bottom-[3px] left-1/2 -translate-x-1/2 flex z-10">
+          bottom-3 seperti sebelumnya. Di bawah lg rata kiri: di tengah, titik terakhir tertutup
+          kartu "Business Growth" dan tidak bisa ditekan. */}
+      <div className="absolute bottom-[3px] left-4 lg:left-1/2 lg:-translate-x-1/2 flex z-10">
         {SLIDES.map((slide, index) => (
           <button
             key={slide.src}

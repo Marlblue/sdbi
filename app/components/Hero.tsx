@@ -164,9 +164,10 @@ export default function Hero({ dibawahUcapan = false }: HeroProps) {
               </span>
             </div>
 
-            {/* Headline */}
+            {/* Ukuran sm sengaja lebih besar daripada md: di 640-767 teksnya masih selebar
+                layar, sedangkan mulai md ia masuk kolom sempit di samping gambar. */}
             <h1
-              className="text-[1.75rem] md:text-[1.625rem] lg:text-3xl xl:text-[2.5rem] font-bold leading-[1.15] tracking-tight reveal"
+              className="text-[1.75rem] sm:text-4xl md:text-[1.625rem] lg:text-3xl xl:text-[2.5rem] font-bold leading-[1.15] tracking-tight reveal"
               style={{ animationDelay: '0.15s' }}
             >
               {/* Satu bungkus nowrap: di tablet kolomnya lebih sempit dari baris ini, dan tanpa
@@ -183,7 +184,7 @@ export default function Hero({ dibawahUcapan = false }: HeroProps) {
 
             {/* Subheadline */}
             <p
-              className="text-[13px] md:text-[14px] leading-[1.7] max-w-[420px] reveal"
+              className="text-[13px] sm:text-[15px] md:text-[14px] leading-[1.7] max-w-[420px] sm:max-w-[560px] md:max-w-[420px] reveal"
               style={{ animationDelay: '0.3s' }}
             >
               <strong className="text-black font-bold">Untuk Perusahaan, Institusi, dan Organisasi di Indonesia</strong>
@@ -230,11 +231,11 @@ export default function Hero({ dibawahUcapan = false }: HeroProps) {
 
               {/* Floating Card */}
               <div
-                className="absolute bottom-2 right-2 bg-white rounded-xl shadow-2xl p-2 md:p-3 min-w-[90px] md:min-w-[140px] z-10 border border-gray-100 reveal"
+                className="absolute bottom-2 right-2 bg-white rounded-xl shadow-2xl p-2 md:p-3 min-w-[110px] md:min-w-[140px] z-10 border border-gray-100 reveal"
                 style={{ animationDelay: '0.6s' }}
               >
                 <div className="text-left relative">
-                  <p className="text-[6px] md:text-[10px] text-[#6B7280] font-semibold mb-0.5">
+                  <p className="text-[10px] text-[#6B7280] font-semibold mb-0.5">
                     Business Growth
                   </p>
                   {/* Bukan hijau WhatsApp #25D366: sebagai teks kecil di atas putih
@@ -242,7 +243,7 @@ export default function Hero({ dibawahUcapan = false }: HeroProps) {
                   <div className="text-[#17833F] text-sm md:text-xl font-extrabold flex items-center gap-1 mb-0.5">
                     <Counter end={300} prefix="+" suffix="%" /> <span className="text-xs md:text-sm">↑</span>
                   </div>
-                  <p className="text-[5px] md:text-[8px] text-[#6B7280] mb-1">
+                  <p className="text-[9px] text-[#6B7280] mb-1">
                     Avg. Increase in Leads
                   </p>
                   {/* Mini sparkline */}
