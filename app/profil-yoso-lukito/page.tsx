@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/profil-yoso-lukito" },
   title: "Yoso Lukito - Founder & CEO SDBI | Profil Lengkap",
   description:
-    "Profil lengkap Coach Yoso Lukito, Google Certified Professional & Founder Sekolah Digital Bisnis Indonesia (SDBI). 18 tahun berkarir di Telkomsel, LG Electronics & Panasonic.",
+    "Profil Coach Yoso Lukito, Google Certified Professional & Founder SDBI. 18 tahun berkarir di Telkomsel, LG Electronics & Panasonic.",
   openGraph: {
     title: "Yoso Lukito - Founder & CEO SDBI",
     description:

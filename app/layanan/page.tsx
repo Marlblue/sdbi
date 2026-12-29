@@ -10,11 +10,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/layanan" },
   title: "Layanan | Sekolah Digital Bisnis Indonesia (SDBI)",
   description:
-    "Layanan Digital Marketing Management, SEO & AI Search Optimization, Digital Ads, Corporate Training, Business Consulting, Website Development, Speaker, dan Program MPP dari SDBI.",
+    "Layanan SDBI: Digital Marketing Management, SEO & AI Search, Digital Ads, Corporate Training, Business Consulting, Website, Speaker, dan Program MPP.",
   openGraph: {
     title: "Layanan | Sekolah Digital Bisnis Indonesia (SDBI)",
     description:
-      "Layanan Digital Marketing Management, SEO & AI Search Optimization, Digital Ads, Corporate Training, Business Consulting, Website Development, Speaker, dan Program MPP dari SDBI.",
+      "Layanan SDBI: Digital Marketing Management, SEO & AI Search, Digital Ads, Corporate Training, Business Consulting, Website, Speaker, dan Program MPP.",
     url: "/layanan",
     images: [GAMBAR_BAGIKAN],
     type: "website",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     images: [GAMBAR_BAGIKAN.url],
     title: "Layanan | Sekolah Digital Bisnis Indonesia (SDBI)",
     description:
-      "Layanan Digital Marketing Management, SEO & AI Search Optimization, Digital Ads, Corporate Training, Business Consulting, Website Development, Speaker, dan Program MPP dari SDBI.",
+      "Layanan SDBI: Digital Marketing Management, SEO & AI Search, Digital Ads, Corporate Training, Business Consulting, Website, Speaker, dan Program MPP.",
   },
 };
 

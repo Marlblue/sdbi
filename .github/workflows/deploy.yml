@@ -273,6 +273,11 @@ jobs:
 
       - name: Upload bundle
         id: upload
+        # Batas waktu sendiri supaya upload yang menggantung berstatus "failure" dan diulang
+        # ulang-deploy.yml; job yang habis waktu berstatus "cancelled" dan tidak diulang.
+        # Kejadian di kalih-signature 28 Desember 2026: upload macet 23 menit.
+        timeout-minutes: 10
+        #
         # Versi baru dirakit di ${APP_ROOT}.incoming, bukan langsung di app root yang sedang
         # melayani. Dulu rsync menimpa app root yang hidup: selama upload app-nya campuran dua
         # build, dan kalau situsnya tidak naik tidak ada versi lama untuk dikembalikan. Untuk
