@@ -15,9 +15,8 @@ const LATAR_HERO = `/bg-hero/background-hero.webp?v=${localImageVersions['/bg-he
 interface HeroProps {
   /**
    * Ada SambutanLebaran di atasnya. Gambar Hero tidak lagi di layar pertama, jadi tidak
-   * boleh berebut bandwidth dengan gambar ucapan; dan di tablet kolom kirinya (yang
-   * ditarik ke atas oleh margin negatif) butuh ruang supaya labelnya tidak tertutup
-   * tepi janur.
+   * boleh berebut bandwidth dengan gambar ucapan; dan di tablet kolom kirinya butuh
+   * ruang lebih supaya labelnya tidak tertutup tepi janur.
    */
   dibawahUcapan?: boolean;
 }
@@ -72,7 +71,7 @@ export default function Hero({ dibawahUcapan = false }: HeroProps) {
 
   return (
     <section
-      className={`relative pt-[30px] ${dibawahUcapan ? 'md:pt-[120px] xl:pt-[50px]' : 'md:pt-[50px]'} pb-12 md:pb-20 overflow-hidden`}
+      className={`relative pt-[30px] ${dibawahUcapan ? 'md:pt-[72px] xl:pt-[50px]' : 'md:pt-[50px]'} pb-12 md:pb-20 overflow-hidden`}
       style={{
         backgroundImage: `url('${LATAR_HERO}')`,
         backgroundSize: 'cover',
@@ -147,7 +146,10 @@ export default function Hero({ dibawahUcapan = false }: HeroProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-12 items-center">
           {/* Kolom Kiri - Content */}
-          <div className="md:col-span-5 space-y-5 lg:space-y-6 md:-mt-12 lg:-mt-24">
+          {/* Tarikan ke atas baru mulai xl. Di bawah itu kolom ini bisa setinggi atau lebih
+              tinggi dari kolom gambar, jadi tidak ada ruang kosong di atasnya: margin negatif
+              akan mendorong label dan judul ke balik header. */}
+          <div className="md:col-span-5 space-y-5 lg:space-y-6 xl:-mt-24">
             {/* Label */}
             <div
               className="flex items-center space-x-2 reveal"
@@ -164,11 +166,15 @@ export default function Hero({ dibawahUcapan = false }: HeroProps) {
 
             {/* Headline */}
             <h1
-              className="text-[1.75rem] md:text-3xl lg:text-4xl xl:text-[2.5rem] font-bold leading-[1.15] tracking-tight reveal"
+              className="text-[1.75rem] md:text-[1.625rem] lg:text-3xl xl:text-[2.5rem] font-bold leading-[1.15] tracking-tight reveal"
               style={{ animationDelay: '0.15s' }}
             >
-              <span className="text-[#F5821F] md:whitespace-nowrap">Your Strategic Growth</span>{' '}
-              <span className="text-[#0A1E3F]">&</span>
+              {/* Satu bungkus nowrap: di tablet kolomnya lebih sempit dari baris ini, dan tanpa
+                  bungkus bersama tanda & jatuh sendirian ke baris berikutnya. */}
+              <span className="md:whitespace-nowrap">
+                <span className="text-[#F5821F]">Your Strategic Growth</span>{' '}
+                <span className="text-[#0A1E3F]">&</span>
+              </span>
               <br />
               <span className="text-[#0A1E3F] md:whitespace-nowrap">Digital Transformation</span>
               <br />
