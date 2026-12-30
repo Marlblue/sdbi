@@ -14,9 +14,8 @@ const LATAR_HERO = `/bg-hero/background-hero.webp?v=${localImageVersions['/bg-he
 
 interface HeroProps {
   /**
-   * Ada SambutanLebaran di atasnya. Gambar Hero tidak lagi di layar pertama, jadi tidak
-   * boleh berebut bandwidth dengan gambar ucapan; dan di tablet kolom kirinya butuh
-   * ruang lebih supaya labelnya tidak tertutup tepi janur.
+   * Ada AngkaLebaran di atasnya. Gambar Hero tidak lagi di layar pertama, jadi tidak
+   * perlu diunduh lebih dulu.
    */
   dibawahUcapan?: boolean;
 }
@@ -71,7 +70,7 @@ export default function Hero({ dibawahUcapan = false }: HeroProps) {
 
   return (
     <section
-      className={`relative pt-[30px] ${dibawahUcapan ? 'md:pt-[72px] xl:pt-[50px]' : 'md:pt-[50px]'} pb-12 md:pb-20 overflow-hidden`}
+      className="relative pt-[30px] md:pt-[50px] pb-12 md:pb-20 overflow-hidden"
       style={{
         backgroundImage: `url('${LATAR_HERO}')`,
         backgroundSize: 'cover',

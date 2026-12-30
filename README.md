@@ -146,12 +146,19 @@ tests/          uji unit untuk app/lib
 
 ### Tampilan Lebaran
 
-Layar ucapan di atas hero beranda, versi ringkasnya di `/contact-us`, ketupat kecil di
-halaman menu, dan ucapan di marquee tampil sendiri selama tanggal
-yang tercatat di [`app/lib/lebaran.ts`](app/lib/lebaran.ts), lalu hilang lagi. Setiap
-tahun tambahkan satu baris di sana. Gambarnya render 3D dari
-[`scripts/lebaran-render.py`](scripts/lebaran-render.py) (Blender). Untuk melihatnya di luar tanggalnya, isi
-`TEMA_LEBARAN=nyala` di `.env.local`; `mati` memadamkannya tanpa deploy.
+Layar ucapan di atas hero beranda, versi ringkasnya di `/contact-us`, dan ucapan di
+marquee tampil sendiri selama tanggal yang tercatat di
+[`app/lib/lebaran.ts`](app/lib/lebaran.ts), lalu hilang lagi. Setiap tahun tambahkan satu
+baris di sana, termasuk libur kantornya kalau sudah diputuskan.
+
+Di layar itu angka statistik SDBI berputar seperti mesin skor, lalu berhenti di tahun
+Hijriahnya (dibaca dari `hijriah` di baris masa itu, jadi tidak perlu diubah di dua tempat).
+Semuanya teks dan CSS di [`AngkaLebaran.tsx`](app/components/AngkaLebaran.tsx), tanpa gambar.
+Angkanya harus sama dengan statistik di [`Hero.tsx`](app/components/Hero.tsx), dan
+`tests/lebaran.test.ts` gagal kalau berbeda.
+
+Untuk melihatnya di luar tanggalnya, isi `TEMA_LEBARAN=nyala` di `.env.local`; `mati`
+memadamkannya tanpa deploy.
 
 ## Gambar
 
