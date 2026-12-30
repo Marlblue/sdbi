@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { MASA_LEBARAN, kabarLibur, masaLebaran } from '../app/lib/lebaran.ts';
+import { MASA_LEBARAN, kabarLibur, masaLebaran, ucapanMasa } from '../app/lib/lebaran.ts';
 
 // Env dilewati dengan '' di semua tes, supaya TEMA_LEBARAN di laptop tidak
 // ikut menentukan hasilnya.
@@ -62,6 +63,53 @@ describe('kabarLibur', () => {
   it('tanggal libur yang terpasang masuk akal', () => {
     for (const { libur } of MASA_LEBARAN) {
       if (libur) assert.ok(libur.mulai <= libur.selesai && libur.selesai < libur.bukaLagi);
+    }
+  });
+});
+
+describe('ucapanMasa', () => {
+  const masa = {
+    hijriah: 1448,
+    mulai: '2027-03-09',
+    selesai: '2027-03-21',
+    libur: { mulai: '2027-03-09', selesai: '2027-03-15', bukaLagi: '2027-03-16' },
+  };
+
+  it('null di luar masa, supaya halaman tidak merender ucapannya', () => {
+    const sebelum = new Date('2027-03-08T05:00:00Z');
+    assert.equal(ucapanMasa(masaLebaran(sebelum, ''), sebelum), null);
+  });
+
+  it('membawa tahun Hijriah dan kalimat libur di dalam masa', () => {
+    assert.deepEqual(ucapanMasa(masa, new Date('2027-03-10T05:00:00Z')), {
+      hijriah: 1448,
+      libur: 'Tim kami libur 9–15 Maret. Pesan Anda kami balas mulai 16 Maret.',
+    });
+  });
+
+  it('ucapannya tetap ada setelah kantor buka lagi, cuma kalimat liburnya yang hilang', () => {
+    assert.deepEqual(ucapanMasa(masa, new Date('2027-03-16T05:00:00Z')), { hijriah: 1448, libur: null });
+  });
+});
+
+// Sumbernya dibaca sebagai teks karena node --test tidak bisa mengimpor .tsx. Angka di
+// AngkaLebaran dipecah per kolom gulungan, jadi tidak bisa sekadar memakai konstanta Hero.
+describe('angka di AngkaLebaran', () => {
+  const baca = (berkas: string) => readFileSync(new URL(`../app/components/${berkas}`, import.meta.url), 'utf8');
+
+  it('sama dengan statistik di Hero', () => {
+    // Hero menulis dua bentuk: `end: 500, suffix: '+'` dan `<Counter end={300} ... suffix="%" />`.
+    const hero = [...baca('Hero.tsx').matchAll(/\bend(?:: |=\{)(\d+)[^<>]*?suffix(?:: |=)['"]([^'"]*)['"]/g)]
+      .map(([, angka, akhiran]) => angka + akhiran);
+    // Plus di depan (+300%) dibuang: di Hero letaknya di prop prefix.
+    const ucapan = [...baca('AngkaLebaran.tsx').matchAll(/\bkolom: \[([^\]]*)\]/g)]
+      .map(([, isi]) => [...isi.matchAll(/'([^']*)'/g)].map(([, huruf]) => huruf).join(''))
+      .map((teks) => teks.replace(/^\+/, '').replace('rb', '000'));
+
+    // Tanpa ini, tesnya lolos diam-diam kalau penulisan sumbernya berubah dan regex-nya meleset.
+    assert.ok(ucapan.length > 0, 'baris `kolom: [...]` tidak ditemukan di AngkaLebaran.tsx');
+    for (const angka of ucapan) {
+      assert.ok(hero.includes(angka), `${angka} tidak ada di statistik Hero (${hero.join(', ')})`);
     }
   });
 });

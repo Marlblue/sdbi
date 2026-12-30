@@ -60,6 +60,16 @@ export function masaLebaran(
   return MASA_LEBARAN.find((masa) => masa.mulai <= hariIni && hariIni <= masa.selesai) ?? null;
 }
 
+/** Isi ucapan yang dikirim ke komponen, sudah dihitung di server. */
+export interface UcapanMasa {
+  hijriah: number;
+  libur: string | null;
+}
+
+export function ucapanMasa(masa: MasaLebaran | null, sekarang: Date = new Date()): UcapanMasa | null {
+  return masa && { hijriah: masa.hijriah, libur: kabarLibur(masa, sekarang) };
+}
+
 /** Kalimat libur kantor untuk layar ucapan, atau null kalau belum diisi atau sudah lewat. */
 export function kabarLibur(masa: MasaLebaran, sekarang: Date = new Date()): string | null {
   if (!masa.libur) return null;

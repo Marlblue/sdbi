@@ -4,16 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Navbar from './Navbar';
 import MarqueeBar from './MarqueeBar';
-import KetupatGantung from './KetupatGantung';
 import type { MasaLebaran } from '../lib/lebaran';
 
 // Id section yang dituju tautan jangkar di seluruh situs (Navbar, MarqueeBar, Hero, ...).
 const ANCHOR_IDS = ['beranda', 'layanan', 'portofolio', 'artikel', 'konsultasi'];
-
-// Halaman yang mendapat ketupat kecil di bawah header selama Lebaran. Didaftar satu per
-// satu, bukan "semua kecuali", supaya tiket, invoice, sertifikat, checkout, dan artikel
-// tidak pernah tertimpa hiasan. Beranda punya SambutanLebaran sendiri.
-const HALAMAN_BERKETUPAT = ['/layanan', '/blog', '/e-course', '/karir', '/hubungi', '/profil-yoso-lukito'];
 
 export default function StickyHeader({ lebaran }: { lebaran: MasaLebaran | null }) {
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -128,15 +122,6 @@ export default function StickyHeader({ lebaran }: { lebaran: MasaLebaran | null 
         className={headerHeight ? undefined : 'h-[100px] md:h-[120px] lg:h-[132px]'}
         style={headerHeight ? { height: headerHeight } : undefined}
       />
-      {/* Di luar header yang fixed, jadi ketupatnya ikut tergulir. Ukurannya dijaga
-          supaya ujung ekornya berhenti di atas judul halaman (judul E-Course hampir selebar layar). */}
-      {lebaran && HALAMAN_BERKETUPAT.includes(pathname) && (
-        <div aria-hidden="true" className="pointer-events-none relative z-20 [--k:60px] md:[--k:96px] xl:[--k:122px]">
-          <div className="absolute top-0 right-1 w-(--k) md:right-[1.5%]">
-            <KetupatGantung src="/lebaran/ketupat-2.webp" lebar="var(--k)" naik={0.62} sizes="122px" />
-          </div>
-        </div>
-      )}
     </>
   );
 }
