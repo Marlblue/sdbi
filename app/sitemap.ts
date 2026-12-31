@@ -43,6 +43,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/konsultasi`,      changeFrequency: "monthly",
       priority: 0.8,
     },
+    // Belum ditautkan dari navbar, alasan yang sama dengan /konsultasi di atas.
+    {
+      url: `${baseUrl}/umkm-naik-kelas`,      changeFrequency: "monthly",
+      priority: 0.8,
+    },
     // Hub link-in-bio, padanan /hubungi di kalih-signature, nawwaf_friends, dan arasi.
     // /linktree dialihkan ke sini, jadi halaman ini yang membawa peringkatnya.
     {

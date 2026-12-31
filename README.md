@@ -130,6 +130,13 @@ Artikel dikelola di Sanity Studio (`/studio`), diambil lewat
 [`app/sitemap.ts`](app/sitemap.ts), [`app/robots.ts`](app/robots.ts), dan
 [`next.config.ts`](next.config.ts).
 
+### Paket UMKM Naik Kelas
+
+`/umkm-naik-kelas` menjual empat paket bulanan, dan semua tombolnya membuka WhatsApp tim
+(tidak ada checkout). Harga, kuota, isi tabel, dan ketentuannya ada di
+[`app/lib/paketUmkm.ts`](app/lib/paketUmkm.ts); total produksi dihitung dari kuota, jadi
+cukup ubah kuotanya.
+
 ### Struktur folder
 
 ```
