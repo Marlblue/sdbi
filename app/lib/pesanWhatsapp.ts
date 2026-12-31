@@ -27,6 +27,7 @@ export const PESAN_WHATSAPP = {
   hubungi_kontak: 'Halo SDBI, saya ingin menghubungi tim SDBI.',
   kebijakan_pengembalian: 'Halo SDBI, saya ingin bertanya tentang kebijakan pengembalian dana.',
   kebijakan_privasi: 'Halo SDBI, saya ingin bertanya tentang kebijakan privasi.',
+  paket_umkm_bawah: 'Halo SDBI, saya tertarik dengan program UMKM Naik Kelas Digital 2027, tapi masih bingung memilih paket. Boleh dibantu?',
   syarat_ketentuan: 'Halo SDBI, saya ingin bertanya tentang syarat dan ketentuan.',
 } as const;
 
@@ -39,6 +40,11 @@ export function hrefWhatsappTombol(sumber: SumberPesanWhatsapp): string {
 /** Kartu layanan: nama layanannya yang membuat tiap pesan berbeda. */
 export function pesanLayanan(layanan: string): string {
   return `Halo SDBI, saya tertarik dengan layanan ${layanan}. Boleh minta info lebih lanjut?`;
+}
+
+/** Kartu paket di /umkm-naik-kelas: admin langsung tahu paket mana yang dipilih. */
+export function pesanPaketUmkm(paket: string): string {
+  return `Halo SDBI, saya tertarik dengan paket ${paket} di program UMKM Naik Kelas Digital 2027. Boleh minta info lebih lanjut?`;
 }
 
 /**

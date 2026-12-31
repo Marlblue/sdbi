@@ -10,8 +10,10 @@ import {
   pesanKelasHarga,
   pesanLayanan,
   pesanMarquee,
+  pesanPaketUmkm,
   tambahPesanKeTautanWhatsapp,
 } from '../app/lib/pesanWhatsapp.ts';
+import { PAKET_UMKM } from '../app/lib/paketUmkm.ts';
 import { SUPPORT_WHATSAPP_URL, whatsappHref } from '../app/lib/support.ts';
 
 describe('pesan WhatsApp per tombol', () => {
@@ -23,6 +25,7 @@ describe('pesan WhatsApp per tombol', () => {
       ...Object.values(PESAN_WHATSAPP),
       ...['Free Business Consultation', 'Business Speaker', 'Business Seminar'].map(pesanMarquee),
       ...['Digital Ads Management', 'Website Development'].map(pesanLayanan),
+      ...PAKET_UMKM.map((paket) => pesanPaketUmkm(paket.nama)),
       pesanKelasHarga('Kelas A'),
       pesanKelasBawah('Kelas A'),
       pesanArtikel('Judul'),
