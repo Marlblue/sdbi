@@ -87,8 +87,8 @@ Ada tiga alur yang berdiri sendiri-sendiri.
     sebagai hadiah bootcamp.
 
   Keduanya mencatat detak ke tabel `cron_detak` setiap kali selesai jalan.
-  `/api/cron/kesehatan` membaca catatan itu, dan workflow `cek-cron.yml` mengabari
-  grup tim kalau salah satunya diam terlalu lama (cron cPanel yang berhenti
+  `/api/cron/kesehatan` membaca catatan itu, dan workflow `cek-cron.yml` jadi
+  merah (GitHub mengirim email) kalau salah satunya diam terlalu lama (cron cPanel yang berhenti
   dipanggil tidak meninggalkan jejak lain).
 - Webhook Midtrans membalas 503 untuk kegagalan sementara sebelum keputusannya
   tercatat (Supabase tidak terjawab, env kosong), supaya Midtrans mengulang.
@@ -282,10 +282,6 @@ atau Supabase. Alamat email yang terbawa pesan galat SDK disamarkan otomatis.
 | Webhook Midtrans dibalas 503 | `app/api/midtrans/notification` | sekali per jam |
 | Cron expire-pending / revoke-expired gagal | `app/api/cron/*` | sekali per jam per cron |
 | Lead chat, pendaftaran bootcamp, atau permintaan konsultasi tidak tersimpan di mana pun | `app/api/chat-lead`, `app/api/bootcamp-registration`, `app/api/konsultasi` | sekali per jam per form |
-| Deploy berhasil, gagal, tertunda, atau dibatalkan | `.github/workflows/deploy.yml` | tiap deploy |
-| Deploy yang tertunda tidak berhasil diulang otomatis | `.github/workflows/ulang-deploy.yml` | tiap kejadian |
-| Situs tidak membalas HTTP 200 atau berubah jadi halaman parkir, link atau gambar rusak, domain hampir habis | `Marlblue/website-ops`, `.github/workflows/` | situs tiap 15 menit, sisanya Senin |
-| Cron cPanel berhenti jalan (dari tabel `cron_detak`) | `.github/workflows/cek-cron.yml` | dicek 08.10 dan 16.10 WIB |
 
 Memasangnya:
 
@@ -293,21 +289,18 @@ Memasangnya:
    satu pesan di grup.
 2. Buka `https://api.telegram.org/bot<token>/getUpdates`, salin `chat.id` grupnya
    (diawali tanda minus).
-3. Isi `https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>` di **dua**
-   tempat: panel env cPanel (kabar dari app, lalu restart app) dan GitHub Actions
-   secret `OPS_ALERT_WEBHOOK_URL` (kabar deploy). Runner tidak bisa membaca panel
-   cPanel, jadi nilainya memang disimpan dua kali.
+3. Isi `https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>` di
+   panel env cPanel, lalu restart app.
 4. Periksa lewat `/api/diag/config`: `OPS_ALERT_WEBHOOK_URL` harus terisi.
 5. Untuk pemeriksaan cron: jalankan `supabase/migrations/0011_detak_cron.sql` di
    Supabase SQL Editor, lalu salin `CRON_SECRET` dari panel env cPanel ke GitHub
    Actions secret dengan nama yang sama. Kalau suatu saat `CRON_SECRET` diganti,
    ganti di tiga tempat: panel cPanel, script cron di home directory, dan secret
-   GitHub. Yang terlewat akan dikabarkan sebagai cron bermasalah.
+   GitHub. Yang terlewat membuat `cek-cron.yml` merah.
 
-Cek situs, link, dan domain dulu jalan di repo ini dan dipindah ke website-ops pada
-1 Desember 2026, supaya semua situs klien dipantau dari satu tempat. Pemantau utama situs
-mati adalah UptimeRobot (tiap 5 menit, kabar lewat email); workflow GitHub yang mengabari
-grup. Yang tetap di sini cuma `cek-cron.yml`, karena butuh secret `CRON_SECRET`.
+Situs mati dipantau UptimeRobot (tiap 5 menit, kabar lewat email). Deploy, backup, dan cron
+yang gagal membuat workflow-nya merah, dan GitHub mengirim email. Link rusak dan masa
+berlaku domain tidak dipantau otomatis.
 
 `next dev` sengaja tidak mengirim apa pun, walaupun nilainya terisi di `.env.local`.
 Kosong berarti fitur ini mati dan yang tersisa jalur lama (WhatsApp, email, log).
@@ -318,7 +311,7 @@ Plan Free Supabase tidak punya backup. Workflow `Backup Supabase SDBI` di repo
 **Marlblue/automation** (private) menjalankan `scripts/backup-supabase.mjs` dari repo ini
 setiap hari jam 03.00 WIB. Skrip itu menyalin tabel `orders`, `failed_grants`,
 `afiliasi_klik`, dan `cron_detak` ke JSON, lalu workflow menyimpannya sebagai artifact
-selama 90 hari. Kalau gagal, grup Telegram dikabari.
+selama 90 hari. Kalau gagal, workflow-nya merah dan GitHub mengirim email.
 
 Backup-nya sengaja tidak disimpan di repo ini. Isinya data pribadi pembeli (nama, email,
 nomor HP), dan repo ini publik: artifact repo publik bisa diunduh siapa pun yang login
@@ -362,7 +355,7 @@ hasilnya di `backup-supabase/`, yang sudah di-ignore).
 `.github/workflows/sanity-backup.yml` menyalin semua dokumen yang sudah dipublish (artikel
 dan metadata gambar) ke `production.ndjson` setiap hari jam 03.30 WIB, disimpan 90 hari.
 Berkas gambarnya ikut setiap tanggal 1 dan disimpan 35 hari. Draft di Studio tidak ikut.
-Tanpa token, karena dataset-nya publik. Kalau gagal, grup Telegram dikabari.
+Tanpa token, karena dataset-nya publik. Kalau gagal, workflow-nya merah dan GitHub mengirim email.
 
 Memulihkan artikel yang terhapus atau tertimpa:
 
