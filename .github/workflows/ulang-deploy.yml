@@ -36,7 +36,7 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           # Penugasan sendiri, bukan di dalam `if` atau pipa, supaya API yang gagal memerahkan
-          # langkah ini dan grup dikabari, bukan terbaca sebagai "tidak perlu diulang".
+          # langkah ini, bukan terbaca sebagai "tidak perlu diulang".
           langkah=$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/attempts/1/jobs" \
             --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name] | first // ""')
 
@@ -62,14 +62,3 @@ jobs:
 
           gh run rerun "$RUN_ID" --repo "$REPO" --failed
           echo "OK: gagal di \"${langkah}\", deploy diulang di runner baru."
-
-      # Kabar dari deploy.yml sudah menjanjikan pengulangan. Kalau pengulangannya sendiri
-      # gagal, tanpa ini grup mengira deploy-nya masih akan jalan.
-      - name: Kabari grup tim
-        if: failure()
-        uses: Marlblue/website-ops/actions/kabari@8f016c53f902557e42072b93b2a7dfe99fcc4703 # main
-        with:
-          pesan: "Deploy GAGAL dan tidak bisa diulang otomatis. Jalankan ulang manual: ${{ github.event.workflow_run.html_url }}"
-          label: sekolahdigitalbisnis.com
-          webhook: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
-          wajib: true

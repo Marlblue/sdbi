@@ -1,10 +1,5 @@
 # Cek dua kali sehari bahwa cron cPanel masih jalan (lihat app/lib/detakCron.ts). Kalau
-# tidak, grup Telegram dikabari.
-#
-# Dulu berkas ini bernama uptime.yml dan juga mengecek situsnya hidup. Cek situs, link
-# rusak, dan masa berlaku domain dipindah ke Marlblue/website-ops (1 Desember 2026) supaya
-# semua situs klien dipantau dari satu tempat. Yang ini tetap di sini karena butuh secret
-# CRON_SECRET milik repo ini.
+# tidak, workflow ini merah dan GitHub mengirim email.
 name: Cek cron cPanel
 
 on:
@@ -40,7 +35,7 @@ jobs:
 
           # Balasan 200 yang bukan JSON biasanya halaman tantangan anti-bot hosting (Imunify360)
           # untuk IP runner ini; jq akan gagal membacanya dan, karena bash -e, mematikan step
-          # sebelum MASALAH terisi, jadi grup menerima "CRON BERMASALAH:" tanpa isi.
+          # sebelum MASALAH terisi.
           json=false
           [ -f /tmp/kesehatan.json ] && jq -e . /tmp/kesehatan.json >/dev/null 2>&1 && json=true
 
@@ -52,7 +47,7 @@ jobs:
 
           judul=$(grep -oiE '<title[^>]*>[^<]*' /tmp/kesehatan.json 2>/dev/null | head -1 | sed 's/<[^>]*>//' || true)
           if [ "$code" = "200" ] && [ "$json" = false ] && echo "$judul" | grep -qi '^One moment, please'; then
-            echo "::warning::Pemeriksaan cron tertahan halaman anti-bot hosting (\"$judul\"). Grup tidak dikabari; jadwal berikutnya memeriksa lagi."
+            echo "::warning::Pemeriksaan cron tertahan halaman anti-bot hosting (\"$judul\"). Jadwal berikutnya memeriksa lagi."
             exit 0
           fi
 
@@ -69,11 +64,3 @@ jobs:
           echo "::error::$MASALAH"
           echo "masalah=$MASALAH" >> "$GITHUB_OUTPUT"
           exit 1
-
-      - name: Kabari grup kalau gagal
-        if: failure()
-        uses: Marlblue/website-ops/actions/kabari@8f016c53f902557e42072b93b2a7dfe99fcc4703 # main
-        with:
-          pesan: "CRON BERMASALAH: ${{ steps.cron.outputs.masalah }} Detail: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          label: sekolahdigitalbisnis.com
-          webhook: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
